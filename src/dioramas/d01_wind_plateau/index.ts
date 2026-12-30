@@ -280,7 +280,7 @@ const d01WindPlateau: DioramaModule = {
       }
     ]);
 
-    ctx.hud.setHint('WASD 漫步 · 拖拽或双击锁定视角 · [E] 敲响风铃 · [V] 切换上帝视角 · [P] 拍照');
+    ctx.hud.setHint('WASD 漫步 · 拖拽/IJKL/视角按钮转视角 · [E] 敲响风铃 · [V] 切换上帝视角 · [P] 拍照');
     ctx.audio.startAmbience('wind');
     syncObjectivesAndLead();
     companion.say('前面那座大风车好醒目呀，先跟我去看看草坡上的风铃吧！', 5.0);
