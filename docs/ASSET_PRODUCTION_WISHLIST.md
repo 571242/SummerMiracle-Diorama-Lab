@@ -13,3 +13,9 @@
 | `custom_tidal_rail_track` | `d06_tidal_tram_station` | `arch` | `8.0 × 0.26 × 2.2` | 半淹没在浅海潮汐中的复古枕木双轨，引导视线并承载电车滑行进站 | 风化橡木枕木 + 微锈青铜钢轨 + 潮水浸润反射高光 | `blender_glb` | `high` | 待制作 |
 | `custom_ticket_punch_kiosk` | `d06_tidal_tram_station` | `interactable` | `1.2 × 2.1 × 0.9` | 站台复古检票售票机，交互采集机械咔哒打孔声轨并增强海站叙事 | 搪瓷蓝白机身 + 暖黄时刻表灯箱 + 金属出票口与打孔拨杆 | `blender_glb` | `medium` | 待制作 |
 | `custom_acoustic_ripple_ring` | `d06_tidal_tram_station` | `effect` | `2.2 × 0.08 × 2.2` | 声源与混音台周围持续扩散的柔和声波光环，兼顾听觉导航与静音可玩性 | 半透明柔光圆环 Shader，支持按声轨主题色脉冲扩散与淡出 | `godot_shader_vfx` | `high` | 待制作 |
+| `custom_miniature_observatory_desk` | `d08_bookshop_observatory` | `interactable` | `2.4 × 0.95 × 1.4` | 书店中央微缩天文台沙盘书桌，承载 3 个尺度联动刻度盘 | 暖橡木桌面 + 黄铜刻度环 + 微缩模型发光指示槽，支持近景交互高亮 | `blender_glb` | `high` | 待制作 |
+| `custom_bookshop_bookshelf` | `d08_bookshop_observatory` | `prop` | `0.6 × 2.5 × 2.4` | 营造旧书店高密度温馨室内氛围，沿墙布置保证 `>= 2.0m` 通道净宽 | 暖胡桃木框 + 低面彩色精装书列，控制轻量化面数 | `blender_glb` | `medium` | 待制作 |
+| `custom_bookshop_reading_lamp` | `d08_bookshop_observatory` | `prop` | `0.5 × 1.8 × 0.5` | 室内阅读角暖琥珀色落地灯，强化室内外冷暖光对比 | 细黄铜灯杆 + 奶油褶皱灯罩 + 暖金自发光内芯 | `blender_glb` | `low` | 待制作 |
+| `custom_rooftop_starbridge` | `d08_bookshop_observatory` | `arch` | `2.0 × 0.35 × 6.0` | 受室内微缩刻度盘 1 驱动旋转，对齐后连通阳台与中央星盘转台 | `2.0m` 标准可行走桥面 + 黄铜星轨扶手 + 对齐星光导流灯带 | `blender_glb` | `high` | 待制作 |
+| `custom_astrolabe_turntable` | `d08_bookshop_observatory` | `arch` | `4.0 × 0.4 × 4.0` | 受室内微缩刻度盘 2 驱动旋转，对齐后衔接星桥与天文台台阶 | 圆形石质转盘 + 镂空黄铜浑天仪拱环 + 暖金星座刻度 | `blender_glb` | `high` | 待制作 |
+| `custom_observatory_dome` | `d08_bookshop_observatory` | `landmark` | `5.6 × 4.8 × 5.6` | 受室内微缩刻度盘 3 驱动旋转，对齐后解锁屋顶观星高潮与窗景拍照共鸣 | 奶油石基座 + 蓝灰金属分瓣穹顶 + 观测窗缝 + 内部黄铜望远镜 | `blender_glb` | `high` | 待制作 |
