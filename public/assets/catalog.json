@@ -1,0 +1,129 @@
+{
+  "version": "1.0.0",
+  "licensePolicy": "CC0-1.0 or MIT only. Keep individual GLB files under 1.5 MB for instant WebGL loading.",
+  "recommendedSources": [
+    {
+      "name": "Kenney.nl",
+      "url": "https://kenney.nl/assets",
+      "license": "CC0-1.0",
+      "bestFor": "Nature Kit, Holiday Kit, Furniture Kit, City Kit, Retro Urban Kit (.glb)"
+    },
+    {
+      "name": "Quaternius",
+      "url": "https://quaternius.com",
+      "license": "CC0-1.0",
+      "bestFor": "Stylized Nature MegaKit, Cozy Interior, Beach & Village packs (.glb)"
+    },
+    {
+      "name": "KayKit",
+      "url": "https://kaylousberg.itch.io",
+      "license": "CC0-1.0",
+      "bestFor": "Modular bridges, furniture, stylized props (.glb)"
+    },
+    {
+      "name": "Poly Pizza (CC0 filter)",
+      "url": "https://poly.pizza",
+      "license": "CC0-1.0",
+      "bestFor": "Single hero props like windmills, vinyl players, lighthouses, vending machines"
+    },
+    {
+      "name": "Poly Haven",
+      "url": "https://polyhaven.com",
+      "license": "CC0-1.0",
+      "bestFor": "1K sky textures, water normals, cozy wood/plaster textures"
+    },
+    {
+      "name": "Freesound (CC0 filter)",
+      "url": "https://freesound.org",
+      "license": "CC0-1.0",
+      "bestFor": "Waves, wind chimes, cicadas, footsteps, shutter clicks"
+    }
+  ],
+  "assets": [
+    {
+      "id": "nature_tree_stylized",
+      "name": "Stylized Summer Tree",
+      "category": "nature",
+      "license": "CC0-1.0",
+      "source": "Procedural / Kenney Nature Kit drop-in",
+      "glbPath": "./assets/models/nature_tree_stylized.glb",
+      "proceduralFallback": "tree",
+      "approxHeightMeters": 3.4,
+      "tags": ["nature", "summer", "landmark"]
+    },
+    {
+      "id": "nature_flowers_pastel",
+      "name": "Pastel Wildflower Cluster",
+      "category": "nature",
+      "license": "CC0-1.0",
+      "source": "Procedural / Quaternius Stylized Nature drop-in",
+      "glbPath": "./assets/models/nature_flowers_pastel.glb",
+      "proceduralFallback": "flowers",
+      "approxHeightMeters": 0.4,
+      "tags": ["nature", "bloom", "awaken"]
+    },
+    {
+      "id": "landmark_windmill",
+      "name": "Hilltop White Windmill",
+      "category": "landmark",
+      "license": "CC0-1.0",
+      "source": "Procedural / Poly Pizza CC0 drop-in",
+      "glbPath": "./assets/models/landmark_windmill.glb",
+      "proceduralFallback": "windmill",
+      "approxHeightMeters": 11.0,
+      "tags": ["landmark", "wind", "d01"]
+    },
+    {
+      "id": "prop_stone_lantern",
+      "name": "Cozy Stone Lantern",
+      "category": "prop",
+      "license": "CC0-1.0",
+      "source": "Procedural / KayKit drop-in",
+      "glbPath": "./assets/models/prop_stone_lantern.glb",
+      "proceduralFallback": "lantern",
+      "approxHeightMeters": 2.1,
+      "tags": ["light", "interactable", "shrine"]
+    },
+    {
+      "id": "prop_wooden_bench",
+      "name": "Seaside Wooden Bench",
+      "category": "prop",
+      "license": "CC0-1.0",
+      "source": "Procedural / Kenney Furniture Kit drop-in",
+      "glbPath": "./assets/models/prop_wooden_bench.glb",
+      "proceduralFallback": "bench",
+      "approxHeightMeters": 0.9,
+      "tags": ["rest", "companion", "cozy"]
+    },
+    {
+      "id": "sky_cloud_cluster",
+      "name": "Cumulonimbus Cloud Puff",
+      "category": "sky",
+      "license": "CC0-1.0",
+      "source": "Procedural",
+      "proceduralFallback": "cloud",
+      "approxHeightMeters": 3.0,
+      "tags": ["sky", "summer", "floating"]
+    },
+    {
+      "id": "landmark_bell_tower",
+      "name": "Salt Lake Bell Tower",
+      "category": "landmark",
+      "license": "CC0-1.0",
+      "source": "Procedural",
+      "proceduralFallback": "bell_tower",
+      "approxHeightMeters": 7.8,
+      "tags": ["landmark", "reflection", "d02"]
+    },
+    {
+      "id": "prop_vinyl_sundial",
+      "name": "Vinyl Time Sundial",
+      "category": "prop",
+      "license": "CC0-1.0",
+      "source": "Procedural",
+      "proceduralFallback": "vinyl_sundial",
+      "approxHeightMeters": 1.3,
+      "tags": ["time", "music", "interactable"]
+    }
+  ]
+}

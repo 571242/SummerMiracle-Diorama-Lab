@@ -1,0 +1,98 @@
+name: Auto-Merge Safe Diorama PRs
+
+on:
+  workflow_run:
+    workflows: ['Diorama Lab CI']
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  evaluate-and-merge:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' }}
+    steps:
+      - name: Evaluate PR safety and auto-merge
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const prs = context.payload.workflow_run.pull_requests || [];
+            if (prs.length === 0) {
+              core.info('No PR associated with this workflow run.');
+              return;
+            }
+            const prNumber = prs[0].number;
+            const { owner, repo } = context.repo;
+
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: prNumber });
+            if (pr.state !== 'open' || pr.draft) {
+              core.info(`PR #${prNumber} is closed or draft; skipping.`);
+              return;
+            }
+
+            const labels = (pr.labels || []).map((l) => l.name.toLowerCase());
+            if (labels.includes('hold') || labels.includes('do-not-merge') || labels.includes('needs-human')) {
+              core.info(`PR #${prNumber} carries stop label; skipping auto-merge.`);
+              return;
+            }
+
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner,
+              repo,
+              pull_number: prNumber,
+              per_page: 100
+            });
+
+            // Protected core infrastructure — changes here require human review so core feel & CI never regress
+            const protectedPrefixes = [
+              '.github/',
+              'AGENTS.md',
+              'package.json',
+              'package-lock.json',
+              'vite.config.ts',
+              'tsconfig.json',
+              'src/engine/',
+              'src/main.ts',
+              'src/styles.css',
+              'tests/',
+              'scripts/'
+            ];
+
+            const riskyFiles = files
+              .map((f) => f.filename)
+              .filter((name) => protectedPrefixes.some((p) => name === p || name.startsWith(p)));
+
+            if (riskyFiles.length > 0) {
+              await github.rest.issues.addLabels({
+                owner,
+                repo,
+                issue_number: prNumber,
+                labels: ['needs-human']
+              });
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: prNumber,
+                body: `CI 通过，但本 PR 触碰了受保护的核心框架/门禁路径，已标记 \`needs-human\` 等待人工复核：\n${riskyFiles.map((f) => `- \`${f}\``).join('\n')}`
+              });
+              return;
+            }
+
+            await github.rest.pulls.merge({
+              owner,
+              repo,
+              pull_number: prNumber,
+              merge_method: 'squash'
+            });
+            core.info(`Auto-merged safe diorama PR #${prNumber}.`);
+
+            // Explicitly trigger Pages deployment since GITHUB_TOKEN merges do not re-trigger push workflows
+            await github.rest.actions.createWorkflowDispatch({
+              owner,
+              repo,
+              workflow_id: 'deploy-pages.yml',
+              ref: 'main'
+            });
