@@ -1,0 +1,225 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d06_tidal_tram_station",
+  "title": "D06 潮汐旧电车海站",
+  "archetype": "custom",
+  "gridM": 2.0,
+  "minPassageClearanceM": 2.0,
+  "boundsRadiusM": 24,
+  "placements": [
+    { "id": "bw_s_w", "semanticId": "boardwalk_2m", "position": [-2, 0, 14], "role": "walkable", "colorHex": 14201738 },
+    { "id": "bw_s_c", "semanticId": "boardwalk_2m", "position": [0, 0, 14], "role": "walkable", "colorHex": 14201738, "notes": "入口木栈道起点" },
+    { "id": "bw_s_e", "semanticId": "boardwalk_2m", "position": [2, 0, 14], "role": "walkable", "colorHex": 14201738 },
+    { "id": "bw_m_w", "semanticId": "boardwalk_2m", "position": [-2, 0, 12], "role": "walkable", "colorHex": 14201738 },
+    { "id": "bw_m_c", "semanticId": "boardwalk_2m", "position": [0, 0, 12], "role": "walkable", "colorHex": 14201738 },
+    { "id": "bw_m_e", "semanticId": "boardwalk_2m", "position": [2, 0, 12], "role": "walkable", "colorHex": 14201738 },
+    { "id": "bw_n_w", "semanticId": "boardwalk_2m", "position": [-2, 0, 10], "role": "walkable", "colorHex": 14201738 },
+    { "id": "bw_n_c", "semanticId": "boardwalk_2m", "position": [0, 0, 10], "role": "walkable", "colorHex": 14201738 },
+    { "id": "bw_n_e", "semanticId": "boardwalk_2m", "position": [2, 0, 10], "role": "walkable", "colorHex": 14201738 },
+    { "id": "bw_wave_1", "semanticId": "boardwalk_2m", "position": [-4, 0, 10], "role": "walkable", "colorHex": 14201738, "notes": "西侧听浪栈桥" },
+    { "id": "bw_wave_2", "semanticId": "boardwalk_2m", "position": [-6, 0, 10], "role": "walkable", "colorHex": 14201738, "notes": "海浪声源点木台" },
+
+    { "id": "pv_gate_w", "semanticId": "paver_2m", "position": [-2, 0, 8], "role": "walkable" },
+    { "id": "pv_gate_c", "semanticId": "paver_2m", "position": [0, 0, 8], "role": "walkable" },
+    { "id": "pv_gate_e", "semanticId": "paver_2m", "position": [2, 0, 8], "role": "walkable" },
+
+    { "id": "pv_6_n6", "semanticId": "paver_2m", "position": [-6, 0, 6], "role": "walkable" },
+    { "id": "pv_6_n4", "semanticId": "paver_2m", "position": [-4, 0, 6], "role": "walkable" },
+    { "id": "pv_6_n2", "semanticId": "paver_2m", "position": [-2, 0, 6], "role": "walkable" },
+    { "id": "pv_6_0", "semanticId": "paver_2m", "position": [0, 0, 6], "role": "walkable" },
+    { "id": "pv_6_p2", "semanticId": "paver_2m", "position": [2, 0, 6], "role": "walkable" },
+    { "id": "pv_6_p4", "semanticId": "paver_2m", "position": [4, 0, 6], "role": "walkable" },
+    { "id": "pv_6_p6", "semanticId": "paver_2m", "position": [6, 0, 6], "role": "walkable" },
+    { "id": "pv_6_p8", "semanticId": "paver_2m", "position": [8, 0, 6], "role": "walkable", "notes": "东侧蝉鸣树坪" },
+
+    { "id": "pv_4_n6", "semanticId": "paver_2m", "position": [-6, 0, 4], "role": "walkable" },
+    { "id": "pv_4_n4", "semanticId": "paver_2m", "position": [-4, 0, 4], "role": "walkable" },
+    { "id": "pv_4_n2", "semanticId": "paver_2m", "position": [-2, 0, 4], "role": "walkable" },
+    { "id": "pv_4_0", "semanticId": "paver_2m", "position": [0, 0, 4], "role": "walkable" },
+    { "id": "pv_4_p2", "semanticId": "paver_2m", "position": [2, 0, 4], "role": "walkable" },
+    { "id": "pv_4_p4", "semanticId": "paver_2m", "position": [4, 0, 4], "role": "walkable" },
+    { "id": "pv_4_p6", "semanticId": "paver_2m", "position": [6, 0, 4], "role": "walkable" },
+
+    { "id": "pv_2_n6", "semanticId": "paver_2m", "position": [-6, 0, 2], "role": "walkable" },
+    { "id": "pv_2_n4", "semanticId": "paver_2m", "position": [-4, 0, 2], "role": "walkable" },
+    { "id": "pv_2_n2", "semanticId": "paver_2m", "position": [-2, 0, 2], "role": "walkable" },
+    { "id": "pv_2_0", "semanticId": "paver_2m", "position": [0, 0, 2], "role": "walkable", "notes": "站台混音台基座" },
+    { "id": "pv_2_p2", "semanticId": "paver_2m", "position": [2, 0, 2], "role": "walkable" },
+    { "id": "pv_2_p4", "semanticId": "paver_2m", "position": [4, 0, 2], "role": "walkable" },
+    { "id": "pv_2_p6", "semanticId": "paver_2m", "position": [6, 0, 2], "role": "walkable" },
+
+    { "id": "pv_0_n8", "semanticId": "paver_2m", "position": [-8, 0, 0], "role": "walkable" },
+    { "id": "pv_0_n6", "semanticId": "paver_2m", "position": [-6, 0, 0], "role": "walkable" },
+    { "id": "pv_0_n4", "semanticId": "paver_2m", "position": [-4, 0, 0], "role": "walkable" },
+    { "id": "pv_0_n2", "semanticId": "paver_2m", "position": [-2, 0, 0], "role": "walkable" },
+    { "id": "pv_0_0", "semanticId": "paver_2m", "position": [0, 0, 0], "role": "walkable" },
+    { "id": "pv_0_p2", "semanticId": "paver_2m", "position": [2, 0, 0], "role": "walkable" },
+    { "id": "pv_0_p4", "semanticId": "paver_2m", "position": [4, 0, 0], "role": "walkable" },
+    { "id": "pv_0_p6", "semanticId": "paver_2m", "position": [6, 0, 0], "role": "walkable" },
+    { "id": "pv_0_p8", "semanticId": "paver_2m", "position": [8, 0, 0], "role": "walkable", "notes": "铁轨声源观察角" },
+
+    {
+      "id": "coastal_arch_gate",
+      "semanticId": "arch_frame_2m",
+      "position": [0, 0.2, 8],
+      "rotationYDeg": 0,
+      "role": "landmark",
+      "notes": "海站入口拱门，悬吊夏日风铃"
+    },
+    {
+      "id": "bench_west",
+      "semanticId": "bench_cozy",
+      "position": [-4, 0.2, 6],
+      "rotationYDeg": 180,
+      "role": "prop"
+    },
+    {
+      "id": "bench_east",
+      "semanticId": "bench_cozy",
+      "position": [4, 0.2, 6],
+      "rotationYDeg": 180,
+      "role": "prop"
+    },
+    {
+      "id": "lamp_entry_west",
+      "semanticId": "lamp_post",
+      "position": [-2, 0.2, 14],
+      "role": "prop"
+    },
+    {
+      "id": "lamp_entry_east",
+      "semanticId": "lamp_post",
+      "position": [2, 0.2, 14],
+      "role": "prop"
+    },
+    {
+      "id": "lamp_platform_west",
+      "semanticId": "lamp_post",
+      "position": [-8, 0.2, 0],
+      "role": "prop"
+    },
+    {
+      "id": "lamp_platform_east",
+      "semanticId": "lamp_post",
+      "position": [8, 0.2, 0],
+      "role": "prop"
+    },
+
+    {
+      "id": "tidal_rail_w2",
+      "semanticId": "custom_tidal_rail_track",
+      "position": [-12, -0.04, -4],
+      "role": "walkable",
+      "sizeOverride": [8.0, 0.26, 2.2]
+    },
+    {
+      "id": "tidal_rail_w1",
+      "semanticId": "custom_tidal_rail_track",
+      "position": [-4, -0.04, -4],
+      "role": "walkable",
+      "sizeOverride": [8.0, 0.26, 2.2]
+    },
+    {
+      "id": "tidal_rail_e1",
+      "semanticId": "custom_tidal_rail_track",
+      "position": [4, -0.04, -4],
+      "role": "walkable",
+      "sizeOverride": [8.0, 0.26, 2.2]
+    },
+    {
+      "id": "tidal_rail_e2",
+      "semanticId": "custom_tidal_rail_track",
+      "position": [12, -0.04, -4],
+      "role": "walkable",
+      "sizeOverride": [8.0, 0.26, 2.2]
+    },
+    {
+      "id": "ticket_punch_kiosk",
+      "semanticId": "custom_ticket_punch_kiosk",
+      "position": [-6, 0.2, 2],
+      "rotationYDeg": 90,
+      "role": "interactable",
+      "sizeOverride": [1.2, 2.1, 0.9],
+      "notes": "复古检票售票机，产出咔哒打孔声轨"
+    },
+    {
+      "id": "station_sound_console",
+      "semanticId": "custom_station_sound_console",
+      "position": [0, 0.2, 2],
+      "rotationYDeg": 0,
+      "role": "interactable",
+      "sizeOverride": [2.0, 1.25, 1.0],
+      "notes": "五轨夏日声景混音台，合鸣唤醒潮汐旧电车"
+    },
+    {
+      "id": "seaside_tram_car",
+      "semanticId": "custom_seaside_tram_car",
+      "position": [0, 0.05, -4],
+      "rotationYDeg": 0,
+      "role": "landmark",
+      "sizeOverride": [6.4, 3.2, 2.4],
+      "notes": "潮汐海面旧电车车厢，五轨合鸣后沿水下铁轨滑入站台"
+    },
+    {
+      "id": "acoustic_ripple_vfx",
+      "semanticId": "custom_acoustic_ripple_ring",
+      "position": [0, 0.45, 2],
+      "floating": true,
+      "role": "effect",
+      "sizeOverride": [2.2, 0.08, 2.2],
+      "notes": "无声/静音可玩性声波涟漪环，标示声源脉冲"
+    }
+  ],
+  "requestedAssets": [
+    {
+      "semanticId": "custom_seaside_tram_car",
+      "name": "复古海边单节旧电车",
+      "category": "landmark",
+      "approxSizeM": [6.4, 3.2, 2.4],
+      "purpose": "五轨声景合成完毕后沿浅海铁轨缓缓滑入站台的核心演出地标",
+      "styleNotes": "奶油白与薄荷绿复古车身、圆润车顶、暖黄自发光车窗与车头复古大灯",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_station_sound_console",
+      "name": "五轨夏日声景混音台",
+      "category": "interactable",
+      "approxSizeM": [2.0, 1.25, 1.0],
+      "purpose": "玩家切换与叠放五种夏日声音轨的核心交互控制台，带五盏通道指示灯",
+      "styleNotes": "暖木琴桌造型 + 黄铜旋钮推子 + 五枚发光玻璃音轨灯与慢转磁带卷轴",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_tidal_rail_track",
+      "name": "浅海潮汐沉水铁轨段",
+      "category": "arch",
+      "approxSizeM": [8.0, 0.26, 2.2],
+      "purpose": "半淹没在清澈浅海潮汐中的复古枕木双轨，引导视线并承载电车进站",
+      "styleNotes": "风化橡木枕木 + 微锈青铜钢轨 + 潮水浸润高光",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_ticket_punch_kiosk",
+      "name": "海站复古检票售票机",
+      "category": "interactable",
+      "approxSizeM": [1.2, 2.1, 0.9],
+      "purpose": "提供机械打孔声源的站台交互道具，增强海边旧车站叙事感",
+      "styleNotes": "搪瓷蓝白机身 + 暖黄时刻表灯箱 + 金属出票口与打孔拨杆",
+      "godotPipelineHint": "blender_glb",
+      "priority": "medium"
+    },
+    {
+      "semanticId": "custom_acoustic_ripple_ring",
+      "name": "声波涟漪扩散光环",
+      "category": "effect",
+      "approxSizeM": [2.2, 0.08, 2.2],
+      "purpose": "在声源周围持续扩散的柔和光环，兼顾听觉导航与静音/无障碍视觉提示",
+      "styleNotes": "半透明柔光圆环 Shader，支持按声轨主题色脉冲扩散与淡出",
+      "godotPipelineHint": "godot_shader_vfx",
+      "priority": "high"
+    }
+  ]
+}
