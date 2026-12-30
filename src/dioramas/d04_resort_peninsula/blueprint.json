@@ -1,0 +1,292 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d04_resort_peninsula",
+  "title": "D04 无人海滨度假半岛",
+  "archetype": "dual_tier_peninsula",
+  "gridM": 2.0,
+  "minPassageClearanceM": 2.0,
+  "boundsRadiusM": 34,
+  "placements": [
+    {
+      "id": "lower_boardwalk_entry",
+      "semanticId": "boardwalk_2m",
+      "position": [0, 0, 22],
+      "role": "walkable",
+      "notes": "南侧入口海岸木栈道（2.0m 主网格）"
+    },
+    {
+      "id": "lower_boardwalk_center",
+      "semanticId": "boardwalk_2m",
+      "position": [0, 0, 18],
+      "role": "walkable",
+      "notes": "下层木栈道主轴"
+    },
+    {
+      "id": "lower_boardwalk_east",
+      "semanticId": "boardwalk_2m",
+      "position": [4, 0, 18],
+      "role": "walkable",
+      "notes": "通向潮汐转轮与礁石堤道的东侧栈道"
+    },
+    {
+      "id": "vinyl_cafe_pavilion_west",
+      "semanticId": "vinyl_cafe_pavilion",
+      "position": [-8, 0, 18],
+      "rotationYDeg": 25,
+      "role": "landmark",
+      "notes": "下层海岸黑胶咖啡亭"
+    },
+    {
+      "id": "tide_gate_wheel",
+      "semanticId": "custom_tide_gate_wheel",
+      "position": [8, 0, 20],
+      "rotationYDeg": -20,
+      "role": "interactable",
+      "sizeOverride": [1.4, 1.8, 1.4],
+      "notes": "海岸潮汐闸轮标桩，切换涨潮/退潮状态"
+    },
+    {
+      "id": "reef_causeway_01",
+      "semanticId": "custom_reef_causeway_slab",
+      "position": [12, 0, 18],
+      "role": "walkable",
+      "sizeOverride": [4.0, 0.35, 2.4],
+      "notes": "退潮后露出的第一段礁石踏板"
+    },
+    {
+      "id": "reef_causeway_02",
+      "semanticId": "custom_reef_causeway_slab",
+      "position": [16, 0, 18],
+      "role": "walkable",
+      "sizeOverride": [4.0, 0.35, 2.4],
+      "notes": "退潮后露出的中段礁石踏板"
+    },
+    {
+      "id": "reef_causeway_03",
+      "semanticId": "custom_reef_causeway_slab",
+      "position": [20, 0, 18],
+      "role": "walkable",
+      "sizeOverride": [4.0, 0.35, 2.4],
+      "notes": "退潮后露出的末段礁石踏板，连接离岸电力中继礁"
+    },
+    {
+      "id": "offshore_relay_terrace",
+      "semanticId": "shore_terrace_4m",
+      "position": [24, 0, 18],
+      "role": "walkable",
+      "notes": "离岸电力中继礁岛基台"
+    },
+    {
+      "id": "offshore_power_relay",
+      "semanticId": "puzzle_pedestal",
+      "position": [24, 0, 18],
+      "role": "interactable",
+      "notes": "离岸缆车供电中继柱，低潮时可步行抵达并恢复供电"
+    },
+    {
+      "id": "funicular_station_lower",
+      "semanticId": "funicular_station",
+      "position": [4, 0, 10],
+      "rotationYDeg": 0,
+      "role": "interactable",
+      "notes": "下层缆车站（y = 0m）"
+    },
+    {
+      "id": "funicular_car_hero",
+      "semanticId": "funicular_car",
+      "position": [4, 0, 10],
+      "rotationYDeg": 0,
+      "role": "interactable",
+      "notes": "沿斜轨往返上下层的山坡观景小缆车"
+    },
+    {
+      "id": "funicular_track_seg_01",
+      "semanticId": "funicular_track_4m",
+      "position": [4, 0, 6],
+      "role": "prop",
+      "notes": "缆车斜轨第 1 段"
+    },
+    {
+      "id": "funicular_track_seg_02",
+      "semanticId": "funicular_track_4m",
+      "position": [4, 0, 2],
+      "role": "prop",
+      "notes": "缆车斜轨第 2 段"
+    },
+    {
+      "id": "funicular_track_seg_03",
+      "semanticId": "funicular_track_4m",
+      "position": [4, 0, -2],
+      "role": "prop",
+      "notes": "缆车斜轨第 3 段"
+    },
+    {
+      "id": "funicular_track_seg_04",
+      "semanticId": "funicular_track_4m",
+      "position": [4, 0, -6],
+      "role": "prop",
+      "notes": "缆车斜轨第 4 段"
+    },
+    {
+      "id": "funicular_station_upper",
+      "semanticId": "funicular_station",
+      "position": [4, 0, -10],
+      "rotationYDeg": 180,
+      "role": "interactable",
+      "notes": "上层崖顶缆车站（y = 8m）"
+    },
+    {
+      "id": "west_path_ramp_01",
+      "semanticId": "ramp_2m_05m",
+      "position": [-8, 0, 10],
+      "role": "walkable",
+      "notes": "西侧步行登山通道入口缓坡（2.0m 净宽）"
+    },
+    {
+      "id": "west_path_stair_01",
+      "semanticId": "stair_2m_1m",
+      "position": [-8, 0, 8],
+      "role": "walkable"
+    },
+    {
+      "id": "west_path_stair_02",
+      "semanticId": "stair_2m_1m",
+      "position": [-8, 0, 6],
+      "role": "walkable"
+    },
+    {
+      "id": "west_path_stair_03",
+      "semanticId": "stair_2m_1m",
+      "position": [-8, 0, 4],
+      "role": "walkable"
+    },
+    {
+      "id": "west_path_ramp_mid",
+      "semanticId": "ramp_2m_05m",
+      "position": [-8, 0, 2],
+      "role": "walkable",
+      "notes": "半山腰观海缓坡平台"
+    },
+    {
+      "id": "west_path_stair_04",
+      "semanticId": "stair_2m_1m",
+      "position": [-8, 0, 0],
+      "role": "walkable"
+    },
+    {
+      "id": "west_path_stair_05",
+      "semanticId": "stair_2m_1m",
+      "position": [-8, 0, -2],
+      "role": "walkable"
+    },
+    {
+      "id": "west_path_stair_06",
+      "semanticId": "stair_2m_1m",
+      "position": [-8, 0, -4],
+      "role": "walkable"
+    },
+    {
+      "id": "west_path_stair_07",
+      "semanticId": "stair_2m_1m",
+      "position": [-8, 0, -6],
+      "role": "walkable",
+      "notes": "直抵上层崖顶无边泳池露台（y = 8m）"
+    },
+    {
+      "id": "upper_infinity_pool_deck",
+      "semanticId": "infinity_pool_deck_hero",
+      "position": [-4, 0, -16],
+      "role": "walkable",
+      "notes": "上层 8m 崖顶无边泳池观景露台"
+    },
+    {
+      "id": "upper_pool_water",
+      "semanticId": "d04_pool_water_surface",
+      "position": [-4, 0.25, -16],
+      "role": "effect",
+      "notes": "无边泳池水面，黄昏影院点亮时承接暖橘倒影"
+    },
+    {
+      "id": "upper_cinema_screen",
+      "semanticId": "cinema_screen_frame_hero",
+      "position": [-4, 0, -24],
+      "rotationYDeg": 0,
+      "role": "landmark",
+      "notes": "崖边黄昏露天影院巨幅银幕框"
+    },
+    {
+      "id": "cinema_projector_booth",
+      "semanticId": "projector_booth",
+      "position": [-12, 0, -10],
+      "rotationYDeg": 35,
+      "role": "interactable",
+      "notes": "露台放映亭，交互后切换黄昏并点亮露天影院"
+    },
+    {
+      "id": "cinema_projector_beam",
+      "semanticId": "d04_cinema_projector_beam",
+      "position": [-8, 3.2, -17],
+      "floating": true,
+      "role": "effect",
+      "notes": "从放映亭射向露天银幕的暖光体积光束"
+    },
+    {
+      "id": "upper_pool_lounger",
+      "semanticId": "pool_lounger_umbrella",
+      "position": [8, 0, -18],
+      "rotationYDeg": -25,
+      "role": "prop",
+      "notes": "泳池东侧遮阳伞躺椅休息区"
+    },
+    {
+      "id": "palm_lower_west",
+      "semanticId": "palm_tree_stylized",
+      "position": [-12, 0, 22],
+      "rotationYDeg": 18,
+      "role": "foliage"
+    },
+    {
+      "id": "palm_lower_east",
+      "semanticId": "palm_tree_stylized",
+      "position": [10, 0, 12],
+      "rotationYDeg": -42,
+      "role": "foliage"
+    },
+    {
+      "id": "palm_upper_west",
+      "semanticId": "palm_tree_stylized",
+      "position": [-14, 0, -18],
+      "rotationYDeg": 65,
+      "role": "foliage"
+    },
+    {
+      "id": "palm_upper_east",
+      "semanticId": "palm_tree_stylized",
+      "position": [12, 0, -22],
+      "rotationYDeg": -30,
+      "role": "foliage"
+    }
+  ],
+  "requestedAssets": [
+    {
+      "semanticId": "custom_tide_gate_wheel",
+      "name": "海岸潮汐闸轮标桩",
+      "category": "interactable",
+      "approxSizeM": [1.4, 1.8, 1.4],
+      "purpose": "下层木栈道东侧的潮汐控制标桩，交互后在涨潮/退潮之间切换并控制海平面升降",
+      "styleNotes": "奶油石墩 + 复古黄铜舵轮 + 水位刻度环，退潮时底座海蓝色指示环亮起",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_reef_causeway_slab",
+      "name": "潮间带礁石堤道踏板",
+      "category": "prop",
+      "approxSizeM": [4.0, 0.35, 2.4],
+      "purpose": "退潮后浮出水面的玄武岩礁石踏板，串联下层栈道与离岸缆车供电中继礁",
+      "styleNotes": "低饱和湿润灰岩 + 边缘贝壳/海藻点缀，顶面平整保证 2.0m+ 舒适步行净宽",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    }
+  ]
+}
