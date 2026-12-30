@@ -9,13 +9,19 @@ const gltfLoader = new GLTFLoader();
 async function loadCatalog(): Promise<AssetCatalogEntry[]> {
   if (cachedCatalog) return cachedCatalog;
   if (typeof fetch === 'undefined') return [];
+  const baseUrl = import.meta.env?.BASE_URL ?? './';
+  const catalogUrl = `${baseUrl}assets/catalog.json`;
   try {
-    const res = await fetch('./assets/catalog.json');
-    if (!res.ok) return [];
+    const res = await fetch(catalogUrl);
+    if (!res.ok) {
+      console.warn(`[assets] Failed to load ${catalogUrl}: HTTP ${res.status}`);
+      return [];
+    }
     const data = (await res.json()) as { assets?: AssetCatalogEntry[] };
     cachedCatalog = data.assets ?? [];
     return cachedCatalog;
-  } catch {
+  } catch (err) {
+    console.warn(`[assets] Error loading ${catalogUrl}:`, err);
     return [];
   }
 }

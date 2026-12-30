@@ -1,0 +1,472 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d05_sky_courtyard",
+  "title": "D05 积雨云空中庭院",
+  "archetype": "floating_aqueduct",
+  "gridM": 2.0,
+  "minPassageClearanceM": 2.0,
+  "boundsRadiusM": 28,
+  "placements": [
+    {
+      "id": "spawn_cumulus_terrace",
+      "semanticId": "cumulus_platform_a",
+      "position": [0, -5.95, 16],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable",
+      "notes": "下层出生积雨云平台，顶面 Y=0.0m，直面正北 -Z 高架石拱与天球祭坛"
+    },
+    {
+      "id": "west_lower_cumulus",
+      "semanticId": "cumulus_platform_b",
+      "position": [-12, -10.5, 14],
+      "rotationYDeg": 20,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable",
+      "notes": "西南侧托底积雨云，强化浮空庭院纵深层次"
+    },
+    {
+      "id": "east_lower_cumulus",
+      "semanticId": "cumulus_platform_b",
+      "position": [12, -10.5, 14],
+      "rotationYDeg": -20,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable",
+      "notes": "东南侧托底积雨云"
+    },
+    {
+      "id": "altar_cumulus_cradle",
+      "semanticId": "cumulus_platform_b",
+      "position": [0, -3.5, -12],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable",
+      "notes": "中央高位天球祭坛下方积雨云托座"
+    },
+    {
+      "id": "paver_spawn_s",
+      "semanticId": "paver_2m",
+      "position": [0, 0, 16],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "paver_spawn_m",
+      "semanticId": "paver_2m",
+      "position": [0, 0, 14],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "paver_spawn_n",
+      "semanticId": "paver_2m",
+      "position": [0, 0, 12],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "paver_fork_center",
+      "semanticId": "paver_2m",
+      "position": [0, 0, 10],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "paver_fork_west",
+      "semanticId": "paver_2m",
+      "position": [-2, 0, 10],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "paver_fork_east",
+      "semanticId": "paver_2m",
+      "position": [2, 0, 10],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "west_stair_1",
+      "semanticId": "stair_2m_1m",
+      "position": [-4, 0, 8],
+      "rotationYDeg": 35,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable",
+      "notes": "西翼上升石阶第 1 段（2.0m 净宽）"
+    },
+    {
+      "id": "west_stair_2",
+      "semanticId": "stair_2m_1m",
+      "position": [-6, 1, 6],
+      "rotationYDeg": 35,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "west_stair_3",
+      "semanticId": "stair_2m_1m",
+      "position": [-8, 2, 4],
+      "rotationYDeg": 35,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "west_stair_4",
+      "semanticId": "stair_2m_1m",
+      "position": [-10, 3, 2],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "east_stair_1",
+      "semanticId": "stair_2m_1m",
+      "position": [4, 0, 8],
+      "rotationYDeg": -35,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable",
+      "notes": "东翼上升石阶第 1 段（2.0m 净宽）"
+    },
+    {
+      "id": "east_stair_2",
+      "semanticId": "stair_2m_1m",
+      "position": [6, 1, 6],
+      "rotationYDeg": -35,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "east_stair_3",
+      "semanticId": "stair_2m_1m",
+      "position": [8, 2, 4],
+      "rotationYDeg": -35,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "east_stair_4",
+      "semanticId": "stair_2m_1m",
+      "position": [10, 3, 2],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "west_gate_island",
+      "semanticId": "floating_ruin_island_6m",
+      "position": [-10, -1, -2],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable",
+      "notes": "西侧水闸浮空岛，顶面 Y=4.0m"
+    },
+    {
+      "id": "east_gate_island",
+      "semanticId": "floating_ruin_island_6m",
+      "position": [10, -1, -2],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable",
+      "notes": "东侧水闸浮空岛，顶面 Y=4.0m"
+    },
+    {
+      "id": "central_altar_island",
+      "semanticId": "floating_ruin_island_6m",
+      "position": [0, 3, -12],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable",
+      "notes": "中央高位祭坛浮空岛，顶面 Y=8.0m"
+    },
+    {
+      "id": "west_aqueduct_gate",
+      "semanticId": "puzzle_pedestal",
+      "position": [-10, 4, -2],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "role": "interactable",
+      "notes": "西侧水渠闸门控制台，复用 kit_common puzzle_pedestal 实现零自定义素材"
+    },
+    {
+      "id": "east_aqueduct_gate",
+      "semanticId": "puzzle_pedestal",
+      "position": [10, 4, -2],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "role": "interactable",
+      "notes": "东侧水渠闸门控制台，复用 kit_common puzzle_pedestal 实现零自定义素材"
+    },
+    {
+      "id": "west_aqueduct_arch",
+      "semanticId": "sky_aqueduct_arch_6m",
+      "position": [-10, 4, -8],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable",
+      "notes": "西侧高架引水石拱，顶面 Y=10.0m"
+    },
+    {
+      "id": "east_aqueduct_arch",
+      "semanticId": "sky_aqueduct_arch_6m",
+      "position": [10, 4, -8],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable",
+      "notes": "东侧高架引水石拱，顶面 Y=10.0m"
+    },
+    {
+      "id": "west_aqueduct_channel_outer",
+      "semanticId": "aqueduct_channel_4m",
+      "position": [-8, 9.6, -8],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable",
+      "notes": "西侧空中引水槽外段"
+    },
+    {
+      "id": "west_aqueduct_channel_inner",
+      "semanticId": "aqueduct_channel_4m",
+      "position": [-4, 9.6, -10],
+      "rotationYDeg": 25,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable",
+      "notes": "西侧空中引水槽内段，汇向中央祭坛"
+    },
+    {
+      "id": "east_aqueduct_channel_outer",
+      "semanticId": "aqueduct_channel_4m",
+      "position": [8, 9.6, -8],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable",
+      "notes": "东侧空中引水槽外段"
+    },
+    {
+      "id": "east_aqueduct_channel_inner",
+      "semanticId": "aqueduct_channel_4m",
+      "position": [4, 9.6, -10],
+      "rotationYDeg": -25,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable",
+      "notes": "东侧空中引水槽内段，汇向中央祭坛"
+    },
+    {
+      "id": "west_water_flow",
+      "semanticId": "d05_aqueduct_water_flow",
+      "position": [-8, 10.05, -8],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "floating": true,
+      "role": "effect",
+      "notes": "西侧水渠动态水流，西闸开启后点亮并涌动"
+    },
+    {
+      "id": "east_water_flow",
+      "semanticId": "d05_aqueduct_water_flow",
+      "position": [8, 10.05, -8],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "floating": true,
+      "role": "effect",
+      "notes": "东侧水渠动态水流，东闸开启后点亮并涌动"
+    },
+    {
+      "id": "west_waterfall_cascade",
+      "semanticId": "d05_waterfall_ribbon_sheet",
+      "position": [-10, -4, -10],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "effect",
+      "notes": "西侧 14m 悬空丝带瀑布，西闸开启后飞流直下云海"
+    },
+    {
+      "id": "east_waterfall_cascade",
+      "semanticId": "d05_waterfall_ribbon_sheet",
+      "position": [10, -4, -10],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "effect",
+      "notes": "东侧 14m 悬空丝带瀑布，东闸开启后飞流直下云海"
+    },
+    {
+      "id": "bridge_slab_0",
+      "semanticId": "causeway_riser_stone",
+      "position": [0, 0.8, 8],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable",
+      "notes": "中央浮石桥第 1 阶，双闸全开后升起连通祭坛"
+    },
+    {
+      "id": "bridge_slab_1",
+      "semanticId": "causeway_riser_stone",
+      "position": [0, 1.8, 6],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "bridge_slab_2",
+      "semanticId": "causeway_riser_stone",
+      "position": [0, 2.8, 4],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "bridge_slab_3",
+      "semanticId": "causeway_riser_stone",
+      "position": [0, 3.8, 2],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "bridge_slab_4",
+      "semanticId": "causeway_riser_stone",
+      "position": [0, 4.8, 0],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "bridge_slab_5",
+      "semanticId": "causeway_riser_stone",
+      "position": [0, 5.8, -2],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "bridge_slab_6",
+      "semanticId": "causeway_riser_stone",
+      "position": [0, 6.8, -4],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "bridge_slab_7",
+      "semanticId": "causeway_riser_stone",
+      "position": [0, 7.6, -6],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "central_celestial_altar",
+      "semanticId": "celestial_altar_hero",
+      "position": [0, 8, -12],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "role": "landmark",
+      "notes": "中央高位天球祭坛，海拔 8.0m，配合天球仪构成 ~12m 垂直地标"
+    },
+    {
+      "id": "celestial_altar_orb",
+      "semanticId": "celestial_ring_orb",
+      "position": [0, 10.2, -12],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "floating": true,
+      "role": "interactable",
+      "notes": "悬于祭坛上方的旋转天球仪，双闸升桥后交互唤醒全岛"
+    },
+    {
+      "id": "spawn_lantern_west",
+      "semanticId": "stone_lantern_ruin",
+      "position": [-3, 0, 15],
+      "rotationYDeg": 15,
+      "groundSnap": false,
+      "role": "prop"
+    },
+    {
+      "id": "spawn_lantern_east",
+      "semanticId": "stone_lantern_ruin",
+      "position": [3, 0, 15],
+      "rotationYDeg": -15,
+      "groundSnap": false,
+      "role": "prop"
+    },
+    {
+      "id": "west_island_lantern",
+      "semanticId": "stone_lantern_ruin",
+      "position": [-12.5, 4, 0.5],
+      "rotationYDeg": 30,
+      "groundSnap": false,
+      "role": "prop"
+    },
+    {
+      "id": "east_island_lantern",
+      "semanticId": "stone_lantern_ruin",
+      "position": [12.5, 4, 0.5],
+      "rotationYDeg": -30,
+      "groundSnap": false,
+      "role": "prop"
+    },
+    {
+      "id": "altar_columns_west",
+      "semanticId": "broken_column_pair",
+      "position": [-6.5, 8, -17.5],
+      "rotationYDeg": 25,
+      "groundSnap": false,
+      "floating": true,
+      "role": "landmark",
+      "notes": "祭坛北侧西翼残柱框景"
+    },
+    {
+      "id": "altar_columns_east",
+      "semanticId": "broken_column_pair",
+      "position": [6.5, 8, -17.5],
+      "rotationYDeg": -25,
+      "groundSnap": false,
+      "floating": true,
+      "role": "landmark",
+      "notes": "祭坛北侧东翼残柱框景"
+    }
+  ],
+  "requestedAssets": []
+}

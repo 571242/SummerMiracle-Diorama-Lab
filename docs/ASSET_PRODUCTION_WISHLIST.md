@@ -10,3 +10,8 @@
 | `custom_sky_lantern_flock` | `d02_mirror_saltlake` | `effect` | `0.36 × 0.52 × 0.36` | 星夜倒影拍照共鸣后成群升空的暖光天灯 | 低面灯笼 + 暖金自发光 + 轻缓上升漂浮动画 | `godot_shader_vfx` | `medium` | 待制作 |
 | `custom_tide_gate_wheel` | `d04_resort_peninsula` | `interactable` | `1.4 × 1.8 × 1.4` | 下层木栈道东侧的潮汐控制标桩，交互后在涨潮/退潮之间切换并控制海平面升降 | 奶油石墩 + 复古黄铜舵轮 + 水位刻度环，退潮时底座海蓝色/暖金色指示环亮起 | `blender_glb` | `high` | 待制作 |
 | `custom_reef_causeway_slab` | `d04_resort_peninsula` | `prop` | `4.0 × 0.35 × 2.4` | 退潮后浮出水面的玄武岩礁石踏板，串联下层栈道与离岸缆车供电中继礁 | 低饱和湿润灰岩 + 边缘贝壳/海藻点缀，顶面平整保证 2.0m+ 舒适步行净宽 | `blender_glb` | `high` | 待制作 |
+| `custom_seaside_tram_car` | `d06_tidal_tram_station` | `landmark` | `6.4 × 3.2 × 2.4` | 五轨夏日声景合鸣后沿浅海铁轨缓缓滑入站台的核心演出旧电车 | 奶油白与薄荷绿复古车身 + 暖黄自发光车窗 + 复古车头大灯光束 | `blender_glb` | `high` | 待制作 |
+| `custom_station_sound_console` | `d06_tidal_tram_station` | `interactable` | `2.0 × 1.25 × 1.0` | 站台五轨声景混音台，玩家交互独立或一键叠放五种夏日声音 | 暖木琴桌造型 + 黄铜推子 + 五枚发光玻璃音轨指示灯与慢转磁带轴 | `blender_glb` | `high` | 待制作 |
+| `custom_tidal_rail_track` | `d06_tidal_tram_station` | `arch` | `8.0 × 0.26 × 2.2` | 半淹没在浅海潮汐中的复古枕木双轨，引导视线并承载电车滑行进站 | 风化橡木枕木 + 微锈青铜钢轨 + 潮水浸润反射高光 | `blender_glb` | `high` | 待制作 |
+| `custom_ticket_punch_kiosk` | `d06_tidal_tram_station` | `interactable` | `1.2 × 2.1 × 0.9` | 站台复古检票售票机，交互采集机械咔哒打孔声轨并增强海站叙事 | 搪瓷蓝白机身 + 暖黄时刻表灯箱 + 金属出票口与打孔拨杆 | `blender_glb` | `medium` | 待制作 |
+| `custom_acoustic_ripple_ring` | `d06_tidal_tram_station` | `effect` | `2.2 × 0.08 × 2.2` | 声源与混音台周围持续扩散的柔和声波光环，兼顾听觉导航与静音可玩性 | 半透明柔光圆环 Shader，支持按声轨主题色脉冲扩散与淡出 | `godot_shader_vfx` | `high` | 待制作 |
