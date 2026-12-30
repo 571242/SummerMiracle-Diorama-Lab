@@ -1,6 +1,14 @@
 import * as THREE from 'three';
 import { createAssetToolkit } from './assets';
 import { SynthAudio } from './audio';
+import {
+  auditBlueprint,
+  buildFromBlueprint,
+  downloadBlueprintFile,
+  exportBlueprintJson,
+  type BlueprintAuditReport,
+  type DioramaBlueprint
+} from './blueprint';
 import { createCompanionActor } from './companion';
 import { LOFI_SUMMER_PALETTE, createMaterialToolkit, disposeObjectTree } from './palette';
 import type {
@@ -42,6 +50,7 @@ export class DioramaRuntime {
 
   private activeModule: DioramaModule | null = null;
   private activeInstance: DioramaInstance | null = null;
+  private activeBlueprint: DioramaBlueprint | null = null;
   private interactables = new Map<string, InteractableSpec>();
   private companions: CompanionController[] = [];
   private photoHandlers = new Set<(info: { cameraPos: THREE.Vector3; cameraDir: THREE.Vector3 }) => void>();
@@ -196,6 +205,26 @@ export class DioramaRuntime {
     };
   }
 
+  public getBlueprint(): DioramaBlueprint | null {
+    return this.activeBlueprint;
+  }
+
+  public exportBlueprint(): string | null {
+    if (!this.activeBlueprint) return null;
+    return exportBlueprintJson(this.activeBlueprint, true);
+  }
+
+  public downloadBlueprint(): boolean {
+    if (!this.activeBlueprint) return false;
+    downloadBlueprintFile(this.activeBlueprint);
+    return true;
+  }
+
+  public auditActiveBlueprint(): BlueprintAuditReport | null {
+    if (!this.activeBlueprint) return null;
+    return auditBlueprint(this.activeBlueprint, this.terrainHeightSampler);
+  }
+
   public getDiagnostics(): RuntimeDiagnostics {
     return {
       fps: Math.round(this.currentFps),
@@ -216,6 +245,16 @@ export class DioramaRuntime {
     this.unloadCurrent();
 
     this.activeModule = mod;
+    this.activeBlueprint = {
+      schemaVersion: '1.0',
+      dioramaId: mod.meta.id,
+      title: mod.meta.title,
+      gridM: 2.0,
+      minPassageClearanceM: 2.0,
+      boundsRadiusM: mod.meta.boundsRadius ?? 26,
+      placements: [],
+      requestedAssets: []
+    };
     this.boundsRadius = mod.meta.boundsRadius ?? 26;
     this.terrainHeightSampler = () => 0;
 
@@ -266,6 +305,40 @@ export class DioramaRuntime {
       },
       setTerrainHeightSampler: (fn) => {
         this.terrainHeightSampler = fn;
+      },
+      applyBlueprint: (blueprint, skipIds = []) => {
+        this.activeBlueprint = {
+          ...blueprint,
+          placements: [...blueprint.placements],
+          requestedAssets: [...(blueprint.requestedAssets ?? [])]
+        };
+        const built = buildFromBlueprint(
+          this.activeBlueprint,
+          materials,
+          assets,
+          this.terrainHeightSampler,
+          new Set(skipIds)
+        );
+        this.scene.add(built.group);
+        return built;
+      },
+      setBlueprint: (blueprint) => {
+        this.activeBlueprint = {
+          ...blueprint,
+          placements: [...blueprint.placements],
+          requestedAssets: [...(blueprint.requestedAssets ?? [])]
+        };
+      },
+      recordPlacement: (placement) => {
+        if (!this.activeBlueprint) return;
+        this.activeBlueprint.placements.push(placement);
+      },
+      requestCustomAsset: (entry) => {
+        if (!this.activeBlueprint) return;
+        const list = (this.activeBlueprint.requestedAssets ??= []);
+        if (!list.some((item) => item.semanticId === entry.semanticId)) {
+          list.push(entry);
+        }
       }
     };
 
@@ -319,6 +392,7 @@ export class DioramaRuntime {
     this.callbacks.onInteractableFocus(null);
     disposeObjectTree(this.scene);
     this.activeModule = null;
+    this.activeBlueprint = null;
   }
 
   private bindEvents(): void {

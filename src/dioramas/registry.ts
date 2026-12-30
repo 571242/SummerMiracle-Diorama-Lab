@@ -1,9 +1,11 @@
+import type { DioramaBlueprint } from '../engine/blueprint';
 import type { DioramaModule } from '../engine/types';
 
 export interface RegisteredDiorama {
   module: DioramaModule;
   folder: string;
   notesMarkdown: string;
+  blueprint?: DioramaBlueprint;
 }
 
 const moduleFiles = import.meta.glob<{ default: DioramaModule }>('./d*/index.ts', {
@@ -16,13 +18,18 @@ const noteFiles = import.meta.glob<string>('./d*/notes.md', {
   eager: true
 });
 
+const blueprintFiles = import.meta.glob<{ default: DioramaBlueprint }>('./d*/blueprint.json', {
+  eager: true
+});
+
 function extractFolder(path: string): string {
   const parts = path.split('/');
   return parts[1] ?? path;
 }
 
 /**
- * Auto-discovers every diorama folder under src/dioramas/d* /index.ts.
+ * Auto-discovers every diorama folder under src/dioramas/d* /index.ts
+ * along with its notes.md and optional blueprint.json.
  * Adding a new diorama requires ZERO edits to core files, avoiding merge conflicts.
  */
 export function getRegisteredDioramas(): RegisteredDiorama[] {
@@ -32,10 +39,12 @@ export function getRegisteredDioramas(): RegisteredDiorama[] {
     if (!loaded?.default?.meta?.id) continue;
     const folder = extractFolder(path);
     const noteKey = `./${folder}/notes.md`;
+    const bpKey = `./${folder}/blueprint.json`;
     entries.push({
       module: loaded.default,
       folder,
-      notesMarkdown: noteFiles[noteKey] ?? ''
+      notesMarkdown: noteFiles[noteKey] ?? '',
+      blueprint: blueprintFiles[bpKey]?.default
     });
   }
 

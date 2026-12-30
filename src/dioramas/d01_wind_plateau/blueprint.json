@@ -1,0 +1,103 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d01_wind_plateau",
+  "title": "D01 云海风车高原",
+  "archetype": "spiral_climb",
+  "gridM": 2.0,
+  "minPassageClearanceM": 2.0,
+  "boundsRadiusM": 23,
+  "placements": [
+    {
+      "id": "entry_pier",
+      "semanticId": "wooden_pier_entry",
+      "position": [0, 0, 18],
+      "rotationYDeg": 0,
+      "role": "walkable",
+      "notes": "2.0m 网格入口木栈台，对准正北 -Z 风车视线锚点"
+    },
+    {
+      "id": "hero_windmill",
+      "semanticId": "windmill_tower_hero",
+      "position": [-2, -0.15, -6],
+      "rotationYDeg": 0,
+      "role": "landmark",
+      "notes": "核心 11.5m 地标锚点，进场 3 秒内可见"
+    },
+    {
+      "id": "weather_hut",
+      "semanticId": "weather_station_hut",
+      "position": [12, -0.1, -4],
+      "rotationYDeg": -35,
+      "role": "landmark",
+      "notes": "东侧坡顶旧气象站，与风车形成高低对景"
+    },
+    {
+      "id": "climb_stair_west",
+      "semanticId": "stair_2m_1m",
+      "position": [-6, -0.05, 6],
+      "rotationYDeg": 15,
+      "role": "walkable",
+      "notes": "标准 2m×1m×2m 台阶，保证 2.0m 双人并肩净宽"
+    },
+    {
+      "id": "meadow_bench",
+      "semanticId": "bench_cozy",
+      "position": [-10, 0, 6],
+      "rotationYDeg": 38,
+      "role": "prop"
+    },
+    {
+      "id": "fence_south_w",
+      "semanticId": "white_fence_2m",
+      "position": [-4, 0, 18],
+      "rotationYDeg": 0,
+      "role": "prop"
+    },
+    {
+      "id": "fence_south_e",
+      "semanticId": "white_fence_2m",
+      "position": [4, 0, 18],
+      "rotationYDeg": 0,
+      "role": "prop"
+    },
+    {
+      "id": "chime_meadow",
+      "semanticId": "stone_lantern_ruin",
+      "position": [-10, 0, 2],
+      "role": "interactable"
+    },
+    {
+      "id": "chime_ridge",
+      "semanticId": "stone_lantern_ruin",
+      "position": [12, 0, 4],
+      "role": "interactable"
+    },
+    {
+      "id": "chime_mill",
+      "semanticId": "stone_lantern_ruin",
+      "position": [-2, 0, -2],
+      "role": "interactable"
+    },
+    {
+      "id": "wind_ribbons_vfx",
+      "semanticId": "custom_wind_ribbon_stream",
+      "position": [0, 4.0, 0],
+      "floating": true,
+      "role": "effect",
+      "sizeOverride": [2.6, 0.06, 0.14],
+      "notes": "动态飘带引导风向，增强无字环境提示"
+    }
+  ],
+  "requestedAssets": [
+    {
+      "semanticId": "custom_wind_ribbon_stream",
+      "name": "动态半透明风带丝带",
+      "category": "effect",
+      "approxSizeM": [2.6, 0.06, 0.14],
+      "purpose": "在高原上空提供无字风向引导，并随风铃激活数量同步加速流动",
+      "styleNotes": "半透明奶白丝带 + UV 流动溶解，禁止硬边噪点",
+      "godotPipelineHint": "godot_shader_vfx",
+      "priority": "high"
+    }
+  ]
+}

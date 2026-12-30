@@ -1,0 +1,105 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d02_mirror_saltlake",
+  "title": "D02 天空之镜盐湖岛",
+  "archetype": "radial_mirror",
+  "gridM": 2.0,
+  "minPassageClearanceM": 2.0,
+  "boundsRadiusM": 24,
+  "placements": [
+    {
+      "id": "south_shore_terrace",
+      "semanticId": "shore_terrace_4m",
+      "position": [0, -0.1, 16],
+      "role": "walkable",
+      "notes": "南侧入口浅滩石台"
+    },
+    {
+      "id": "step_01",
+      "semanticId": "salt_stepping_stone_2m",
+      "position": [0, -0.06, 12],
+      "role": "walkable"
+    },
+    {
+      "id": "step_02",
+      "semanticId": "salt_stepping_stone_2m",
+      "position": [2, -0.06, 10],
+      "role": "walkable"
+    },
+    {
+      "id": "step_03",
+      "semanticId": "salt_stepping_stone_2m",
+      "position": [2, -0.06, 6],
+      "role": "walkable"
+    },
+    {
+      "id": "step_04",
+      "semanticId": "salt_stepping_stone_2m",
+      "position": [0, -0.06, 2],
+      "role": "walkable"
+    },
+    {
+      "id": "center_island_pad",
+      "semanticId": "white_stair_island_4m",
+      "position": [0, -0.08, -4],
+      "role": "walkable"
+    },
+    {
+      "id": "lake_bell_tower",
+      "semanticId": "bell_tower_hero",
+      "position": [0, 0.1, -4],
+      "role": "landmark"
+    },
+    {
+      "id": "photo_vantage_arch",
+      "semanticId": "minimal_pillar_arch",
+      "position": [-8, 0, 4],
+      "rotationYDeg": 37,
+      "role": "interactable",
+      "notes": "西侧取景框石拱，对准湖心钟楼倒影"
+    },
+    {
+      "id": "vinyl_sundial",
+      "semanticId": "custom_vinyl_sundial",
+      "position": [2.5, 0.05, 15],
+      "role": "interactable",
+      "sizeOverride": [1.1, 1.35, 1.1]
+    },
+    {
+      "id": "salt_lake_plane",
+      "semanticId": "d03_salt_lake_plane",
+      "position": [0, -0.04, 0],
+      "role": "effect"
+    },
+    {
+      "id": "sky_lanterns_vfx",
+      "semanticId": "custom_sky_lantern_flock",
+      "position": [0, 2.5, -4],
+      "floating": true,
+      "role": "effect",
+      "sizeOverride": [0.36, 0.52, 0.36]
+    }
+  ],
+  "requestedAssets": [
+    {
+      "semanticId": "custom_vinyl_sundial",
+      "name": "黑胶唱片时间日晷",
+      "category": "interactable",
+      "approxSizeM": [1.1, 1.35, 1.1],
+      "purpose": "作为视觉化时段切换玩具，交互后在午后/黄昏/星夜极光间实时切换",
+      "styleNotes": "奶油石台 + 旋转黑胶唱片 + 暖金指针，带近景交互高亮",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_sky_lantern_flock",
+      "name": "星夜浮空天灯群",
+      "category": "effect",
+      "approxSizeM": [0.36, 0.52, 0.36],
+      "purpose": "拍下星夜倒影后触发满湖天灯缓缓升空的情绪峰值演出",
+      "styleNotes": "低面灯笼 + 暖金自发光 + 轻缓飘升粒子/多实例动画",
+      "godotPipelineHint": "godot_shader_vfx",
+      "priority": "medium"
+    }
+  ]
+}

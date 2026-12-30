@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { getRegisteredDioramas } from '../src/dioramas/registry';
 import { createAssetToolkit } from '../src/engine/assets';
+import {
+  auditBlueprint,
+  buildFromBlueprint,
+  exportBlueprintJson,
+  getAllGodotKitFootprints,
+  type DioramaBlueprint
+} from '../src/engine/blueprint';
 import { createCompanionActor } from '../src/engine/companion';
 import { LOFI_SUMMER_PALETTE, createMaterialToolkit, disposeObjectTree } from '../src/engine/palette';
 import type { DioramaContext, DioramaHudBridge, InteractableSpec, RuntimeState } from '../src/engine/types';
@@ -12,6 +19,7 @@ function createMockContext(scene: THREE.Scene, camera: THREE.PerspectiveCamera) 
   const interactables = new Map<string, InteractableSpec>();
   const companions: ReturnType<typeof createCompanionActor>[] = [];
   let terrainHeight: (x: number, z: number) => number = () => 0;
+  let activeBlueprint: DioramaBlueprint | null = null;
 
   const hud: DioramaHudBridge = {
     setHint: () => {},
@@ -61,11 +69,65 @@ function createMockContext(scene: THREE.Scene, camera: THREE.PerspectiveCamera) 
     onPhotoTaken: () => () => {},
     setTerrainHeightSampler: (fn) => {
       terrainHeight = fn;
+    },
+    applyBlueprint: (blueprint, skipIds = []) => {
+      activeBlueprint = blueprint;
+      const built = buildFromBlueprint(blueprint, materials, assets, terrainHeight, new Set(skipIds));
+      scene.add(built.group);
+      return built;
+    },
+    setBlueprint: (blueprint) => {
+      activeBlueprint = blueprint;
+    },
+    recordPlacement: (placement) => {
+      activeBlueprint?.placements.push(placement);
+    },
+    requestCustomAsset: (entry) => {
+      if (!activeBlueprint) return;
+      const list = (activeBlueprint.requestedAssets ??= []);
+      if (!list.some((item) => item.semanticId === entry.semanticId)) {
+        list.push(entry);
+      }
     }
   };
 
-  return { ctx, interactables, companions };
+  return {
+    ctx,
+    interactables,
+    companions,
+    getTerrainHeight: () => terrainHeight,
+    getBlueprint: () => activeBlueprint
+  };
 }
+
+describe('Godot 72-Kit Footprint & Blueprint Parser', () => {
+  it('loads all 72 real local Godot kit footprints with valid dimensions', () => {
+    const footprints = getAllGodotKitFootprints();
+    expect(footprints.length).toBe(72);
+    for (const item of footprints) {
+      expect(item.id.length).toBeGreaterThan(2);
+      expect(item.size.length).toBe(3);
+      expect(item.size.every((n) => Number.isFinite(n) && n >= 0)).toBe(true);
+    }
+  });
+
+  it('flags undocumented custom assets and unintended floating blocks in auditBlueprint()', () => {
+    const badBlueprint: DioramaBlueprint = {
+      schemaVersion: '1.0',
+      dioramaId: 'test_audit',
+      title: 'Audit Test',
+      placements: [
+        { id: 'float_bench', semanticId: 'bench_cozy', position: [0, 3.0, 0] },
+        { id: 'mystery_prop', semanticId: 'custom_unlisted_toy', position: [4, 0, 0], sizeOverride: [1, 1, 1] }
+      ],
+      requestedAssets: []
+    };
+    const report = auditBlueprint(badBlueprint, () => 0);
+    expect(report.passed).toBe(false);
+    expect(report.unintendedFloatingIds).toContain('float_bench');
+    expect(report.undocumentedCustomIds).toContain('custom_unlisted_toy');
+  });
+});
 
 describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
   const registered = getRegisteredDioramas();
@@ -88,10 +150,10 @@ describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
         expect(entry.notesMarkdown.trim().length).toBeGreaterThanOrEqual(60);
       });
 
-      it('mounts cleanly, simulates 90 frames without NaN/errors, passes self-test, and disposes cleanly', () => {
+      it('mounts cleanly, validates blueprint portability if present, simulates 90 frames, and passes self-test', () => {
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.1, 200);
-        const { ctx, interactables, companions } = createMockContext(scene, camera);
+        const { ctx, interactables, companions, getTerrainHeight, getBlueprint } = createMockContext(scene, camera);
 
         const instance = entry.module.create(ctx);
 
@@ -101,6 +163,18 @@ describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
           if (o instanceof THREE.Mesh) meshCount++;
         });
         expect(meshCount).toBeGreaterThan(3);
+
+        // Validate blueprint portability (ground support + custom asset wishlist completeness + JSON round-trip)
+        const bp = getBlueprint() ?? entry.blueprint;
+        if (bp) {
+          const audit = auditBlueprint(bp, getTerrainHeight());
+          expect(audit.undocumentedCustomIds).toEqual([]);
+          expect(audit.unintendedFloatingIds).toEqual([]);
+          expect(audit.passed).toBe(true);
+          const roundTrip = JSON.parse(exportBlueprintJson(bp)) as DioramaBlueprint;
+          expect(roundTrip.dioramaId).toBe(meta.id);
+          expect(roundTrip.placements.length).toBe(bp.placements.length);
+        }
 
         // Simulate 90 frames of runtime updates
         for (let frame = 0; frame < 90; frame++) {
@@ -126,7 +200,7 @@ describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
           expect(Number.isFinite(o.position.z)).toBe(true);
         });
 
-        // Must expose interactables or self-test verifying gameplay progression
+        // Must expose interactables and pass headless gameplay self-test
         expect(interactables.size).toBeGreaterThanOrEqual(1);
         if (instance.runHeadlessSelfTest) {
           const result = instance.runHeadlessSelfTest();

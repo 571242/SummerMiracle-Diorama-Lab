@@ -1,0 +1,411 @@
+import * as THREE from 'three';
+import footprintRaw from '../../public/assets/godot-kit-footprint.json';
+import { LOFI_SUMMER_PALETTE } from './palette';
+import type { AssetToolkit, MaterialToolkit } from './types';
+
+export type SpatialArchetype =
+  | 'spiral_climb'
+  | 'radial_mirror'
+  | 'dual_tier_peninsula'
+  | 'sunken_arcade'
+  | 'floating_aqueduct'
+  | 'custom';
+
+export interface GodotKitFootprint {
+  id: string;
+  kit: string;
+  size: [number, number, number];
+  delivery: string;
+  walkable?: boolean;
+  anim?: string;
+  snap?: string[];
+}
+
+export interface BlueprintPlacement {
+  id: string;
+  semanticId: string;
+  position: [number, number, number];
+  rotationYDeg?: number;
+  scale?: [number, number, number];
+  groundSnap?: boolean;
+  floating?: boolean;
+  colorHex?: number;
+  sizeOverride?: [number, number, number];
+  role?: 'landmark' | 'walkable' | 'interactable' | 'prop' | 'foliage' | 'effect';
+  notes?: string;
+}
+
+export interface RequestedAssetEntry {
+  semanticId: string;
+  name: string;
+  category: 'landmark' | 'arch' | 'prop' | 'interactable' | 'foliage' | 'effect' | 'other';
+  approxSizeM: [number, number, number];
+  purpose: string;
+  styleNotes: string;
+  godotPipelineHint: 'blender_glb' | 'tripo_3d' | 'godot_shader_vfx' | 'procedural' | 'vroid_prop';
+  priority: 'high' | 'medium' | 'low';
+}
+
+export interface DioramaBlueprint {
+  schemaVersion: '1.0';
+  dioramaId: string;
+  title: string;
+  archetype?: SpatialArchetype;
+  gridM?: number;
+  minPassageClearanceM?: number;
+  boundsRadiusM?: number;
+  placements: BlueprintPlacement[];
+  requestedAssets?: RequestedAssetEntry[];
+}
+
+export interface BlueprintAuditReport {
+  totalPlacements: number;
+  matchedGodotKitCount: number;
+  customAssetIds: string[];
+  undocumentedCustomIds: string[];
+  offGridIds: string[];
+  unintendedFloatingIds: string[];
+  narrowPassageWarnings: Array<{ a: string; b: string; clearanceM: number }>;
+  passed: boolean;
+}
+
+export interface BuiltBlueprintResult {
+  group: THREE.Group;
+  objectsById: Map<string, THREE.Object3D>;
+  blueprint: DioramaBlueprint;
+  audit: BlueprintAuditReport;
+}
+
+const FOOTPRINT_ITEMS = footprintRaw.items as GodotKitFootprint[];
+const FOOTPRINT_MAP = new Map<string, GodotKitFootprint>(
+  FOOTPRINT_ITEMS.map((item) => [item.id, item])
+);
+
+export const SPATIAL_RULES = {
+  primaryGridM: footprintRaw.rules.primaryGridM,
+  secondaryGridM: footprintRaw.rules.secondaryGridM,
+  floorHeightM: footprintRaw.rules.floorHeightM,
+  stairStepM: footprintRaw.rules.stairStepM,
+  minPassageClearanceM: footprintRaw.rules.minPassageClearanceM,
+  railingHeightM: footprintRaw.rules.railingHeightM,
+  characterHeightM: footprintRaw.rules.characterHeightM,
+  characterRadiusM: footprintRaw.rules.characterRadiusM
+} as const;
+
+export function getGodotKitFootprint(semanticId: string): GodotKitFootprint | undefined {
+  return FOOTPRINT_MAP.get(semanticId);
+}
+
+export function getAllGodotKitFootprints(): GodotKitFootprint[] {
+  return FOOTPRINT_ITEMS;
+}
+
+export function resolvePlacementSize(placement: BlueprintPlacement): [number, number, number] {
+  const known = FOOTPRINT_MAP.get(placement.semanticId);
+  const base = placement.sizeOverride ?? known?.size ?? [1.5, 1.5, 1.5];
+  const sc = placement.scale ?? [1, 1, 1];
+  return [
+    Math.max(0.05, base[0] * sc[0]),
+    Math.max(0.05, base[1] * sc[1]),
+    Math.max(0.05, base[2] * sc[2])
+  ];
+}
+
+function defaultColorForPlacement(placement: BlueprintPlacement, known?: GodotKitFootprint): number {
+  if (placement.colorHex !== undefined) return placement.colorHex;
+  const id = placement.semanticId;
+  if (known?.walkable || placement.role === 'walkable') return LOFI_SUMMER_PALETTE.linenWhite;
+  if (id.includes('wood') || id.includes('pier') || id.includes('boardwalk') || id.includes('bench')) {
+    return LOFI_SUMMER_PALETTE.oakWarm;
+  }
+  if (id.includes('cliff') || id.includes('rock') || id.includes('ruin')) {
+    return LOFI_SUMMER_PALETTE.shadowSoft;
+  }
+  if (id.includes('grass') || id.includes('shrub') || id.includes('vine') || id.includes('palm')) {
+    return LOFI_SUMMER_PALETTE.leafGreen;
+  }
+  if (id.includes('flower') || id.includes('awning') || id.includes('roof')) {
+    return LOFI_SUMMER_PALETTE.coralSoft;
+  }
+  if (id.includes('lantern') || id.includes('lamp') || id.includes('pedestal') || id.includes('altar')) {
+    return LOFI_SUMMER_PALETTE.butterYellow;
+  }
+  if (id.includes('water') || id.includes('pool') || id.includes('lake') || id.includes('glass')) {
+    return LOFI_SUMMER_PALETTE.oceanBlue;
+  }
+  return LOFI_SUMMER_PALETTE.wallCream;
+}
+
+function buildSemanticProxy(
+  placement: BlueprintPlacement,
+  materials: MaterialToolkit,
+  assets: AssetToolkit
+): THREE.Object3D {
+  const known = FOOTPRINT_MAP.get(placement.semanticId);
+  const [w, h, d] = resolvePlacementSize(placement);
+  const color = defaultColorForPlacement(placement, known);
+  const sid = placement.semanticId;
+
+  // Use rich stylized builders when semanticId matches known hero/prop shapes
+  if (sid === 'bench_cozy') {
+    return assets.createWoodenBench();
+  }
+  if (sid === 'stone_lantern_ruin' || sid === 'lamp_post' || sid === 'puzzle_pedestal') {
+    const lantern = assets.createStoneLantern({ lit: false });
+    const scaleY = h / 2.15;
+    lantern.group.scale.setScalar(THREE.MathUtils.clamp(scaleY, 0.7, 1.55));
+    return lantern.group;
+  }
+  if (sid === 'wildflower_cluster') {
+    return assets.createFlowerCluster({ color: placement.colorHex ?? LOFI_SUMMER_PALETTE.coralSoft, count: 4 });
+  }
+  if (sid === 'custom_vinyl_sundial') {
+    return assets.createVinylSundial().group;
+  }
+  if (sid === 'windmill_tower_hero') {
+    return assets.createWindmill({ height: h }).group;
+  }
+  if (sid === 'bell_tower_hero') {
+    return assets.createBellTower().group;
+  }
+
+  const group = new THREE.Group();
+
+  // Stair / Ramp stepped visual proxy matching exact 2m x 1m / 2m x 0.5m envelope
+  if (sid.includes('stair') || sid.includes('curb_step')) {
+    const steps = sid.includes('curb') ? 2 : 5;
+    const stepH = h / steps;
+    const stepD = d / steps;
+    for (let i = 0; i < steps; i++) {
+      const boxH = stepH * (i + 1);
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(w, boxH, stepD),
+        materials.toon(color)
+      );
+      mesh.position.set(0, boxH * 0.5, d * 0.5 - stepD * (i + 0.5));
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    }
+    return group;
+  }
+
+  // Archway proxy (two side pillars + top lintel so players can walk through)
+  if (sid.includes('arch')) {
+    const pillarW = Math.min(0.45, w * 0.16);
+    const lintelH = Math.min(0.55, h * 0.18);
+    const left = new THREE.Mesh(new THREE.BoxGeometry(pillarW, h, d), materials.toon(color));
+    left.position.set(-w * 0.5 + pillarW * 0.5, h * 0.5, 0);
+    const right = new THREE.Mesh(new THREE.BoxGeometry(pillarW, h, d), materials.toon(color));
+    right.position.set(w * 0.5 - pillarW * 0.5, h * 0.5, 0);
+    const top = new THREE.Mesh(
+      new THREE.BoxGeometry(w, lintelH, d * 1.05),
+      materials.toon(LOFI_SUMMER_PALETTE.hydrangeaBlue)
+    );
+    top.position.set(0, h - lintelH * 0.5, 0);
+    left.castShadow = right.castShadow = top.castShadow = true;
+    group.add(left, right, top);
+    return group;
+  }
+
+  // Round dome / fountain / shrub / stepping stone / island proxy
+  if (sid.includes('dome') || sid.includes('fountain') || sid.includes('shrub') || sid.includes('altar')) {
+    const cyl = new THREE.Mesh(
+      new THREE.CylinderGeometry(w * 0.46, w * 0.5, h, 14),
+      materials.toon(color)
+    );
+    cyl.position.y = h * 0.5;
+    cyl.castShadow = true;
+    cyl.receiveShadow = true;
+    group.add(cyl);
+    return group;
+  }
+
+  // Default: bottom-center pivoted semantic box at exact Godot footprint dimensions
+  const box = new THREE.Mesh(
+    new THREE.BoxGeometry(w, h, d),
+    materials.toon(color)
+  );
+  box.position.y = h * 0.5;
+  box.castShadow = placement.role !== 'walkable' && !known?.walkable;
+  box.receiveShadow = true;
+  group.add(box);
+  return group;
+}
+
+/**
+ * Audits a blueprint for Godot portability:
+ * - 2.0m grid alignment (advisory for structural/walkable blocks)
+ * - Ground support (flags non-floating blocks suspended > 0.35m in mid-air)
+ * - 2.0m passage clearance check between adjacent blocking solids
+ * - Missing-asset wishlist completeness (every custom_* ID must be listed in requestedAssets)
+ */
+export function auditBlueprint(
+  blueprint: DioramaBlueprint,
+  terrainHeightSampler: (x: number, z: number) => number = () => 0
+): BlueprintAuditReport {
+  const gridM = blueprint.gridM ?? SPATIAL_RULES.primaryGridM;
+  const minClearance = blueprint.minPassageClearanceM ?? SPATIAL_RULES.minPassageClearanceM;
+
+  let matchedGodotKitCount = 0;
+  const customSet = new Set<string>();
+  const offGridIds: string[] = [];
+  const unintendedFloatingIds: string[] = [];
+  const narrowPassageWarnings: Array<{ a: string; b: string; clearanceM: number }> = [];
+
+  const requestedIds = new Set((blueprint.requestedAssets ?? []).map((r) => r.semanticId));
+
+  // Precompute walkable support footprints for stacked/elevated checking
+  const supportBoxes = blueprint.placements
+    .filter((p) => p.role === 'walkable' || FOOTPRINT_MAP.get(p.semanticId)?.walkable)
+    .map((p) => {
+      const [w, h, d] = resolvePlacementSize(p);
+      const baseY = p.groundSnap !== false ? terrainHeightSampler(p.position[0], p.position[2]) + p.position[1] : p.position[1];
+      return {
+        x: p.position[0],
+        z: p.position[2],
+        halfW: w * 0.55,
+        halfD: d * 0.55,
+        topY: baseY + h
+      };
+    });
+
+  const blockingSolids: Array<{ id: string; x: number; z: number; radius: number }> = [];
+
+  for (const p of blueprint.placements) {
+    const known = FOOTPRINT_MAP.get(p.semanticId);
+    if (known) {
+      matchedGodotKitCount++;
+    } else {
+      customSet.add(p.semanticId);
+    }
+
+    // Advisory 2.0m / 0.5m grid check for architectural/walkable pieces
+    if (p.role === 'walkable' || known?.walkable || p.semanticId.includes('fence') || p.semanticId.includes('railing')) {
+      const modX = Math.abs(p.position[0] % (gridM * 0.25));
+      const modZ = Math.abs(p.position[2] % (gridM * 0.25));
+      if (modX > 0.05 && Math.abs(modX - gridM * 0.25) > 0.05) {
+        offGridIds.push(p.id);
+      } else if (modZ > 0.05 && Math.abs(modZ - gridM * 0.25) > 0.05) {
+        offGridIds.push(p.id);
+      }
+    }
+
+    // Ground support check: non-floating, non-effect objects must rest on terrain or a support slab
+    if (!p.floating && p.role !== 'effect' && known?.delivery !== 'procedural_effect') {
+      const terrainY = terrainHeightSampler(p.position[0], p.position[2]);
+      const actualY = p.groundSnap !== false ? terrainY + p.position[1] : p.position[1];
+      const gapAboveTerrain = actualY - terrainY;
+      if (gapAboveTerrain > 0.35) {
+        const hasSupport = supportBoxes.some(
+          (s) =>
+            Math.abs(p.position[0] - s.x) <= s.halfW &&
+            Math.abs(p.position[2] - s.z) <= s.halfD &&
+            Math.abs(actualY - s.topY) <= 0.45
+        );
+        if (!hasSupport) {
+          unintendedFloatingIds.push(p.id);
+        }
+      }
+    }
+
+    // Track blocking props/landmarks for passage clearance advisory
+    const [w, h, d] = resolvePlacementSize(p);
+    if (
+      !p.floating &&
+      p.role !== 'walkable' &&
+      p.role !== 'foliage' &&
+      p.role !== 'effect' &&
+      !known?.walkable &&
+      known?.delivery !== 'procedural_effect' &&
+      h >= 0.8 &&
+      !p.semanticId.includes('arch') &&
+      !p.semanticId.includes('fence') &&
+      !p.semanticId.includes('railing')
+    ) {
+      blockingSolids.push({
+        id: p.id,
+        x: p.position[0],
+        z: p.position[2],
+        radius: Math.max(w, d) * 0.45
+      });
+    }
+  }
+
+  for (let i = 0; i < blockingSolids.length; i++) {
+    for (let j = i + 1; j < blockingSolids.length; j++) {
+      const a = blockingSolids[i];
+      const b = blockingSolids[j];
+      const centerDist = Math.hypot(a.x - b.x, a.z - b.z);
+      const edgeGap = centerDist - a.radius - b.radius;
+      // Flag tight choke points that look like an intended gap (0.15m < gap < minClearance)
+      if (edgeGap > 0.15 && edgeGap < minClearance) {
+        narrowPassageWarnings.push({ a: a.id, b: b.id, clearanceM: Number(edgeGap.toFixed(2)) });
+      }
+    }
+  }
+
+  const customAssetIds = Array.from(customSet).sort();
+  const undocumentedCustomIds = customAssetIds.filter((id) => !requestedIds.has(id));
+
+  const passed = undocumentedCustomIds.length === 0 && unintendedFloatingIds.length === 0;
+
+  return {
+    totalPlacements: blueprint.placements.length,
+    matchedGodotKitCount,
+    customAssetIds,
+    undocumentedCustomIds,
+    offGridIds,
+    unintendedFloatingIds,
+    narrowPassageWarnings,
+    passed
+  };
+}
+
+export function buildFromBlueprint(
+  blueprint: DioramaBlueprint,
+  materials: MaterialToolkit,
+  assets: AssetToolkit,
+  terrainHeightSampler: (x: number, z: number) => number = () => 0,
+  skipIds: Set<string> = new Set()
+): BuiltBlueprintResult {
+  const group = new THREE.Group();
+  group.name = `blueprint_${blueprint.dioramaId}`;
+  const objectsById = new Map<string, THREE.Object3D>();
+
+  for (const p of blueprint.placements) {
+    if (skipIds.has(p.id)) continue;
+    const obj = buildSemanticProxy(p, materials, assets);
+    obj.name = p.id;
+    const groundY = p.groundSnap !== false ? terrainHeightSampler(p.position[0], p.position[2]) : 0;
+    obj.position.set(p.position[0], groundY + p.position[1], p.position[2]);
+    if (p.rotationYDeg) {
+      obj.rotation.y = THREE.MathUtils.degToRad(p.rotationYDeg);
+    }
+    obj.userData.semanticId = p.semanticId;
+    obj.userData.blueprintId = p.id;
+    group.add(obj);
+    objectsById.set(p.id, obj);
+  }
+
+  const audit = auditBlueprint(blueprint, terrainHeightSampler);
+  return { group, objectsById, blueprint, audit };
+}
+
+export function exportBlueprintJson(blueprint: DioramaBlueprint, pretty = true): string {
+  return JSON.stringify(blueprint, null, pretty ? 2 : 0) + '\n';
+}
+
+export function downloadBlueprintFile(blueprint: DioramaBlueprint): void {
+  if (typeof document === 'undefined' || typeof URL === 'undefined') return;
+  const json = exportBlueprintJson(blueprint, true);
+  const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${blueprint.dioramaId}.blueprint.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}

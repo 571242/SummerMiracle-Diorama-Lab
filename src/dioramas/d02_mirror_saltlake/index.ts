@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import type { DioramaBlueprint } from '../../engine/blueprint';
 import type { DioramaContext, DioramaInstance, DioramaModule } from '../../engine/types';
+import blueprintData from './blueprint.json';
 
 type TimeSlot = 'afternoon' | 'sunset' | 'starlight';
 
@@ -70,6 +72,9 @@ const d02MirrorSaltLake: DioramaModule = {
 
     const root = new THREE.Group();
     ctx.scene.add(root);
+
+    // Register full blueprint for Godot 1:1 export & audit (all visuals below match its coordinates)
+    ctx.setBlueprint(blueprintData as DioramaBlueprint);
 
     const hemi = new THREE.HemisphereLight(0xe8f5fc, 0x8baad0, 1.0);
     const sun = new THREE.DirectionalLight(0xfff3d4, 1.5);

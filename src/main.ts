@@ -16,6 +16,8 @@ declare global {
       teleport: (x: number, y: number | null, z: number) => void;
       setCameraMode: (mode: 'first-person' | 'orbit' | 'photo') => void;
       takePhoto: () => void;
+      exportBlueprint: () => string | null;
+      auditBlueprint: () => unknown;
     };
   }
 }
@@ -179,6 +181,7 @@ function renderStage(entry: RegisteredDiorama): void {
           <button class="btn btn-sm" id="btn-camera" type="button">视角：第一人称 (V)</button>
           <button class="btn btn-sm" id="btn-photo" type="button">拍照模式 (P)</button>
           <button class="btn btn-sm" id="btn-mute" type="button">音效：开</button>
+          <button class="btn btn-sm" id="btn-export-bp" type="button">导出蓝图 JSON</button>
           <button class="btn btn-sm" id="btn-notes" type="button">设计笔记</button>
         </div>
       </div>
@@ -315,6 +318,19 @@ function renderStage(entry: RegisteredDiorama): void {
     runtime.getAudio().setMuted(nextMuted);
     btnMute.textContent = nextMuted ? '音效：关' : '音效：开';
   });
+  appRoot.querySelector('#btn-export-bp')!.addEventListener('click', () => {
+    if (!runtime) return;
+    const ok = runtime.downloadBlueprint();
+    const audit = runtime.auditActiveBlueprint();
+    if (ok && audit) {
+      hud.showToast(
+        `已导出蓝图（${audit.totalPlacements} 件 · 命中本地套件 ${audit.matchedGodotKitCount} · 待制新素材 ${audit.customAssetIds.length}）`,
+        4200
+      );
+    } else {
+      hud.showToast('当前箱庭未登记蓝图数据', 2500);
+    }
+  });
   appRoot.querySelector('#btn-notes')!.addEventListener('click', () => {
     if (currentEntry) {
       notesDialog.openWith(currentEntry.module.meta.title, currentEntry.notesMarkdown);
@@ -362,7 +378,9 @@ window.__DIORAMA_LAB__ = {
   triggerInteractable: (id: string) => runtime?.triggerInteractableById(id) ?? false,
   teleport: (x, y, z) => runtime?.teleport(x, y, z),
   setCameraMode: (mode) => runtime?.setCameraMode(mode),
-  takePhoto: () => runtime?.takePhoto()
+  takePhoto: () => runtime?.takePhoto(),
+  exportBlueprint: () => runtime?.exportBlueprint() ?? null,
+  auditBlueprint: () => runtime?.auditActiveBlueprint() ?? null
 };
 
 window.addEventListener('hashchange', handleRoute);

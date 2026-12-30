@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import type { DioramaBlueprint } from '../../engine/blueprint';
 import type { DioramaContext, DioramaInstance, DioramaModule } from '../../engine/types';
+import blueprintData from './blueprint.json';
 
 function plateauHeight(x: number, z: number): number {
   const r = Math.hypot(x, z);
@@ -30,6 +32,17 @@ const d01WindPlateau: DioramaModule = {
 
     const root = new THREE.Group();
     ctx.scene.add(root);
+
+    // Build modular Godot-aligned structural blocks from blueprint.json
+    // (skip animated hero/interactables that this script wires with custom state)
+    ctx.applyBlueprint(blueprintData as DioramaBlueprint, [
+      'hero_windmill',
+      'meadow_bench',
+      'chime_meadow',
+      'chime_ridge',
+      'chime_mill',
+      'wind_ribbons_vfx'
+    ]);
 
     // Lighting — starts softly slumbering (cool lavender tint), warms on awaken
     const hemi = new THREE.HemisphereLight(0xdcebf7, 0x837aa6, 0.95);

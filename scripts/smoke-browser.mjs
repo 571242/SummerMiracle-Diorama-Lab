@@ -114,7 +114,17 @@ async function main() {
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${d.id}_orbit.png`) });
 
       const snap = await page.evaluate(() => window.__DIORAMA_LAB__.getStateSnapshot());
-      console.log(`PASS ${d.id} | luminance ${pixelStats.minLum}-${pixelStats.maxLum} | state=${JSON.stringify(snap.dioramaState)}`);
+      const bpAudit = await page.evaluate(() => window.__DIORAMA_LAB__.auditBlueprint());
+      const bpJson = await page.evaluate(() => window.__DIORAMA_LAB__.exportBlueprint());
+      if (bpAudit && !bpAudit.passed) {
+        throw new Error(`Diorama ${d.id} failed blueprint audit: ${JSON.stringify(bpAudit)}`);
+      }
+      if (bpJson) {
+        JSON.parse(bpJson);
+      }
+      console.log(
+        `PASS ${d.id} | luminance ${pixelStats.minLum}-${pixelStats.maxLum} | blueprint=${bpAudit ? `${bpAudit.matchedGodotKitCount}/${bpAudit.totalPlacements} kit` : 'none'} | state=${JSON.stringify(snap.dioramaState)}`
+      );
     }
 
     if (errors.length > 0) {
