@@ -1,0 +1,417 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d03_glass_conservatory",
+  "title": "D03 海湾玻璃花房",
+  "archetype": "sunken_arcade",
+  "gridM": 2.0,
+  "minPassageClearanceM": 2.0,
+  "boundsRadiusM": 24,
+  "placements": [
+    {
+      "id": "upper_terrace_center",
+      "semanticId": "stepped_plaza_tile",
+      "position": [0, -0.1, 18],
+      "role": "walkable",
+      "notes": "上层入口露台中央石板（y = 6.0m），出生点直望正北 -Z 下沉穹顶"
+    },
+    {
+      "id": "upper_terrace_west",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-4, -0.1, 18],
+      "role": "walkable"
+    },
+    {
+      "id": "upper_terrace_east",
+      "semanticId": "stepped_plaza_tile",
+      "position": [4, -0.1, 18],
+      "role": "walkable"
+    },
+    {
+      "id": "upper_terrace_front",
+      "semanticId": "stepped_plaza_tile",
+      "position": [0, -0.1, 14],
+      "role": "walkable"
+    },
+    {
+      "id": "entry_arch_center",
+      "semanticId": "med_arcade_arch_4m",
+      "position": [0, 0, 14],
+      "rotationYDeg": 0,
+      "role": "landmark",
+      "notes": "入口中轴圆拱框景，引导视线俯瞰下方 6m 玻璃穹顶与喷泉"
+    },
+    {
+      "id": "entry_arch_west",
+      "semanticId": "med_arcade_arch_4m",
+      "position": [-4, 0, 14],
+      "rotationYDeg": 0,
+      "role": "landmark"
+    },
+    {
+      "id": "entry_arch_east",
+      "semanticId": "med_arcade_arch_4m",
+      "position": [4, 0, 14],
+      "rotationYDeg": 0,
+      "role": "landmark"
+    },
+    {
+      "id": "terracotta_roof_center",
+      "semanticId": "terracotta_roof_4m",
+      "position": [0, 4.4, 14],
+      "floating": true,
+      "role": "prop",
+      "notes": "架设于上层圆拱顶部的陶瓦坡顶"
+    },
+    {
+      "id": "terracotta_roof_west",
+      "semanticId": "terracotta_roof_4m",
+      "position": [-4, 4.4, 14],
+      "floating": true,
+      "role": "prop"
+    },
+    {
+      "id": "terracotta_roof_east",
+      "semanticId": "terracotta_roof_4m",
+      "position": [4, 4.4, 14],
+      "floating": true,
+      "role": "prop"
+    },
+    {
+      "id": "awning_west",
+      "semanticId": "cafe_awning_2m",
+      "position": [-4, 3.1, 15.2],
+      "floating": true,
+      "role": "prop",
+      "notes": "上层拱廊南侧条纹遮阳篷"
+    },
+    {
+      "id": "awning_east",
+      "semanticId": "cafe_awning_2m",
+      "position": [4, 3.1, 15.2],
+      "floating": true,
+      "role": "prop"
+    },
+    {
+      "id": "banner_west",
+      "semanticId": "expo_banner_cloth",
+      "position": [-2, 2.2, 13.4],
+      "floating": true,
+      "role": "prop",
+      "notes": "悬挂于拱廊内侧的海湾花展垂幔"
+    },
+    {
+      "id": "banner_east",
+      "semanticId": "expo_banner_cloth",
+      "position": [2, 2.2, 13.4],
+      "floating": true,
+      "role": "prop"
+    },
+    {
+      "id": "vine_arch_west",
+      "semanticId": "bougainvillea_vine",
+      "position": [-5.5, 2.4, 14],
+      "floating": true,
+      "role": "foliage",
+      "notes": "攀附于入口圆拱的三角梅藤蔓"
+    },
+    {
+      "id": "vine_arch_east",
+      "semanticId": "bougainvillea_vine",
+      "position": [5.5, 2.4, 14],
+      "floating": true,
+      "role": "foliage"
+    },
+    {
+      "id": "terrace_signpost",
+      "semanticId": "vintage_signpost",
+      "position": [-6, 0, 18],
+      "rotationYDeg": 24,
+      "role": "prop",
+      "notes": "入口露台复古植物园导览牌"
+    },
+    {
+      "id": "railing_terrace_w",
+      "semanticId": "railing_2m_iron",
+      "position": [-6, 0, 14],
+      "role": "prop"
+    },
+    {
+      "id": "railing_terrace_e",
+      "semanticId": "railing_2m_iron",
+      "position": [6, 0, 14],
+      "role": "prop"
+    },
+    {
+      "id": "descent_stair_upper",
+      "semanticId": "stair_2m_1m",
+      "position": [0, -0.5, 12],
+      "rotationYDeg": 180,
+      "role": "walkable",
+      "notes": "连接上层拱廊至中层平台的 2m 宽石阶"
+    },
+    {
+      "id": "descent_landing_mid",
+      "semanticId": "stepped_plaza_tile",
+      "position": [0, -0.1, 10],
+      "role": "walkable"
+    },
+    {
+      "id": "descent_stair_lower",
+      "semanticId": "stair_2m_1m",
+      "position": [0, -0.5, 8],
+      "rotationYDeg": 180,
+      "role": "walkable",
+      "notes": "连接中层平台至下沉广场的 2m 宽石阶"
+    },
+    {
+      "id": "descent_ramp_west",
+      "semanticId": "ramp_2m_05m",
+      "position": [-4, -0.25, 10],
+      "rotationYDeg": 180,
+      "role": "walkable",
+      "notes": "西侧缓坡过渡通道，保持 >= 2.0m 净宽"
+    },
+    {
+      "id": "descent_ramp_east",
+      "semanticId": "ramp_2m_05m",
+      "position": [4, -0.25, 10],
+      "rotationYDeg": 180,
+      "role": "walkable",
+      "notes": "东侧缓坡过渡通道，保持 >= 2.0m 净宽"
+    },
+    {
+      "id": "plaza_tile_center",
+      "semanticId": "stepped_plaza_tile",
+      "position": [0, -0.1, -2],
+      "role": "walkable"
+    },
+    {
+      "id": "plaza_tile_south",
+      "semanticId": "stepped_plaza_tile",
+      "position": [0, -0.1, 2],
+      "role": "walkable"
+    },
+    {
+      "id": "plaza_tile_west",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-4, -0.1, -2],
+      "role": "walkable"
+    },
+    {
+      "id": "plaza_tile_east",
+      "semanticId": "stepped_plaza_tile",
+      "position": [4, -0.1, -2],
+      "role": "walkable"
+    },
+    {
+      "id": "plaza_tile_north",
+      "semanticId": "stepped_plaza_tile",
+      "position": [0, -0.1, -6],
+      "role": "walkable"
+    },
+    {
+      "id": "conservatory_dome",
+      "semanticId": "conservatory_dome_hero",
+      "position": [0, 0, -2],
+      "role": "landmark",
+      "notes": "下沉花房核心 12.22m 玻璃穹顶主地标"
+    },
+    {
+      "id": "center_fountain",
+      "semanticId": "fountain_basin_hero",
+      "position": [0, 0, -2],
+      "role": "landmark",
+      "notes": "穹顶中心喷泉水池，周围留有 > 2.2m 环形步道"
+    },
+    {
+      "id": "skylight_leaf_0",
+      "semanticId": "conservatory_skylight_leaf",
+      "position": [0, 8.6, -4.4],
+      "rotationYDeg": 0,
+      "floating": true,
+      "role": "prop",
+      "notes": "穹顶天窗叶片 Socket_Skylight_0"
+    },
+    {
+      "id": "skylight_leaf_1",
+      "semanticId": "conservatory_skylight_leaf",
+      "position": [2.08, 8.6, -3.2],
+      "rotationYDeg": 60,
+      "floating": true,
+      "role": "prop",
+      "notes": "穹顶天窗叶片 Socket_Skylight_1"
+    },
+    {
+      "id": "skylight_leaf_2",
+      "semanticId": "conservatory_skylight_leaf",
+      "position": [2.08, 8.6, -0.8],
+      "rotationYDeg": 120,
+      "floating": true,
+      "role": "prop",
+      "notes": "穹顶天窗叶片 Socket_Skylight_2"
+    },
+    {
+      "id": "skylight_leaf_3",
+      "semanticId": "conservatory_skylight_leaf",
+      "position": [0, 8.6, 0.4],
+      "rotationYDeg": 180,
+      "floating": true,
+      "role": "prop",
+      "notes": "穹顶天窗叶片 Socket_Skylight_3"
+    },
+    {
+      "id": "skylight_leaf_4",
+      "semanticId": "conservatory_skylight_leaf",
+      "position": [-2.08, 8.6, -0.8],
+      "rotationYDeg": 240,
+      "floating": true,
+      "role": "prop",
+      "notes": "穹顶天窗叶片 Socket_Skylight_4"
+    },
+    {
+      "id": "skylight_leaf_5",
+      "semanticId": "conservatory_skylight_leaf",
+      "position": [-2.08, 8.6, -3.2],
+      "rotationYDeg": 300,
+      "floating": true,
+      "role": "prop",
+      "notes": "穹顶天窗叶片 Socket_Skylight_5"
+    },
+    {
+      "id": "fountain_water_jet",
+      "semanticId": "d02_fountain_water_jet",
+      "position": [0, 1.1, -2],
+      "role": "effect",
+      "notes": "三棱镜全部对齐后激活的喷泉水柱特效"
+    },
+    {
+      "id": "dome_caustics",
+      "semanticId": "d02_dome_caustics_projector",
+      "position": [0, 0.05, -2],
+      "role": "effect",
+      "notes": "随棱镜对齐数量逐渐明亮的穹顶水波焦散投影"
+    },
+    {
+      "id": "prism_coral",
+      "semanticId": "custom_color_prism_stand",
+      "position": [-4, 0, 2],
+      "role": "interactable",
+      "sizeOverride": [0.9, 1.6, 0.9],
+      "notes": "西南侧珊瑚红棱镜座，旋转 45° 对准西侧沉睡花坛"
+    },
+    {
+      "id": "prism_amber",
+      "semanticId": "custom_color_prism_stand",
+      "position": [4, 0, 2],
+      "role": "interactable",
+      "sizeOverride": [0.9, 1.6, 0.9],
+      "notes": "东南侧琥珀金棱镜座，旋转 45° 对准东侧沉睡花坛"
+    },
+    {
+      "id": "prism_azure",
+      "semanticId": "custom_color_prism_stand",
+      "position": [0, 0, -7.5],
+      "role": "interactable",
+      "sizeOverride": [0.9, 1.6, 0.9],
+      "notes": "北侧晴空蓝棱镜座，旋转 45° 对准北侧沉睡花坛"
+    },
+    {
+      "id": "beam_coral",
+      "semanticId": "custom_refraction_beam",
+      "position": [-4, 1.35, 2],
+      "floating": true,
+      "role": "effect",
+      "sizeOverride": [0.35, 0.35, 6.0]
+    },
+    {
+      "id": "beam_amber",
+      "semanticId": "custom_refraction_beam",
+      "position": [4, 1.35, 2],
+      "floating": true,
+      "role": "effect",
+      "sizeOverride": [0.35, 0.35, 6.0]
+    },
+    {
+      "id": "beam_azure",
+      "semanticId": "custom_refraction_beam",
+      "position": [0, 1.35, -7.5],
+      "floating": true,
+      "role": "effect",
+      "sizeOverride": [0.35, 0.35, 5.0]
+    },
+    {
+      "id": "bloom_bed_coral",
+      "semanticId": "custom_prism_bloom_bed",
+      "position": [-8, 0, -2],
+      "role": "foliage",
+      "sizeOverride": [2.6, 0.55, 2.6],
+      "notes": "西侧珊瑚色沉睡花坛，受珊瑚红折射光束照射后绽放"
+    },
+    {
+      "id": "bloom_bed_amber",
+      "semanticId": "custom_prism_bloom_bed",
+      "position": [8, 0, -2],
+      "role": "foliage",
+      "sizeOverride": [2.6, 0.55, 2.6],
+      "notes": "东侧琥珀色沉睡花坛，受琥珀金折射光束照射后绽放"
+    },
+    {
+      "id": "bloom_bed_azure",
+      "semanticId": "custom_prism_bloom_bed",
+      "position": [0, 0, -12],
+      "role": "foliage",
+      "sizeOverride": [2.6, 0.55, 2.6],
+      "notes": "北侧晴空蓝沉睡花坛，受晴空蓝折射光束照射后绽放"
+    },
+    {
+      "id": "wildflower_bed_coral",
+      "semanticId": "wildflower_cluster",
+      "position": [-8, 0.25, -2],
+      "role": "foliage"
+    },
+    {
+      "id": "wildflower_bed_amber",
+      "semanticId": "wildflower_cluster",
+      "position": [8, 0.25, -2],
+      "role": "foliage"
+    },
+    {
+      "id": "wildflower_bed_azure",
+      "semanticId": "wildflower_cluster",
+      "position": [0, 0.25, -12],
+      "role": "foliage"
+    }
+  ],
+  "requestedAssets": [
+    {
+      "semanticId": "custom_color_prism_stand",
+      "name": "可旋转彩色棱镜石座",
+      "category": "interactable",
+      "approxSizeM": [0.9, 1.6, 0.9],
+      "purpose": "玩家交互后以 45° 步进旋转彩色水晶棱镜，将天窗阳光折射至对应沉睡花坛",
+      "styleNotes": "奶油石雕底座 + 铜制刻度转盘 + 半透明彩色切面棱镜水晶（珊瑚红/琥珀金/晴空蓝）",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_refraction_beam",
+      "name": "体积彩色折射光束",
+      "category": "effect",
+      "approxSizeM": [0.35, 0.35, 6.0],
+      "purpose": "直观呈现棱镜当前的日光折射方向与对齐状态，随穹顶天窗开合同步显隐",
+      "styleNotes": "软边半透明发光光柱 + 轻微光尘脉动，对齐目标花坛时增亮并产生光晕",
+      "godotPipelineHint": "godot_shader_vfx",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_prism_bloom_bed",
+      "name": "棱镜唤醒沉睡花坛",
+      "category": "foliage",
+      "approxSizeM": [2.6, 0.55, 2.6],
+      "purpose": "接收对应色系棱镜折射光束，从休眠花苞状态绽放为盛开野花并释放暖光花粉",
+      "styleNotes": "低矮石砌花坛围边 + 中央微发光色环晶体 + 多簇可缩放绽放的 wildflower_cluster",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    }
+  ]
+}
