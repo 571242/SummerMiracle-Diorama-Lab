@@ -151,7 +151,7 @@ export interface DioramaInstance {
   update: (dt: number, state: RuntimeState) => void;
   dispose: () => void;
   getStateSnapshot?: () => Record<string, unknown>;
-  runHeadlessSelfTest?: () => SelfTestResult;
+  runHeadlessSelfTest: () => SelfTestResult;
 }
 
 export interface DioramaModule {

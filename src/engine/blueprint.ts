@@ -63,6 +63,8 @@ export interface BlueprintAuditReport {
   matchedGodotKitCount: number;
   customAssetIds: string[];
   undocumentedCustomIds: string[];
+  duplicateIds: string[];
+  invalidPlacementIds: string[];
   offGridIds: string[];
   unintendedFloatingIds: string[];
   narrowPassageWarnings: Array<{ a: string; b: string; clearanceM: number }>;
@@ -249,19 +251,23 @@ export function auditBlueprint(
 
   let matchedGodotKitCount = 0;
   const customSet = new Set<string>();
+  const seenIds = new Set<string>();
+  const duplicateIds: string[] = [];
+  const invalidPlacementIds: string[] = [];
   const offGridIds: string[] = [];
   const unintendedFloatingIds: string[] = [];
   const narrowPassageWarnings: Array<{ a: string; b: string; clearanceM: number }> = [];
 
   const requestedIds = new Set((blueprint.requestedAssets ?? []).map((r) => r.semanticId));
 
-  // Precompute walkable support footprints for stacked/elevated checking
+  // Precompute walkable support footprints for stacked/elevated checking (tracking id to forbid self-support)
   const supportBoxes = blueprint.placements
     .filter((p) => p.role === 'walkable' || FOOTPRINT_MAP.get(p.semanticId)?.walkable)
     .map((p) => {
       const [w, h, d] = resolvePlacementSize(p);
       const baseY = p.groundSnap !== false ? terrainHeightSampler(p.position[0], p.position[2]) + p.position[1] : p.position[1];
       return {
+        id: p.id,
         x: p.position[0],
         z: p.position[2],
         halfW: w * 0.55,
@@ -273,6 +279,19 @@ export function auditBlueprint(
   const blockingSolids: Array<{ id: string; x: number; z: number; radius: number }> = [];
 
   for (const p of blueprint.placements) {
+    if (!p.id || seenIds.has(p.id)) {
+      duplicateIds.push(p.id || '<empty>');
+    } else {
+      seenIds.add(p.id);
+    }
+
+    const posValid = Array.isArray(p.position) && p.position.length === 3 && p.position.every((n) => Number.isFinite(n));
+    const scaleValid = !p.scale || (p.scale.length === 3 && p.scale.every((n) => Number.isFinite(n) && n > 0));
+    if (!posValid || !scaleValid) {
+      invalidPlacementIds.push(p.id || '<invalid>');
+      continue;
+    }
+
     const known = FOOTPRINT_MAP.get(p.semanticId);
     if (known) {
       matchedGodotKitCount++;
@@ -291,7 +310,7 @@ export function auditBlueprint(
       }
     }
 
-    // Ground support check: non-floating, non-effect objects must rest on terrain or a support slab
+    // Ground support check: non-floating, non-effect objects must rest on terrain or ANOTHER support slab
     if (!p.floating && p.role !== 'effect' && known?.delivery !== 'procedural_effect') {
       const terrainY = terrainHeightSampler(p.position[0], p.position[2]);
       const actualY = p.groundSnap !== false ? terrainY + p.position[1] : p.position[1];
@@ -299,6 +318,7 @@ export function auditBlueprint(
       if (gapAboveTerrain > 0.35) {
         const hasSupport = supportBoxes.some(
           (s) =>
+            s.id !== p.id &&
             Math.abs(p.position[0] - s.x) <= s.halfW &&
             Math.abs(p.position[2] - s.z) <= s.halfD &&
             Math.abs(actualY - s.topY) <= 0.45
@@ -348,13 +368,20 @@ export function auditBlueprint(
   const customAssetIds = Array.from(customSet).sort();
   const undocumentedCustomIds = customAssetIds.filter((id) => !requestedIds.has(id));
 
-  const passed = undocumentedCustomIds.length === 0 && unintendedFloatingIds.length === 0;
+  const passed =
+    blueprint.placements.length > 0 &&
+    duplicateIds.length === 0 &&
+    invalidPlacementIds.length === 0 &&
+    undocumentedCustomIds.length === 0 &&
+    unintendedFloatingIds.length === 0;
 
   return {
     totalPlacements: blueprint.placements.length,
     matchedGodotKitCount,
     customAssetIds,
     undocumentedCustomIds,
+    duplicateIds,
+    invalidPlacementIds,
     offGridIds,
     unintendedFloatingIds,
     narrowPassageWarnings,
