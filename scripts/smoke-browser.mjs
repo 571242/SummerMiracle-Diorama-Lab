@@ -62,6 +62,14 @@ async function main() {
         errors.push(`CONSOLE_ERROR: ${msg.text()}`);
       }
     });
+    page.on('requestfailed', (req) => {
+      errors.push(`REQUEST_FAILED: ${req.url()} (${req.failure()?.errorText || 'unknown'})`);
+    });
+    page.on('response', (res) => {
+      if (res.status() >= 400) {
+        errors.push(`HTTP_${res.status()}: ${res.url()}`);
+      }
+    });
 
     await page.goto(BASE_URL, { waitUntil: 'networkidle' });
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, '00_hub.png') });
@@ -116,14 +124,18 @@ async function main() {
       const snap = await page.evaluate(() => window.__DIORAMA_LAB__.getStateSnapshot());
       const bpAudit = await page.evaluate(() => window.__DIORAMA_LAB__.auditBlueprint());
       const bpJson = await page.evaluate(() => window.__DIORAMA_LAB__.exportBlueprint());
-      if (bpAudit && !bpAudit.passed) {
-        throw new Error(`Diorama ${d.id} failed blueprint audit: ${JSON.stringify(bpAudit)}`);
+      if (!bpAudit || !bpAudit.passed) {
+        throw new Error(`Diorama ${d.id} missing or failed blueprint audit: ${JSON.stringify(bpAudit)}`);
       }
-      if (bpJson) {
-        JSON.parse(bpJson);
+      if (!bpJson) {
+        throw new Error(`Diorama ${d.id} missing blueprint JSON export`);
+      }
+      const parsedBp = JSON.parse(bpJson);
+      if (!Array.isArray(parsedBp.placements) || parsedBp.placements.length < 3) {
+        throw new Error(`Diorama ${d.id} exported hollow blueprint with ${parsedBp.placements?.length ?? 0} placements`);
       }
       console.log(
-        `PASS ${d.id} | luminance ${pixelStats.minLum}-${pixelStats.maxLum} | blueprint=${bpAudit ? `${bpAudit.matchedGodotKitCount}/${bpAudit.totalPlacements} kit` : 'none'} | state=${JSON.stringify(snap.dioramaState)}`
+        `PASS ${d.id} | luminance ${pixelStats.minLum}-${pixelStats.maxLum} | blueprint=${bpAudit.matchedGodotKitCount}/${bpAudit.totalPlacements} kit | state=${JSON.stringify(snap.dioramaState)}`
       );
     }
 
