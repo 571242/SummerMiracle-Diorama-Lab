@@ -1,0 +1,421 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d08_bookshop_observatory",
+  "title": "D08 旧书店与屋顶天文台",
+  "archetype": "custom",
+  "gridM": 2.0,
+  "minPassageClearanceM": 2.0,
+  "boundsRadiusM": 22,
+  "placements": [
+    {
+      "id": "bookshop_floor_w1",
+      "semanticId": "boardwalk_2m",
+      "position": [-4, -0.2, 3],
+      "role": "walkable",
+      "notes": "旧书店室内木地板（10m x 8m 室内平面）"
+    },
+    {
+      "id": "bookshop_floor_w2",
+      "semanticId": "boardwalk_2m",
+      "position": [-2, -0.2, 3],
+      "role": "walkable"
+    },
+    {
+      "id": "bookshop_floor_c1",
+      "semanticId": "boardwalk_2m",
+      "position": [0, -0.2, 3],
+      "role": "walkable"
+    },
+    {
+      "id": "bookshop_floor_e1",
+      "semanticId": "boardwalk_2m",
+      "position": [2, -0.2, 3],
+      "role": "walkable"
+    },
+    {
+      "id": "bookshop_floor_e2",
+      "semanticId": "boardwalk_2m",
+      "position": [4, -0.2, 3],
+      "role": "walkable"
+    },
+    {
+      "id": "bookshop_floor_mid_w1",
+      "semanticId": "boardwalk_2m",
+      "position": [-4, -0.2, 5],
+      "role": "walkable"
+    },
+    {
+      "id": "bookshop_floor_mid_w2",
+      "semanticId": "boardwalk_2m",
+      "position": [-2, -0.2, 5],
+      "role": "walkable"
+    },
+    {
+      "id": "bookshop_floor_mid_c",
+      "semanticId": "boardwalk_2m",
+      "position": [0, -0.2, 5],
+      "role": "walkable"
+    },
+    {
+      "id": "bookshop_floor_mid_e1",
+      "semanticId": "boardwalk_2m",
+      "position": [2, -0.2, 5],
+      "role": "walkable"
+    },
+    {
+      "id": "bookshop_floor_mid_e2",
+      "semanticId": "boardwalk_2m",
+      "position": [4, -0.2, 5],
+      "role": "walkable"
+    },
+    {
+      "id": "bookshop_floor_s_w1",
+      "semanticId": "boardwalk_2m",
+      "position": [-4, -0.2, 7],
+      "role": "walkable"
+    },
+    {
+      "id": "bookshop_floor_s_w2",
+      "semanticId": "boardwalk_2m",
+      "position": [-2, -0.2, 7],
+      "role": "walkable"
+    },
+    {
+      "id": "bookshop_floor_s_c",
+      "semanticId": "boardwalk_2m",
+      "position": [0, -0.2, 7],
+      "role": "walkable"
+    },
+    {
+      "id": "bookshop_floor_s_e1",
+      "semanticId": "boardwalk_2m",
+      "position": [2, -0.2, 7],
+      "role": "walkable"
+    },
+    {
+      "id": "bookshop_floor_s_e2",
+      "semanticId": "boardwalk_2m",
+      "position": [4, -0.2, 7],
+      "role": "walkable"
+    },
+    {
+      "id": "bookshop_floor_b_w1",
+      "semanticId": "boardwalk_2m",
+      "position": [-4, -0.2, 9],
+      "role": "walkable"
+    },
+    {
+      "id": "bookshop_floor_b_w2",
+      "semanticId": "boardwalk_2m",
+      "position": [-2, -0.2, 9],
+      "role": "walkable"
+    },
+    {
+      "id": "bookshop_floor_b_c",
+      "semanticId": "boardwalk_2m",
+      "position": [0, -0.2, 9],
+      "role": "walkable"
+    },
+    {
+      "id": "bookshop_floor_b_e1",
+      "semanticId": "boardwalk_2m",
+      "position": [2, -0.2, 9],
+      "role": "walkable"
+    },
+    {
+      "id": "bookshop_floor_b_e2",
+      "semanticId": "boardwalk_2m",
+      "position": [4, -0.2, 9],
+      "role": "walkable"
+    },
+    {
+      "id": "balcony_doorway_arch",
+      "semanticId": "arch_frame_2m",
+      "position": [3, 0, 2],
+      "rotationYDeg": 0,
+      "role": "prop",
+      "notes": "阳台门洞（净宽 >= 1.40m x 2.55m，满足 1.20m x 2.20m 规范）"
+    },
+    {
+      "id": "miniature_desk",
+      "semanticId": "custom_miniature_observatory_desk",
+      "position": [0, 0, 6],
+      "rotationYDeg": 0,
+      "sizeOverride": [2.4, 0.95, 1.4],
+      "role": "interactable",
+      "notes": "书店中央微缩天文台沙盘书桌，承载 3 个尺度联动刻度盘"
+    },
+    {
+      "id": "bookshelf_west",
+      "semanticId": "custom_bookshop_bookshelf",
+      "position": [-4.5, 0, 5.5],
+      "rotationYDeg": 90,
+      "sizeOverride": [0.6, 2.5, 2.4],
+      "role": "prop",
+      "notes": "西侧贴墙橡木书架，与中央书桌保持 >= 2.0m 净宽通道"
+    },
+    {
+      "id": "bookshelf_east",
+      "semanticId": "custom_bookshop_bookshelf",
+      "position": [4.5, 0, 5.5],
+      "rotationYDeg": -90,
+      "sizeOverride": [0.6, 2.5, 2.4],
+      "role": "prop",
+      "notes": "东侧贴墙橡木书架，与中央书桌保持 >= 2.0m 净宽通道"
+    },
+    {
+      "id": "reading_bench",
+      "semanticId": "bench_cozy",
+      "position": [-3.5, 0, 9.5],
+      "rotationYDeg": 20,
+      "role": "prop",
+      "notes": "西南角阅读长椅"
+    },
+    {
+      "id": "reading_lamp",
+      "semanticId": "custom_bookshop_reading_lamp",
+      "position": [3.5, 0, 9.5],
+      "sizeOverride": [0.5, 1.8, 0.5],
+      "role": "prop",
+      "notes": "东南角暖光黄铜落地阅读灯"
+    },
+    {
+      "id": "balcony_paver_w2",
+      "semanticId": "paver_2m",
+      "position": [-4, -0.2, 1],
+      "role": "walkable"
+    },
+    {
+      "id": "balcony_paver_w1",
+      "semanticId": "paver_2m",
+      "position": [-2, -0.2, 1],
+      "role": "walkable"
+    },
+    {
+      "id": "balcony_paver_c",
+      "semanticId": "paver_2m",
+      "position": [0, -0.2, 1],
+      "role": "walkable"
+    },
+    {
+      "id": "balcony_paver_e1",
+      "semanticId": "paver_2m",
+      "position": [2, -0.2, 1],
+      "role": "walkable"
+    },
+    {
+      "id": "balcony_paver_e2",
+      "semanticId": "paver_2m",
+      "position": [4, -0.2, 1],
+      "role": "walkable"
+    },
+    {
+      "id": "balcony_rail_nw2",
+      "semanticId": "railing_2m_iron",
+      "position": [-4, 0, 0],
+      "rotationYDeg": 0,
+      "role": "prop"
+    },
+    {
+      "id": "balcony_rail_nw1",
+      "semanticId": "railing_2m_iron",
+      "position": [-2, 0, 0],
+      "rotationYDeg": 0,
+      "role": "prop"
+    },
+    {
+      "id": "balcony_rail_ne1",
+      "semanticId": "railing_2m_iron",
+      "position": [2, 0, 0],
+      "rotationYDeg": 0,
+      "role": "prop"
+    },
+    {
+      "id": "balcony_rail_ne2",
+      "semanticId": "railing_2m_iron",
+      "position": [4, 0, 0],
+      "rotationYDeg": 0,
+      "role": "prop"
+    },
+    {
+      "id": "balcony_rail_w",
+      "semanticId": "railing_2m_iron",
+      "position": [-5, 0, 1],
+      "rotationYDeg": 90,
+      "role": "prop"
+    },
+    {
+      "id": "balcony_rail_e",
+      "semanticId": "railing_2m_iron",
+      "position": [5, 0, 1],
+      "rotationYDeg": 90,
+      "role": "prop"
+    },
+    {
+      "id": "rooftop_starbridge",
+      "semanticId": "custom_rooftop_starbridge",
+      "position": [0, -0.2, -3],
+      "rotationYDeg": 0,
+      "sizeOverride": [2.0, 0.35, 6.0],
+      "role": "walkable",
+      "notes": "屋顶星桥：与桌案刻度盘 1 实时同步 90° 旋转"
+    },
+    {
+      "id": "astrolabe_turntable",
+      "semanticId": "custom_astrolabe_turntable",
+      "position": [0, -0.2, -8],
+      "rotationYDeg": 0,
+      "sizeOverride": [4.0, 0.4, 4.0],
+      "role": "walkable",
+      "notes": "屋顶中央星盘转台：与桌案刻度盘 2 实时同步 90° 旋转"
+    },
+    {
+      "id": "observatory_stair",
+      "semanticId": "stair_2m_1m",
+      "position": [0, 0, -11],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "连接星盘转台与上层天文台露台的标准 2m x 1m 台阶"
+    },
+    {
+      "id": "terrace_paver_w1",
+      "semanticId": "paver_2m",
+      "position": [-2, -0.2, -13],
+      "role": "walkable"
+    },
+    {
+      "id": "terrace_paver_c1",
+      "semanticId": "paver_2m",
+      "position": [0, -0.2, -13],
+      "role": "walkable"
+    },
+    {
+      "id": "terrace_paver_e1",
+      "semanticId": "paver_2m",
+      "position": [2, -0.2, -13],
+      "role": "walkable"
+    },
+    {
+      "id": "terrace_paver_w2",
+      "semanticId": "paver_2m",
+      "position": [-2, -0.2, -15],
+      "role": "walkable"
+    },
+    {
+      "id": "terrace_paver_c2",
+      "semanticId": "paver_2m",
+      "position": [0, -0.2, -15],
+      "role": "walkable"
+    },
+    {
+      "id": "terrace_paver_e2",
+      "semanticId": "paver_2m",
+      "position": [2, -0.2, -15],
+      "role": "walkable"
+    },
+    {
+      "id": "terrace_paver_w3",
+      "semanticId": "paver_2m",
+      "position": [-2, -0.2, -17],
+      "role": "walkable"
+    },
+    {
+      "id": "terrace_paver_c3",
+      "semanticId": "paver_2m",
+      "position": [0, -0.2, -17],
+      "role": "walkable"
+    },
+    {
+      "id": "terrace_paver_e3",
+      "semanticId": "paver_2m",
+      "position": [2, -0.2, -17],
+      "role": "walkable"
+    },
+    {
+      "id": "terrace_rail_sw",
+      "semanticId": "railing_2m_iron",
+      "position": [-2, 0, -12],
+      "rotationYDeg": 0,
+      "role": "prop"
+    },
+    {
+      "id": "terrace_rail_se",
+      "semanticId": "railing_2m_iron",
+      "position": [2, 0, -12],
+      "rotationYDeg": 0,
+      "role": "prop"
+    },
+    {
+      "id": "observatory_dome",
+      "semanticId": "custom_observatory_dome",
+      "position": [0, 0, -16],
+      "rotationYDeg": 0,
+      "sizeOverride": [5.6, 4.8, 5.6],
+      "role": "landmark",
+      "notes": "屋顶主天文台穹顶与黄铜望远镜：与桌案刻度盘 3 实时同步 90° 旋转"
+    }
+  ],
+  "requestedAssets": [
+    {
+      "semanticId": "custom_miniature_observatory_desk",
+      "name": "微缩天文台沙盘书桌",
+      "category": "interactable",
+      "approxSizeM": [2.4, 0.95, 1.4],
+      "purpose": "承载三组可旋转微缩刻度盘，直接联动窗外屋顶星桥、星盘转台与天文台穹顶",
+      "styleNotes": "暖橡木桌面 + 黄铜刻度环 + 微缩模型发光指示槽，近景细节丰富",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_bookshop_bookshelf",
+      "name": "旧书店通顶木质书架",
+      "category": "prop",
+      "approxSizeM": [0.6, 2.5, 2.4],
+      "purpose": "营造旧书店高密度温馨室内氛围，沿墙布置保证中央 >= 2.0m 净宽通道",
+      "styleNotes": "暖胡桃木框 + 低面彩色精装书列，避免过密面数",
+      "godotPipelineHint": "blender_glb",
+      "priority": "medium"
+    },
+    {
+      "semanticId": "custom_bookshop_reading_lamp",
+      "name": "暖光黄铜落地阅读灯",
+      "category": "prop",
+      "approxSizeM": [0.5, 1.8, 0.5],
+      "purpose": "为室内阅读角提供暖琥珀色点光源与高对比室内外光感",
+      "styleNotes": "细黄铜灯杆 + 奶油褶皱灯罩 + 暖金自发光内芯",
+      "godotPipelineHint": "blender_glb",
+      "priority": "low"
+    },
+    {
+      "semanticId": "custom_rooftop_starbridge",
+      "name": "屋顶可旋转星桥",
+      "category": "arch",
+      "approxSizeM": [2.0, 0.35, 6.0],
+      "purpose": "受室内微缩刻度盘 1 驱动旋转，对齐后连通阳台与中央星盘转台",
+      "styleNotes": "2.0m 标准可行走桥面 + 黄铜星轨扶手 + 对齐星光导流灯带",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_astrolabe_turntable",
+      "name": "屋顶中央星盘转台",
+      "category": "arch",
+      "approxSizeM": [4.0, 0.4, 4.0],
+      "purpose": "受室内微缩刻度盘 2 驱动旋转，对齐后衔接星桥与天文台台阶",
+      "styleNotes": "圆形石质转盘 + 镂空黄铜浑天仪拱环 + 暖金星座刻度",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_observatory_dome",
+      "name": "屋顶天文台旋转穹顶与望远镜",
+      "category": "landmark",
+      "approxSizeM": [5.6, 4.8, 5.6],
+      "purpose": "受室内微缩刻度盘 3 驱动旋转，对齐后解锁屋顶观星高潮与窗景拍照共鸣",
+      "styleNotes": "奶油石基座 + 蓝灰金属分瓣穹顶 + 可透视观测窗缝 + 内部黄铜望远镜",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    }
+  ]
+}

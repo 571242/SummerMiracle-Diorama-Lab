@@ -8,3 +8,9 @@
 | `custom_wind_ribbon_stream` | `d01_wind_plateau` | `effect` | `2.6 × 0.06 × 0.14` | 飘动的半透明风带，提供无字风向引导与风速反馈 | 半透明奶白丝带 + UV 流动溶解，随风铃共鸣加速 | `godot_shader_vfx` | `high` | 待制作 |
 | `custom_vinyl_sundial` | `d02_mirror_saltlake` | `interactable` | `1.1 × 1.35 × 1.1` | 黑胶唱片造型日晷台，玩家交互后在午后/黄昏/星空三时段瞬切 | 奶油石座 + 旋转黑胶盘 + 暖金指针，带近景交互高亮 | `blender_glb` | `high` | 待制作 |
 | `custom_sky_lantern_flock` | `d02_mirror_saltlake` | `effect` | `0.36 × 0.52 × 0.36` | 星夜倒影拍照共鸣后成群升空的暖光天灯 | 低面灯笼 + 暖金自发光 + 轻缓上升漂浮动画 | `godot_shader_vfx` | `medium` | 待制作 |
+| `custom_miniature_observatory_desk` | `d08_bookshop_observatory` | `interactable` | `2.4 × 0.95 × 1.4` | 书店中央微缩天文台沙盘书桌，承载 3 个尺度联动刻度盘 | 暖橡木桌面 + 黄铜刻度环 + 微缩模型发光指示槽，支持近景交互高亮 | `blender_glb` | `high` | 待制作 |
+| `custom_bookshop_bookshelf` | `d08_bookshop_observatory` | `prop` | `0.6 × 2.5 × 2.4` | 营造旧书店高密度温馨室内氛围，沿墙布置保证 `>= 2.0m` 通道净宽 | 暖胡桃木框 + 低面彩色精装书列，控制轻量化面数 | `blender_glb` | `medium` | 待制作 |
+| `custom_bookshop_reading_lamp` | `d08_bookshop_observatory` | `prop` | `0.5 × 1.8 × 0.5` | 室内阅读角暖琥珀色落地灯，强化室内外冷暖光对比 | 细黄铜灯杆 + 奶油褶皱灯罩 + 暖金自发光内芯 | `blender_glb` | `low` | 待制作 |
+| `custom_rooftop_starbridge` | `d08_bookshop_observatory` | `arch` | `2.0 × 0.35 × 6.0` | 受室内微缩刻度盘 1 驱动旋转，对齐后连通阳台与中央星盘转台 | `2.0m` 标准可行走桥面 + 黄铜星轨扶手 + 对齐星光导流灯带 | `blender_glb` | `high` | 待制作 |
+| `custom_astrolabe_turntable` | `d08_bookshop_observatory` | `arch` | `4.0 × 0.4 × 4.0` | 受室内微缩刻度盘 2 驱动旋转，对齐后衔接星桥与天文台台阶 | 圆形石质转盘 + 镂空黄铜浑天仪拱环 + 暖金星座刻度 | `blender_glb` | `high` | 待制作 |
+| `custom_observatory_dome` | `d08_bookshop_observatory` | `landmark` | `5.6 × 4.8 × 5.6` | 受室内微缩刻度盘 3 驱动旋转，对齐后解锁屋顶观星高潮与窗景拍照共鸣 | 奶油石基座 + 蓝灰金属分瓣穹顶 + 观测窗缝 + 内部黄铜望远镜 | `blender_glb` | `high` | 待制作 |
