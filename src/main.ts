@@ -163,46 +163,50 @@ function renderStage(entry: RegisteredDiorama): void {
       <div class="photo-frame hidden" id="photo-frame"></div>
       <div class="photo-flash" id="photo-flash"></div>
 
-      <div class="hud-top">
-        <div class="hud-group">
-          <button class="btn btn-sm" id="btn-back" type="button">← 返回展厅</button>
-          <select class="hud-select" id="diorama-switcher" aria-label="切换箱庭">
-            ${dioramas
-              .map(
-                (d) =>
-                  `<option value="${d.module.meta.id}" ${d.module.meta.id === entry.module.meta.id ? 'selected' : ''}>${d.module.meta.title}</option>`
-              )
-              .join('')}
-          </select>
-          <span class="hud-panel" id="status-badge" style="font-size:0.84rem;font-weight:600">${entry.module.meta.theme}</span>
+      <div class="hud-header-stack">
+        <div class="hud-top">
+          <div class="hud-group">
+            <button class="btn btn-sm" id="btn-back" type="button">← 返回展厅</button>
+            <select class="hud-select" id="diorama-switcher" aria-label="切换箱庭">
+              ${dioramas
+                .map(
+                  (d) =>
+                    `<option value="${d.module.meta.id}" ${d.module.meta.id === entry.module.meta.id ? 'selected' : ''}>${d.module.meta.title}</option>`
+                )
+                .join('')}
+            </select>
+            <span class="hud-panel" id="status-badge" style="font-size:0.84rem;font-weight:600">${entry.module.meta.theme}</span>
+          </div>
+
+          <div class="hud-group">
+            <button class="btn btn-sm" id="btn-camera" type="button">视角：第一人称 (V)</button>
+            <button class="btn btn-sm" id="btn-photo" type="button">拍照模式 (P)</button>
+            <button class="btn btn-sm" id="btn-mute" type="button">音效：开</button>
+            <button class="btn btn-sm" id="btn-export-bp" type="button">导出蓝图 JSON</button>
+            <button class="btn btn-sm" id="btn-notes" type="button">设计笔记</button>
+          </div>
         </div>
 
-        <div class="hud-group">
-          <button class="btn btn-sm" id="btn-camera" type="button">视角：第一人称 (V)</button>
-          <button class="btn btn-sm" id="btn-photo" type="button">拍照模式 (P)</button>
-          <button class="btn btn-sm" id="btn-mute" type="button">音效：开</button>
-          <button class="btn btn-sm" id="btn-export-bp" type="button">导出蓝图 JSON</button>
-          <button class="btn btn-sm" id="btn-notes" type="button">设计笔记</button>
-        </div>
+        <aside class="objectives-panel" id="objectives-panel" aria-label="探索目标" tabindex="0">
+          <p class="objectives-title">探索目标</p>
+          <ul class="objectives-list" id="objectives-list"></ul>
+        </aside>
       </div>
-
-      <aside class="objectives-panel" id="objectives-panel">
-        <p class="objectives-title">探索目标</p>
-        <ul class="objectives-list" id="objectives-list"></ul>
-      </aside>
 
       <div class="toast-banner hidden" id="toast-banner"></div>
 
-      <div class="interact-prompt hidden" id="interact-prompt">
-        <button class="btn btn-accent" id="btn-interact" type="button">[E] 交互</button>
-      </div>
+      <div class="hud-footer-stack">
+        <div class="interact-prompt hidden" id="interact-prompt">
+          <button class="btn btn-accent" id="btn-interact" type="button">[E] 交互</button>
+        </div>
 
-      <div class="companion-bubble hidden" id="companion-bubble"></div>
+        <div class="companion-bubble hidden" id="companion-bubble"></div>
 
-      <div class="hud-bottom">
-        <div class="hud-group" id="custom-actions"></div>
-        <div class="hud-panel hint-bar" id="hint-bar">WASD 移动 · 拖拽转视角 · [E] 交互</div>
-        <div class="hud-panel diag-pill" id="diag-pill">FPS --</div>
+        <div class="hud-bottom">
+          <div class="hud-group" id="custom-actions"></div>
+          <div class="hud-panel hint-bar" id="hint-bar">WASD 移动 · 拖拽转视角 · [E] 交互</div>
+          <div class="hud-panel diag-pill" id="diag-pill">FPS --</div>
+        </div>
       </div>
     </div>
   `;
