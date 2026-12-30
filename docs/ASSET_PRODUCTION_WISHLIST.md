@@ -11,3 +11,8 @@
 | `custom_color_prism_stand` | `d03_glass_conservatory` | `interactable` | `0.9 × 1.6 × 0.9` | 可交互 45° 旋转彩色棱镜石座，将天窗日光折射至对应沉睡花坛 | 奶油石雕底座 + 铜制刻度转盘 + 半透明彩色切面棱镜水晶（珊瑚红/琥珀金/晴空蓝） | `blender_glb` | `high` | 待制作 |
 | `custom_refraction_beam` | `d03_glass_conservatory` | `effect` | `0.35 × 0.35 × 6.0` | 体积彩色折射光束，实时呈现棱镜朝向并随穹顶天窗开合同步显隐 | 软边半透明发光光柱 + 轻微光尘脉动，对齐目标花坛时增亮并产生光晕 | `godot_shader_vfx` | `high` | 待制作 |
 | `custom_prism_bloom_bed` | `d03_glass_conservatory` | `foliage` | `2.6 × 0.55 × 2.6` | 接收对应色系折射光束后从沉睡花苞绽放为野花丛并释放暖光花粉 | 低矮石砌花坛围边 + 中央微发光色环晶体 + 多簇可缩放绽放的 `wildflower_cluster` | `blender_glb` | `high` | 待制作 |
+| `custom_seaside_tram_car` | `d06_tidal_tram_station` | `landmark` | `6.4 × 3.2 × 2.4` | 五轨夏日声景合鸣后沿浅海铁轨缓缓滑入站台的核心演出旧电车 | 奶油白与薄荷绿复古车身 + 暖黄自发光车窗 + 复古车头大灯光束 | `blender_glb` | `high` | 待制作 |
+| `custom_station_sound_console` | `d06_tidal_tram_station` | `interactable` | `2.0 × 1.25 × 1.0` | 站台五轨声景混音台，玩家交互独立或一键叠放五种夏日声音 | 暖木琴桌造型 + 黄铜推子 + 五枚发光玻璃音轨指示灯与慢转磁带轴 | `blender_glb` | `high` | 待制作 |
+| `custom_tidal_rail_track` | `d06_tidal_tram_station` | `arch` | `8.0 × 0.26 × 2.2` | 半淹没在浅海潮汐中的复古枕木双轨，引导视线并承载电车滑行进站 | 风化橡木枕木 + 微锈青铜钢轨 + 潮水浸润反射高光 | `blender_glb` | `high` | 待制作 |
+| `custom_ticket_punch_kiosk` | `d06_tidal_tram_station` | `interactable` | `1.2 × 2.1 × 0.9` | 站台复古检票售票机，交互采集机械咔哒打孔声轨并增强海站叙事 | 搪瓷蓝白机身 + 暖黄时刻表灯箱 + 金属出票口与打孔拨杆 | `blender_glb` | `medium` | 待制作 |
+| `custom_acoustic_ripple_ring` | `d06_tidal_tram_station` | `effect` | `2.2 × 0.08 × 2.2` | 声源与混音台周围持续扩散的柔和声波光环，兼顾听觉导航与静音可玩性 | 半透明柔光圆环 Shader，支持按声轨主题色脉冲扩散与淡出 | `godot_shader_vfx` | `high` | 待制作 |

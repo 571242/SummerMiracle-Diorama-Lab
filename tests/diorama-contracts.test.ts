@@ -101,30 +101,47 @@ function createMockContext(scene: THREE.Scene, camera: THREE.PerspectiveCamera) 
 }
 
 describe('Godot 72-Kit Footprint & Blueprint Parser', () => {
-  it('loads all 72 real local Godot kit footprints with valid dimensions', () => {
+  it('preserves all 72 real local Godot kit footprints and key spatial anchors untouched', () => {
     const footprints = getAllGodotKitFootprints();
     expect(footprints.length).toBe(72);
+    const byId = new Map(footprints.map((f) => [f.id, f]));
+    expect(byId.size).toBe(72);
     for (const item of footprints) {
       expect(item.id.length).toBeGreaterThan(2);
       expect(item.size.length).toBe(3);
       expect(item.size.every((n) => Number.isFinite(n) && n >= 0)).toBe(true);
     }
+    // Anchor real dimensions from local Godot 4.8 kit manifest so refactors cannot silently drift scale
+    expect(byId.get('stair_2m_1m')?.size).toEqual([2, 1, 2]);
+    expect(byId.get('ramp_2m_05m')?.size).toEqual([2, 0.5, 2]);
+    expect(byId.get('bench_cozy')?.size).toEqual([1.5, 0.93, 0.67]);
   });
 
-  it('flags undocumented custom assets and unintended floating blocks in auditBlueprint()', () => {
+  it('rejects empty blueprints, self-supporting floating slabs, duplicate IDs, and undocumented custom assets', () => {
+    const emptyReport = auditBlueprint(
+      { schemaVersion: '1.0', dioramaId: 'empty', title: 'Empty', placements: [], requestedAssets: [] },
+      () => 0
+    );
+    expect(emptyReport.passed).toBe(false);
+
     const badBlueprint: DioramaBlueprint = {
       schemaVersion: '1.0',
       dioramaId: 'test_audit',
       title: 'Audit Test',
       placements: [
         { id: 'float_bench', semanticId: 'bench_cozy', position: [0, 3.0, 0] },
-        { id: 'mystery_prop', semanticId: 'custom_unlisted_toy', position: [4, 0, 0], sizeOverride: [1, 1, 1] }
+        { id: 'self_float_slab', semanticId: 'ramp_2m_05m', role: 'walkable', position: [6, 2.0, 0], sizeOverride: [2, 0.2, 2] },
+        { id: 'dup_id', semanticId: 'bench_cozy', position: [2, 0, 0] },
+        { id: 'dup_id', semanticId: 'bench_cozy', position: [4, 0, 0] },
+        { id: 'mystery_prop', semanticId: 'custom_unlisted_toy', position: [8, 0, 0], sizeOverride: [1, 1, 1] }
       ],
       requestedAssets: []
     };
     const report = auditBlueprint(badBlueprint, () => 0);
     expect(report.passed).toBe(false);
     expect(report.unintendedFloatingIds).toContain('float_bench');
+    expect(report.unintendedFloatingIds).toContain('self_float_slab');
+    expect(report.duplicateIds).toContain('dup_id');
     expect(report.undocumentedCustomIds).toContain('custom_unlisted_toy');
   });
 });
@@ -132,10 +149,12 @@ describe('Godot 72-Kit Footprint & Blueprint Parser', () => {
 describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
   const registered = getRegisteredDioramas();
 
-  it('auto-discovers at least 2 playable dioramas with unique IDs', () => {
+  it('auto-discovers at least 2 playable dioramas with unique IDs and retains baseline seeds', () => {
     expect(registered.length).toBeGreaterThanOrEqual(2);
     const ids = registered.map((r) => r.module.meta.id);
     expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toContain('d01_wind_plateau');
+    expect(ids).toContain('d02_mirror_saltlake');
   });
 
   for (const entry of registered) {
@@ -164,17 +183,20 @@ describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
         });
         expect(meshCount).toBeGreaterThan(3);
 
-        // Validate blueprint portability (ground support + custom asset wishlist completeness + JSON round-trip)
+        // Mandatory blueprint portability check (no empty/hollow scenes allowed)
         const bp = getBlueprint() ?? entry.blueprint;
-        if (bp) {
-          const audit = auditBlueprint(bp, getTerrainHeight());
-          expect(audit.undocumentedCustomIds).toEqual([]);
-          expect(audit.unintendedFloatingIds).toEqual([]);
-          expect(audit.passed).toBe(true);
-          const roundTrip = JSON.parse(exportBlueprintJson(bp)) as DioramaBlueprint;
-          expect(roundTrip.dioramaId).toBe(meta.id);
-          expect(roundTrip.placements.length).toBe(bp.placements.length);
-        }
+        expect(bp, `Diorama ${meta.id} must provide a Godot-portable blueprint.json`).toBeDefined();
+        expect(bp!.dioramaId).toBe(meta.id);
+        expect(bp!.placements.length).toBeGreaterThanOrEqual(3);
+        const audit = auditBlueprint(bp!, getTerrainHeight());
+        expect(audit.undocumentedCustomIds).toEqual([]);
+        expect(audit.unintendedFloatingIds).toEqual([]);
+        expect(audit.duplicateIds).toEqual([]);
+        expect(audit.invalidPlacementIds).toEqual([]);
+        expect(audit.passed).toBe(true);
+        const roundTrip = JSON.parse(exportBlueprintJson(bp!)) as DioramaBlueprint;
+        expect(roundTrip.dioramaId).toBe(meta.id);
+        expect(roundTrip.placements.length).toBe(bp!.placements.length);
 
         // Simulate 90 frames of runtime updates
         for (let frame = 0; frame < 90; frame++) {
@@ -200,13 +222,12 @@ describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
           expect(Number.isFinite(o.position.z)).toBe(true);
         });
 
-        // Must expose interactables and pass headless gameplay self-test
+        // Must expose interactables and mandatory headless gameplay self-test
         expect(interactables.size).toBeGreaterThanOrEqual(1);
-        if (instance.runHeadlessSelfTest) {
-          const result = instance.runHeadlessSelfTest();
-          expect(result.passed).toBe(true);
-          expect(result.steps.length).toBeGreaterThanOrEqual(1);
-        }
+        expect(typeof instance.runHeadlessSelfTest).toBe('function');
+        const result = instance.runHeadlessSelfTest();
+        expect(result.passed).toBe(true);
+        expect(result.steps.length).toBeGreaterThanOrEqual(1);
 
         instance.dispose();
         for (const c of companions) c.dispose();
