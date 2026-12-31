@@ -1,5 +1,6 @@
 import './styles.css';
 import { findDioramaById, getRegisteredDioramas, type RegisteredDiorama } from './dioramas/registry';
+import { shouldIgnoreShortcutEvent } from './engine/controls';
 import { DioramaRuntime } from './engine/runtime';
 import type { CustomActionButton, DioramaHudBridge, InteractableSpec, ObjectiveItem } from './engine/types';
 
@@ -60,7 +61,7 @@ function createNotesDialog(): {
         <button class="btn btn-sm" value="close" autofocus>关闭</button>
       </form>
     </div>
-    <pre class="notes-pre" id="notes-dialog-body"></pre>
+    <pre class="notes-pre" id="notes-dialog-body" tabindex="0" role="region" aria-label="设计笔记内容"></pre>
   `;
   dialog.addEventListener('close', () => {
     dialog.returnValue = '';
@@ -74,6 +75,7 @@ function createNotesDialog(): {
   return {
     dialog,
     openWith(title, markdown) {
+      runtime?.clearHeldKeys();
       titleEl.textContent = `${title} · 设计笔记`;
       bodyEl.textContent = markdown || '暂无设计笔记，欢迎在对应箱庭目录下补充 notes.md。';
       dialog.showModal();
@@ -84,7 +86,8 @@ function createNotesDialog(): {
 const notesDialog = createNotesDialog();
 
 window.addEventListener('keydown', (e) => {
-  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+  if (shouldIgnoreShortcutEvent(e)) return;
+  if (runtime && !runtime.isShortcutsEnabled()) return;
   const handler = customHotkeys.get(e.code);
   if (handler) handler();
 });
@@ -178,9 +181,11 @@ function renderStage(entry: RegisteredDiorama): void {
         </div>
 
         <div class="hud-group">
-          <button class="btn btn-sm" id="btn-camera" type="button">视角：第一人称 (V)</button>
-          <button class="btn btn-sm" id="btn-photo" type="button">拍照模式 (P)</button>
-          <button class="btn btn-sm" id="btn-mute" type="button">音效：开</button>
+          <button class="btn btn-sm" id="btn-camera" type="button" aria-pressed="false">视角：第一人称 (V)</button>
+          <button class="btn btn-sm" id="btn-photo" type="button" aria-pressed="false">拍照模式 (P)</button>
+          <button class="btn btn-sm btn-accent hidden" id="btn-shutter" type="button">拍摄快门 (F)</button>
+          <button class="btn btn-sm" id="btn-shortcuts" type="button" aria-pressed="true">快捷键：开</button>
+          <button class="btn btn-sm" id="btn-mute" type="button" aria-pressed="true">音效：开</button>
           <button class="btn btn-sm" id="btn-export-bp" type="button">导出蓝图 JSON</button>
           <button class="btn btn-sm" id="btn-notes" type="button">设计笔记</button>
         </div>
@@ -201,8 +206,20 @@ function renderStage(entry: RegisteredDiorama): void {
 
       <div class="hud-bottom">
         <div class="hud-group" id="custom-actions"></div>
-        <div class="hud-panel hint-bar" id="hint-bar">WASD 移动 · 拖拽转视角 · [E] 交互</div>
-        <div class="hud-panel diag-pill" id="diag-pill">FPS --</div>
+        <div class="hud-panel hint-bar" id="hint-bar">WASD 移动 · 拖拽/IJKL/视角按钮转视角 · [E] 交互</div>
+        <div class="hud-bottom-right">
+          <div class="hud-panel camera-pad" id="camera-pad" role="group" aria-label="视角控制">
+            <button class="btn btn-sm cam-btn" id="btn-cam-left" type="button" aria-label="向左转动视角">←</button>
+            <button class="btn btn-sm cam-btn" id="btn-cam-up" type="button" aria-label="向上抬头视角">↑</button>
+            <button class="btn btn-sm cam-btn" id="btn-cam-down" type="button" aria-label="向下低头视角">↓</button>
+            <button class="btn btn-sm cam-btn" id="btn-cam-right" type="button" aria-label="向右转动视角">→</button>
+            <span class="camera-zoom-group hidden" id="camera-zoom-group">
+              <button class="btn btn-sm cam-btn" id="btn-cam-zoom-in" type="button" aria-label="拉近鸟瞰镜头">＋</button>
+              <button class="btn btn-sm cam-btn" id="btn-cam-zoom-out" type="button" aria-label="拉远鸟瞰镜头">－</button>
+            </span>
+          </div>
+          <div class="hud-panel diag-pill" id="diag-pill">FPS --</div>
+        </div>
       </div>
     </div>
   `;
@@ -223,7 +240,16 @@ function renderStage(entry: RegisteredDiorama): void {
   const diagPill = appRoot.querySelector('#diag-pill') as HTMLElement;
   const btnCamera = appRoot.querySelector('#btn-camera') as HTMLButtonElement;
   const btnPhoto = appRoot.querySelector('#btn-photo') as HTMLButtonElement;
+  const btnShutter = appRoot.querySelector('#btn-shutter') as HTMLButtonElement;
+  const btnShortcuts = appRoot.querySelector('#btn-shortcuts') as HTMLButtonElement;
   const btnMute = appRoot.querySelector('#btn-mute') as HTMLButtonElement;
+  const cameraZoomGroup = appRoot.querySelector('#camera-zoom-group') as HTMLElement;
+  const btnCamLeft = appRoot.querySelector('#btn-cam-left') as HTMLButtonElement;
+  const btnCamRight = appRoot.querySelector('#btn-cam-right') as HTMLButtonElement;
+  const btnCamUp = appRoot.querySelector('#btn-cam-up') as HTMLButtonElement;
+  const btnCamDown = appRoot.querySelector('#btn-cam-down') as HTMLButtonElement;
+  const btnCamZoomIn = appRoot.querySelector('#btn-cam-zoom-in') as HTMLButtonElement;
+  const btnCamZoomOut = appRoot.querySelector('#btn-cam-zoom-out') as HTMLButtonElement;
 
   const hud: DioramaHudBridge = {
     setHint(text) {
@@ -281,9 +307,15 @@ function renderStage(entry: RegisteredDiorama): void {
       }
     },
     onCameraModeChange(mode) {
-      btnCamera.textContent = mode === 'orbit' ? '视角：上帝鸟瞰 (V)' : '视角：第一人称 (V)';
-      btnPhoto.textContent = mode === 'photo' ? '退出拍照 (P) · 快门(F)' : '拍照模式 (P)';
-      photoFrame.classList.toggle('hidden', mode !== 'photo');
+      const isOrbit = mode === 'orbit';
+      const isPhoto = mode === 'photo';
+      btnCamera.textContent = isOrbit ? '视角：上帝鸟瞰 (V)' : '视角：第一人称 (V)';
+      btnCamera.setAttribute('aria-pressed', String(isOrbit));
+      btnPhoto.textContent = isPhoto ? '拍照模式：开 (P)' : '拍照模式 (P)';
+      btnPhoto.setAttribute('aria-pressed', String(isPhoto));
+      btnShutter.classList.toggle('hidden', !isPhoto);
+      cameraZoomGroup.classList.toggle('hidden', !isOrbit);
+      photoFrame.classList.toggle('hidden', !isPhoto);
       crosshair.classList.toggle('hidden', mode !== 'first-person');
     },
     onDiagnostics(diag) {
@@ -305,19 +337,28 @@ function renderStage(entry: RegisteredDiorama): void {
     location.hash = `#/diorama/${id}`;
   });
   btnCamera.addEventListener('click', () => runtime?.toggleCameraMode());
-  btnPhoto.addEventListener('click', () => {
-    if (runtime?.getCameraMode() === 'photo') {
-      runtime.takePhoto();
-    } else {
-      runtime?.togglePhotoMode();
-    }
+  btnPhoto.addEventListener('click', () => runtime?.togglePhotoMode());
+  btnShutter.addEventListener('click', () => runtime?.takePhoto());
+  btnShortcuts.addEventListener('click', () => {
+    if (!runtime) return;
+    const nextEnabled = !runtime.isShortcutsEnabled();
+    runtime.setShortcutsEnabled(nextEnabled);
+    btnShortcuts.textContent = nextEnabled ? '快捷键：开' : '快捷键：关';
+    btnShortcuts.setAttribute('aria-pressed', String(nextEnabled));
   });
   btnMute.addEventListener('click', () => {
     if (!runtime) return;
     const nextMuted = !runtime.getAudio().isMuted();
     runtime.getAudio().setMuted(nextMuted);
     btnMute.textContent = nextMuted ? '音效：关' : '音效：开';
+    btnMute.setAttribute('aria-pressed', String(!nextMuted));
   });
+  btnCamLeft.addEventListener('click', () => runtime?.adjustCameraLook(0.22, 0));
+  btnCamRight.addEventListener('click', () => runtime?.adjustCameraLook(-0.22, 0));
+  btnCamUp.addEventListener('click', () => runtime?.adjustCameraLook(0, 0.16));
+  btnCamDown.addEventListener('click', () => runtime?.adjustCameraLook(0, -0.16));
+  btnCamZoomIn.addEventListener('click', () => runtime?.adjustOrbitZoom(-3.5));
+  btnCamZoomOut.addEventListener('click', () => runtime?.adjustOrbitZoom(3.5));
   appRoot.querySelector('#btn-export-bp')!.addEventListener('click', () => {
     if (!runtime) return;
     const ok = runtime.downloadBlueprint();
