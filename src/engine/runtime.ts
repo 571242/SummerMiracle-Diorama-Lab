@@ -19,6 +19,7 @@ import {
   isSingleCharacterShortcutCode,
   shouldIgnoreShortcutEvent
 } from './controls';
+import { ContinuousInputState, RaycastHelper } from './input-hooks';
 import {
   LOFI_SUMMER_PALETTE,
   applyAtmospherePreset,
@@ -40,6 +41,7 @@ import type {
   GlideConfig,
   InteractableSpec,
   PlayerMovementMode,
+  PointerDragInfo,
   QualityTier,
   RuntimeState,
   VehicleAttachment
@@ -115,6 +117,8 @@ export class DioramaRuntime {
   private isDragging = false;
   private lastPointerX = 0;
   private lastPointerY = 0;
+  private raycastHelper = new RaycastHelper();
+  private continuousInput = new ContinuousInputState();
 
   private focusedInteractable: InteractableSpec | null = null;
   private rafId = 0;
@@ -149,6 +153,7 @@ export class DioramaRuntime {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.06;
+    this.renderer.localClippingEnabled = true;
 
     container.innerHTML = '';
     container.appendChild(this.renderer.domElement);
@@ -196,6 +201,7 @@ export class DioramaRuntime {
     this.shortcutsEnabled = enabled;
     if (!enabled) {
       this.clearHeldKeys();
+      this.continuousInput.resetDragDelta();
     }
   }
 
@@ -205,6 +211,42 @@ export class DioramaRuntime {
 
   public clearHeldKeys(): void {
     this.keys.clear();
+    this.continuousInput.resetHold();
+  }
+
+  public isKeyHeld(code: string): boolean {
+    const modalOpen = hasOpenModalDialog();
+    if (modalOpen) {
+      this.clearHeldKeys();
+      return false;
+    }
+    return this.continuousInput.isKeyHeld(code, this.keys, this.shortcutsEnabled, false);
+  }
+
+  public onPointerDrag(handler: (info: PointerDragInfo) => void): () => void {
+    return this.continuousInput.onPointerDrag(handler);
+  }
+
+  public raycast(
+    origin: THREE.Vector3,
+    dir: THREE.Vector3,
+    targets?: THREE.Object3D | THREE.Object3D[],
+    maxDist?: number
+  ): THREE.Intersection[] {
+    const resolvedTargets = targets ?? this.scene.children;
+    return this.raycastHelper.raycast(origin, dir, resolvedTargets, maxDist, this.camera);
+  }
+
+  public raycastFromCamera(
+    targets?: THREE.Object3D | THREE.Object3D[],
+    maxDist?: number
+  ): THREE.Intersection[] {
+    const resolvedTargets = targets ?? this.scene.children;
+    return this.raycastHelper.raycastFromCamera(this.camera, resolvedTargets, maxDist);
+  }
+
+  public setGlobalClippingPlanes(planes: THREE.Plane[]): void {
+    this.renderer.clippingPlanes = planes.length > 0 ? [...planes] : [];
   }
 
   public adjustCameraLook(deltaYaw: number, deltaPitch: number): void {
@@ -512,7 +554,12 @@ export class DioramaRuntime {
         });
         this.activeAtmosphereHandle = handle;
         return handle;
-      }
+      },
+      raycast: (origin, dir, targets, maxDist) => this.raycast(origin, dir, targets, maxDist),
+      raycastFromCamera: (targets, maxDist) => this.raycastFromCamera(targets, maxDist),
+      isKeyHeld: (code) => this.isKeyHeld(code),
+      onPointerDrag: (handler) => this.onPointerDrag(handler),
+      setGlobalClippingPlanes: (planes) => this.setGlobalClippingPlanes(planes)
     };
 
     // Reset HUD
@@ -601,6 +648,10 @@ export class DioramaRuntime {
     this.companions = [];
     this.interactables.clear();
     this.photoHandlers.clear();
+    this.continuousInput.clearAll();
+    this.clearHeldKeys();
+    this.isDragging = false;
+    this.renderer.clippingPlanes = [];
     this.collision.clear();
     this.vehicleAttachment = null;
     this.movementMode = 'grounded';
@@ -642,6 +693,7 @@ export class DioramaRuntime {
   private handleWindowBlur = (): void => {
     this.clearHeldKeys();
     this.isDragging = false;
+    this.continuousInput.resetTransient();
   };
 
   private handleResize = (): void => {
@@ -711,10 +763,14 @@ export class DioramaRuntime {
 
   private handleKeyUp = (e: KeyboardEvent): void => {
     this.keys.delete(e.code);
+    if (e.code === 'KeyE') {
+      this.continuousInput.resetHold();
+    }
   };
 
   private handlePointerDown = (e: PointerEvent): void => {
     if (e.button !== 0) return;
+    if (hasOpenModalDialog()) return;
     this.isDragging = true;
     this.lastPointerX = e.clientX;
     this.lastPointerY = e.clientY;
@@ -731,6 +787,12 @@ export class DioramaRuntime {
   };
 
   private handlePointerMove = (e: PointerEvent): void => {
+    if (hasOpenModalDialog()) {
+      this.isDragging = false;
+      this.continuousInput.resetDragDelta();
+      return;
+    }
+
     const locked = document.pointerLockElement === this.renderer.domElement;
     if (!locked && !this.isDragging) return;
 
@@ -738,6 +800,12 @@ export class DioramaRuntime {
     const dy = locked ? e.movementY : e.clientY - this.lastPointerY;
     this.lastPointerX = e.clientX;
     this.lastPointerY = e.clientY;
+
+    this.continuousInput.recordPointerDrag(
+      { dx, dy, clientX: e.clientX, clientY: e.clientY, locked },
+      this.shortcutsEnabled,
+      false
+    );
 
     if (this.cameraMode === 'orbit') {
       this.adjustCameraLook(-dx * 0.006, dy * 0.005);
@@ -1025,10 +1093,23 @@ export class DioramaRuntime {
     this.lastTime = now;
     this.elapsed += dt;
 
+    const modalOpen = hasOpenModalDialog();
+    if (modalOpen) {
+      this.clearHeldKeys();
+      this.isDragging = false;
+    }
+
     this.collision.updateMovingPlatforms();
     const movedSpeed = this.updateMovement(dt);
     this.updateKeyboardCamera(dt);
     this.updateCamera(movedSpeed);
+
+    const inputSnapshot = this.continuousInput.stepFrame(
+      dt,
+      this.keys,
+      this.shortcutsEnabled,
+      modalOpen
+    );
 
     const state: RuntimeState = {
       elapsed: this.elapsed,
@@ -1038,7 +1119,10 @@ export class DioramaRuntime {
       playerSpeed: movedSpeed,
       idleSeconds: this.idleSeconds,
       movementMode: this.movementMode,
-      isGrounded: this.isGrounded
+      isGrounded: this.isGrounded,
+      isInteractHeld: inputSnapshot.isInteractHeld,
+      interactHoldSeconds: inputSnapshot.interactHoldSeconds,
+      pointerDragDelta: inputSnapshot.pointerDragDelta
     };
 
     if (this.activeInstance) {
