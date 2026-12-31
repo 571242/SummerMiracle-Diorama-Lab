@@ -1,0 +1,281 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d14_rain_canal_locks",
+  "title": "D14 细雨运河与单级石砌船闸",
+  "archetype": "custom",
+  "gridM": 2.0,
+  "minPassageClearanceM": 2.0,
+  "boundsRadiusM": 30,
+  "placements": [
+    {
+      "id": "lower_wharf_west_deck",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-8.0, 0, 16.0],
+      "sizeOverride": [8.0, 0.2, 14.0],
+      "role": "walkable",
+      "notes": "下层西侧石砌码头主平台 (Y=1.0m)"
+    },
+    {
+      "id": "lower_wharf_east_deck",
+      "semanticId": "stepped_plaza_tile",
+      "position": [8.0, 0, 16.0],
+      "sizeOverride": [8.0, 0.2, 14.0],
+      "role": "walkable",
+      "notes": "下层东侧石砌码头主平台 (Y=1.0m)"
+    },
+    {
+      "id": "lower_boarding_pier_west",
+      "semanticId": "wooden_pier_entry",
+      "position": [-4.5, 0, 13.0],
+      "sizeOverride": [2.0, 0.24, 6.0],
+      "role": "walkable",
+      "notes": "木舟停泊登船栈桥"
+    },
+    {
+      "id": "west_towpath_ramp",
+      "semanticId": "ramp_2m_05m",
+      "position": [-6.5, 0, 11.0],
+      "sizeOverride": [3.0, 2.8, 6.0],
+      "role": "walkable",
+      "notes": "连接下层西码头至船闸纤道的 3m 宽石坡道"
+    },
+    {
+      "id": "east_towpath_ramp",
+      "semanticId": "ramp_2m_05m",
+      "position": [6.5, 0, 11.0],
+      "sizeOverride": [3.0, 2.8, 6.0],
+      "role": "walkable",
+      "notes": "连接下层东码头至船闸纤道的 3m 宽石坡道"
+    },
+    {
+      "id": "lock_towpath_west",
+      "semanticId": "paver_2m",
+      "position": [-7.5, 0, 1.0],
+      "sizeOverride": [8.6, 0.2, 14.0],
+      "role": "walkable",
+      "notes": "船闸西侧石砌纤道 (Y=3.8m, 净宽 >= 3.0m)"
+    },
+    {
+      "id": "lock_towpath_east",
+      "semanticId": "paver_2m",
+      "position": [7.5, 0, 1.0],
+      "sizeOverride": [8.6, 0.2, 14.0],
+      "role": "walkable",
+      "notes": "船闸东侧石砌纤道与闸守小屋台地 (Y=3.8m)"
+    },
+    {
+      "id": "upper_wharf_west",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-9.0, 0, -14.0],
+      "sizeOverride": [10.0, 0.2, 16.0],
+      "role": "walkable",
+      "notes": "上游集市西岸石砌码头 (Y=3.8m)"
+    },
+    {
+      "id": "upper_wharf_east",
+      "semanticId": "stepped_plaza_tile",
+      "position": [9.0, 0, -14.0],
+      "sizeOverride": [10.0, 0.2, 16.0],
+      "role": "walkable",
+      "notes": "上游集市东岸石砌码头 (Y=3.8m)"
+    },
+    {
+      "id": "north_beacon_pier",
+      "semanticId": "stepped_plaza_tile",
+      "position": [0.0, 0, -24.0],
+      "sizeOverride": [22.0, 0.2, 6.0],
+      "role": "walkable",
+      "notes": "北端港湾灯塔终章码头 (Y=3.8m)"
+    },
+    {
+      "id": "lock_keeper_cottage",
+      "semanticId": "weather_station_hut",
+      "position": [8.5, 0, 0.0],
+      "rotationYDeg": -90,
+      "sizeOverride": [4.8, 5.4, 6.4],
+      "role": "landmark",
+      "notes": "红砖砌筑的船闸看守小屋，暖黄窗光与阴雨海风形成冷暖对比"
+    },
+    {
+      "id": "upper_market_cafe_west",
+      "semanticId": "vinyl_cafe_pavilion",
+      "position": [-10.0, 0, -14.0],
+      "rotationYDeg": 90,
+      "colorHex": 14468788,
+      "role": "landmark",
+      "notes": "上游集市西岸临水茶馆立面"
+    },
+    {
+      "id": "upper_harbor_warehouse_east",
+      "semanticId": "vinyl_cafe_pavilion",
+      "position": [10.0, 0, -14.0],
+      "rotationYDeg": -90,
+      "colorHex": 13548466,
+      "role": "landmark",
+      "notes": "上游集市东岸砖石货栈立面"
+    },
+    {
+      "id": "harbor_beacon_lantern",
+      "semanticId": "stone_lantern_ruin",
+      "position": [0.0, 0, -23.0],
+      "sizeOverride": [1.6, 3.4, 1.6],
+      "role": "interactable",
+      "notes": "上游港湾终点航标灯塔，完成船闸航行后点亮"
+    },
+    {
+      "id": "downstream_miter_gate",
+      "semanticId": "custom_miter_lock_gate",
+      "position": [0.0, 0, 8.0],
+      "sizeOverride": [6.4, 4.0, 1.2],
+      "role": "interactable",
+      "notes": "下游人字闸门（尖端朝上游 -Z 方向受压自锁）"
+    },
+    {
+      "id": "upstream_miter_gate",
+      "semanticId": "custom_miter_lock_gate",
+      "position": [0.0, 0, -6.0],
+      "sizeOverride": [6.4, 4.0, 1.2],
+      "role": "interactable",
+      "notes": "上游人字闸门（水位齐平前水压锁定无法开启）"
+    },
+    {
+      "id": "upstream_sluice_wheel",
+      "semanticId": "custom_sluice_paddle_wheel",
+      "position": [-4.5, 0, -4.0],
+      "sizeOverride": [1.3, 1.7, 1.3],
+      "role": "interactable",
+      "notes": "上游输水廊道闸阀手轮，支持指派 AI 同伴 commandHold 持续开启蓄水"
+    },
+    {
+      "id": "wooden_canal_skiff",
+      "semanticId": "custom_wooden_canal_skiff",
+      "position": [-1.0, 0.2, 13.0],
+      "groundSnap": false,
+      "floating": true,
+      "sizeOverride": [1.9, 0.9, 4.2],
+      "role": "interactable",
+      "notes": "可登船驾驶的浮力手划木舟，接入 attachToVehicle 与 hydrology.stepBuoyantBody"
+    },
+    {
+      "id": "canal_rain_curtain",
+      "semanticId": "custom_canal_rain_sheet",
+      "position": [0.0, 4.0, 2.0],
+      "groundSnap": false,
+      "floating": true,
+      "sizeOverride": [28.0, 12.0, 44.0],
+      "role": "effect",
+      "notes": "细雨运河斜向雨幕粒子层"
+    },
+    {
+      "id": "wharf_lamp_lower_west",
+      "semanticId": "lamp_post",
+      "position": [-10.0, 0, 18.0],
+      "role": "prop",
+      "notes": "下层西码头暖光路灯"
+    },
+    {
+      "id": "wharf_lamp_lower_east",
+      "semanticId": "lamp_post",
+      "position": [10.0, 0, 18.0],
+      "role": "prop",
+      "notes": "下层东码头暖光路灯"
+    },
+    {
+      "id": "wharf_lamp_upper_west",
+      "semanticId": "lamp_post",
+      "position": [-5.5, 0, -10.0],
+      "role": "prop",
+      "notes": "上游西码头暖光路灯"
+    },
+    {
+      "id": "wharf_lamp_upper_east",
+      "semanticId": "lamp_post",
+      "position": [5.5, 0, -10.0],
+      "role": "prop",
+      "notes": "上游东码头暖光路灯"
+    },
+    {
+      "id": "wharf_bench_west",
+      "semanticId": "bench_cozy",
+      "position": [-10.0, 0, 13.0],
+      "rotationYDeg": 90,
+      "role": "prop",
+      "notes": "下层西码头观水长椅"
+    },
+    {
+      "id": "towpath_railing_west_a",
+      "semanticId": "railing_2m_iron",
+      "position": [-11.5, 0, 4.0],
+      "rotationYDeg": 90,
+      "role": "prop"
+    },
+    {
+      "id": "towpath_railing_west_b",
+      "semanticId": "railing_2m_iron",
+      "position": [-11.5, 0, 0.0],
+      "rotationYDeg": 90,
+      "role": "prop"
+    },
+    {
+      "id": "towpath_railing_west_c",
+      "semanticId": "railing_2m_iron",
+      "position": [-11.5, 0, -4.0],
+      "rotationYDeg": 90,
+      "role": "prop"
+    },
+    {
+      "id": "north_pier_railing_west",
+      "semanticId": "railing_2m_wood",
+      "position": [-6.0, 0, -26.5],
+      "role": "prop"
+    },
+    {
+      "id": "north_pier_railing_east",
+      "semanticId": "railing_2m_wood",
+      "position": [6.0, 0, -26.5],
+      "role": "prop"
+    }
+  ],
+  "requestedAssets": [
+    {
+      "semanticId": "custom_miter_lock_gate",
+      "name": "上游受压人字船闸门 (Miter Lock Gate)",
+      "category": "interactable",
+      "approxSizeM": [6.4, 4.0, 1.2],
+      "purpose": "组成单级船闸的上下游双叶人字木铁闸门，尖端指向上游，水位差超过阈值时受静水压力自锁",
+      "styleNotes": "厚重浸水橡木门叶 + 铆钉锻铁横梁 + 顶部平衡木臂与水位锁定指示灯",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_sluice_paddle_wheel",
+      "name": "船闸输水廊道闸阀手轮 (Sluice Paddle Wheel)",
+      "category": "interactable",
+      "approxSizeM": [1.3, 1.7, 1.3],
+      "purpose": "控制上游拱形输水涵洞开启的铸铁齿轮手轮，支持玩家指派 AI 同伴 commandHold 持续守阀蓄水",
+      "styleNotes": "花岗岩石墩底座 + 复古黄铜辐条手轮 + 垂直齿条阀杆与蓄水状态指示环",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_wooden_canal_skiff",
+      "name": "手划浮力木舟 (Wooden Canal Skiff)",
+      "category": "interactable",
+      "approxSizeM": [1.9, 0.9, 4.2],
+      "purpose": "供玩家通过 attachToVehicle 登船驾驶并随船闸水位升沉俯仰的浮力木船",
+      "styleNotes": "暖橡木搭接船壳 + 船首黄铜油灯 + 两侧木桨与座板，适配第一人称乘船视角",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_canal_rain_sheet",
+      "name": "细雨运河斜向雨幕 (Canal Rain Sheet)",
+      "category": "effect",
+      "approxSizeM": [28.0, 12.0, 44.0],
+      "purpose": "覆盖运河与石砌码头的轻量化斜向雨丝氛围层，衬托阴雨海滨冷色调与暖窗灯对比",
+      "styleNotes": "低面半透明微斜雨丝条带，支持 SwiftShader 稳定流畅渲染",
+      "godotPipelineHint": "godot_shader_vfx",
+      "priority": "medium"
+    }
+  ]
+}
