@@ -1,0 +1,593 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d15_clockwork_bell_tower",
+  "title": "D15 巨型发条钟楼内部",
+  "archetype": "spiral_climb",
+  "gridM": 2.0,
+  "minPassageClearanceM": 2.0,
+  "boundsRadiusM": 16,
+  "placements": [
+    {
+      "id": "tower_clock_drum",
+      "semanticId": "custom_tower_clock_ring",
+      "position": [0, 0, 0],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "sizeOverride": [30.0, 22.0, 30.0],
+      "role": "landmark",
+      "notes": "30m 直径 × 22m 主塔筒外墙、罗马数字钟面与垂直传动轴框架"
+    },
+    {
+      "id": "north_stained_chapel",
+      "semanticId": "stained_chapel_hero",
+      "position": [0, 0, -12],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "role": "landmark",
+      "notes": "kit_d03_salt_lake 主体彩绘礼拜堂立面，坐落于钟楼北侧底层中庭"
+    },
+    {
+      "id": "stained_window_west",
+      "semanticId": "stained_glass_window",
+      "position": [-13, 0, 0],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "role": "prop",
+      "notes": "西侧落地彩绘玻璃窗（kit_d03_salt_lake）"
+    },
+    {
+      "id": "stained_window_east",
+      "semanticId": "stained_glass_window",
+      "position": [13, 0, 0],
+      "rotationYDeg": -90,
+      "groundSnap": false,
+      "role": "prop",
+      "notes": "东侧落地彩绘玻璃窗（kit_d03_salt_lake）"
+    },
+    {
+      "id": "stained_window_nw",
+      "semanticId": "stained_glass_window",
+      "position": [-9, 0, -9],
+      "rotationYDeg": 45,
+      "groundSnap": false,
+      "role": "prop",
+      "notes": "西北侧落地彩绘玻璃窗（kit_d03_salt_lake）"
+    },
+    {
+      "id": "stained_window_ne",
+      "semanticId": "stained_glass_window",
+      "position": [9, 0, -9],
+      "rotationYDeg": -45,
+      "groundSnap": false,
+      "role": "prop",
+      "notes": "东北侧落地彩绘玻璃窗（kit_d03_salt_lake）"
+    },
+    {
+      "id": "entry_arch_south",
+      "semanticId": "arch_frame_2m",
+      "position": [0, 0, 14],
+      "rotationYDeg": 0,
+      "role": "prop",
+      "notes": "南侧钟楼入口拱门（净宽 >= 2.0m）"
+    },
+    {
+      "id": "atrium_paver_w2",
+      "semanticId": "paver_2m",
+      "position": [-4, -0.2, 12],
+      "role": "walkable"
+    },
+    {
+      "id": "atrium_paver_w1",
+      "semanticId": "paver_2m",
+      "position": [-2, -0.2, 12],
+      "role": "walkable"
+    },
+    {
+      "id": "atrium_paver_c",
+      "semanticId": "paver_2m",
+      "position": [0, -0.2, 12],
+      "role": "walkable"
+    },
+    {
+      "id": "atrium_paver_e1",
+      "semanticId": "paver_2m",
+      "position": [2, -0.2, 12],
+      "role": "walkable"
+    },
+    {
+      "id": "atrium_paver_e2",
+      "semanticId": "paver_2m",
+      "position": [4, -0.2, 12],
+      "role": "walkable"
+    },
+    {
+      "id": "atrium_paver_e3",
+      "semanticId": "paver_2m",
+      "position": [6, -0.2, 12],
+      "role": "walkable"
+    },
+    {
+      "id": "atrium_paver_e4",
+      "semanticId": "paver_2m",
+      "position": [8, -0.2, 12],
+      "role": "walkable"
+    },
+    {
+      "id": "atrium_paver_e5",
+      "semanticId": "paver_2m",
+      "position": [10, -0.2, 11],
+      "role": "walkable"
+    },
+    {
+      "id": "atrium_bench_w",
+      "semanticId": "bench_cozy",
+      "position": [-4, 0, 10],
+      "rotationYDeg": 25,
+      "role": "prop"
+    },
+    {
+      "id": "atrium_lamp_w",
+      "semanticId": "lamp_post",
+      "position": [-6, 0, 12],
+      "role": "prop"
+    },
+    {
+      "id": "atrium_lamp_e",
+      "semanticId": "lamp_post",
+      "position": [6, 0, 10],
+      "role": "prop"
+    },
+    {
+      "id": "stair_t0_t1_a",
+      "semanticId": "stair_2m_1m",
+      "position": [10, 0, 9],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "底层至 1 层齿轮平台阶梯（0m -> 1m）"
+    },
+    {
+      "id": "stair_t0_t1_b",
+      "semanticId": "stair_2m_1m",
+      "position": [10, 1, 7],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "底层至 1 层齿轮平台阶梯（1m -> 2m）"
+    },
+    {
+      "id": "stair_t0_t1_c",
+      "semanticId": "stair_2m_1m",
+      "position": [10, 2, 5],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "底层至 1 层齿轮平台阶梯（2m -> 3m）"
+    },
+    {
+      "id": "tier1_east_deck_sw",
+      "semanticId": "boardwalk_2m",
+      "position": [8, -0.2, 3],
+      "role": "walkable"
+    },
+    {
+      "id": "tier1_east_deck_se",
+      "semanticId": "boardwalk_2m",
+      "position": [10, -0.2, 3],
+      "role": "walkable"
+    },
+    {
+      "id": "tier1_east_deck_nw",
+      "semanticId": "boardwalk_2m",
+      "position": [8, -0.2, 1],
+      "role": "walkable"
+    },
+    {
+      "id": "tier1_east_deck_ne",
+      "semanticId": "boardwalk_2m",
+      "position": [10, -0.2, 1],
+      "role": "walkable"
+    },
+    {
+      "id": "tier1_east_rail",
+      "semanticId": "railing_2m_iron",
+      "position": [11, 0, 2],
+      "rotationYDeg": 90,
+      "role": "prop"
+    },
+    {
+      "id": "crank_lower_gear",
+      "semanticId": "custom_winding_crank_console",
+      "position": [10, 0, 2],
+      "rotationYDeg": -90,
+      "sizeOverride": [1.1, 1.5, 1.1],
+      "role": "interactable",
+      "notes": "1 层（Y=3m）下层齿轮室发条摇柄"
+    },
+    {
+      "id": "gear_pillar_1",
+      "semanticId": "custom_gear_drive_pillar",
+      "position": [8, 0, -3.5],
+      "groundSnap": false,
+      "sizeOverride": [3.2, 3.0, 3.2],
+      "role": "walkable",
+      "notes": "1 层齿轮室垂直传动支撑柱（Y=0 -> 3m）"
+    },
+    {
+      "id": "gear_chamber_1",
+      "semanticId": "custom_clockwork_gear_chamber",
+      "position": [8, 3.0, -3.5],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "sizeOverride": [6.0, 1.2, 7.0],
+      "role": "walkable",
+      "notes": "1 层可旋转巨型黄铜齿轮室与 2m 廊桥（Y=3m，对齐时连通东平台与东北平台）"
+    },
+    {
+      "id": "tier1_ne_deck_e",
+      "semanticId": "boardwalk_2m",
+      "position": [8, -0.2, -8],
+      "role": "walkable"
+    },
+    {
+      "id": "tier1_ne_deck_w",
+      "semanticId": "boardwalk_2m",
+      "position": [6, -0.2, -8],
+      "role": "walkable"
+    },
+    {
+      "id": "stair_t1_t2_a",
+      "semanticId": "stair_2m_1m",
+      "position": [4, 3, -8],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "1 层至 2 层北侧阶梯（3m -> 4m）"
+    },
+    {
+      "id": "stair_t1_t2_b",
+      "semanticId": "stair_2m_1m",
+      "position": [2, 4, -8],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "1 层至 2 层北侧阶梯（4m -> 5m）"
+    },
+    {
+      "id": "stair_t1_t2_c",
+      "semanticId": "stair_2m_1m",
+      "position": [0, 5, -8],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "1 层至 2 层北侧阶梯（5m -> 6m）"
+    },
+    {
+      "id": "tier2_nw_deck_e",
+      "semanticId": "boardwalk_2m",
+      "position": [-2, -0.2, -8],
+      "role": "walkable"
+    },
+    {
+      "id": "tier2_nw_deck_c",
+      "semanticId": "boardwalk_2m",
+      "position": [-4, -0.2, -8],
+      "role": "walkable"
+    },
+    {
+      "id": "tier2_nw_deck_w",
+      "semanticId": "boardwalk_2m",
+      "position": [-6, -0.2, -8],
+      "role": "walkable"
+    },
+    {
+      "id": "tier2_nw_deck_s",
+      "semanticId": "boardwalk_2m",
+      "position": [-6, -0.2, -6],
+      "role": "walkable"
+    },
+    {
+      "id": "tier2_nw_deck_sc",
+      "semanticId": "boardwalk_2m",
+      "position": [-4, -0.2, -6],
+      "role": "walkable"
+    },
+    {
+      "id": "tier2_nw_rail",
+      "semanticId": "railing_2m_iron",
+      "position": [-4, 0, -9],
+      "rotationYDeg": 0,
+      "role": "prop"
+    },
+    {
+      "id": "crank_middle_gear",
+      "semanticId": "custom_winding_crank_console",
+      "position": [-4, 0, -6],
+      "rotationYDeg": 0,
+      "sizeOverride": [1.1, 1.5, 1.1],
+      "role": "interactable",
+      "notes": "2 层（Y=6m）中层擒纵齿轮室发条摇柄"
+    },
+    {
+      "id": "gear_pillar_2",
+      "semanticId": "custom_gear_drive_pillar",
+      "position": [-6, 0, -1],
+      "groundSnap": false,
+      "sizeOverride": [3.2, 6.0, 3.2],
+      "role": "walkable",
+      "notes": "2 层齿轮室垂直传动支撑柱（Y=0 -> 6m）"
+    },
+    {
+      "id": "gear_chamber_2",
+      "semanticId": "custom_clockwork_gear_chamber",
+      "position": [-6, 6.0, -1],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "sizeOverride": [5.6, 1.2, 8.0],
+      "role": "walkable",
+      "notes": "2 层可旋转青铜擒纵齿轮室与 2m 廊桥（Y=6m，对齐时连通西北平台与西南平台）"
+    },
+    {
+      "id": "tier2_sw_deck_n",
+      "semanticId": "boardwalk_2m",
+      "position": [-6, -0.2, 4],
+      "role": "walkable"
+    },
+    {
+      "id": "tier2_sw_deck_s",
+      "semanticId": "boardwalk_2m",
+      "position": [-6, -0.2, 6],
+      "role": "walkable"
+    },
+    {
+      "id": "stair_t2_t3_a",
+      "semanticId": "stair_2m_1m",
+      "position": [-4, 6, 6],
+      "rotationYDeg": -90,
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "2 层至 3 层南内侧阶梯（6m -> 7m）"
+    },
+    {
+      "id": "stair_t2_t3_b",
+      "semanticId": "stair_2m_1m",
+      "position": [-2, 7, 6],
+      "rotationYDeg": -90,
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "2 层至 3 层南内侧阶梯（7m -> 8m）"
+    },
+    {
+      "id": "stair_t2_t3_c",
+      "semanticId": "stair_2m_1m",
+      "position": [0, 8, 6],
+      "rotationYDeg": -90,
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "2 层至 3 层南内侧阶梯（8m -> 9m）"
+    },
+    {
+      "id": "tier3_s_deck_w",
+      "semanticId": "boardwalk_2m",
+      "position": [2, -0.2, 6],
+      "role": "walkable"
+    },
+    {
+      "id": "tier3_s_deck_e",
+      "semanticId": "boardwalk_2m",
+      "position": [4, -0.2, 6],
+      "role": "walkable"
+    },
+    {
+      "id": "tier3_s_deck_ne",
+      "semanticId": "boardwalk_2m",
+      "position": [4, -0.2, 4.5],
+      "role": "walkable"
+    },
+    {
+      "id": "tier3_s_rail",
+      "semanticId": "railing_2m_iron",
+      "position": [3, 0, 7],
+      "rotationYDeg": 0,
+      "role": "prop"
+    },
+    {
+      "id": "crank_upper_gear",
+      "semanticId": "custom_winding_crank_console",
+      "position": [2, 0, 5],
+      "rotationYDeg": 180,
+      "sizeOverride": [1.1, 1.5, 1.1],
+      "role": "interactable",
+      "notes": "3 层（Y=9m）上层冠轮齿轮室发条摇柄"
+    },
+    {
+      "id": "gear_pillar_3",
+      "semanticId": "custom_gear_drive_pillar",
+      "position": [4, 0, 0.5],
+      "groundSnap": false,
+      "sizeOverride": [3.2, 9.0, 3.2],
+      "role": "walkable",
+      "notes": "3 层齿轮室垂直传动支撑柱（Y=0 -> 9m）"
+    },
+    {
+      "id": "gear_chamber_3",
+      "semanticId": "custom_clockwork_gear_chamber",
+      "position": [4, 9.0, 0.5],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "sizeOverride": [5.0, 1.2, 7.0],
+      "role": "walkable",
+      "notes": "3 层可旋转鎏金冠轮齿轮室与 2m 廊桥（Y=9m，对齐时连通南内平台与钟楼登顶阶梯）"
+    },
+    {
+      "id": "tier3_n_deck",
+      "semanticId": "boardwalk_2m",
+      "position": [4, -0.2, -4],
+      "role": "walkable"
+    },
+    {
+      "id": "stair_t3_belfry_a",
+      "semanticId": "stair_2m_1m",
+      "position": [2, 9, -4],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "3 层至中央钟室平台阶梯（9m -> 10m）"
+    },
+    {
+      "id": "stair_t3_belfry_b",
+      "semanticId": "stair_2m_1m",
+      "position": [0, 10, -4],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "3 层至中央钟室平台阶梯（10m -> 11m）"
+    },
+    {
+      "id": "stair_t3_belfry_c",
+      "semanticId": "stair_2m_1m",
+      "position": [-2, 11, -4],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "3 层至中央钟室平台阶梯（11m -> 12m）"
+    },
+    {
+      "id": "belfry_deck_nw",
+      "semanticId": "paver_2m",
+      "position": [-2, -0.2, -2],
+      "role": "walkable"
+    },
+    {
+      "id": "belfry_deck_n",
+      "semanticId": "paver_2m",
+      "position": [0, -0.2, -2],
+      "role": "walkable"
+    },
+    {
+      "id": "belfry_deck_ne",
+      "semanticId": "paver_2m",
+      "position": [2, -0.2, -2],
+      "role": "walkable"
+    },
+    {
+      "id": "belfry_deck_w",
+      "semanticId": "paver_2m",
+      "position": [-2, -0.2, 0],
+      "role": "walkable"
+    },
+    {
+      "id": "belfry_deck_c",
+      "semanticId": "paver_2m",
+      "position": [0, -0.2, 0],
+      "role": "walkable"
+    },
+    {
+      "id": "belfry_deck_e",
+      "semanticId": "paver_2m",
+      "position": [2, -0.2, 0],
+      "role": "walkable"
+    },
+    {
+      "id": "belfry_deck_sw",
+      "semanticId": "paver_2m",
+      "position": [-2, -0.2, 2],
+      "role": "walkable"
+    },
+    {
+      "id": "belfry_deck_s",
+      "semanticId": "paver_2m",
+      "position": [0, -0.2, 2],
+      "role": "walkable"
+    },
+    {
+      "id": "belfry_deck_se",
+      "semanticId": "paver_2m",
+      "position": [2, -0.2, 2],
+      "role": "walkable"
+    },
+    {
+      "id": "belfry_rail_s",
+      "semanticId": "railing_2m_iron",
+      "position": [0, 0, 3],
+      "rotationYDeg": 0,
+      "role": "prop"
+    },
+    {
+      "id": "belfry_rail_w",
+      "semanticId": "railing_2m_iron",
+      "position": [-3, 0, 0],
+      "rotationYDeg": 90,
+      "role": "prop"
+    },
+    {
+      "id": "belfry_spire_frame",
+      "semanticId": "custom_belfry_spire_frame",
+      "position": [0, 0, 0],
+      "rotationYDeg": 0,
+      "sizeOverride": [6.4, 13.0, 6.4],
+      "role": "landmark",
+      "notes": "顶层钟室拱顶与发条尖塔（从 Y=12m 钟室平台直耸至 Y=25m 塔顶）"
+    },
+    {
+      "id": "belfry_bell_pendulum",
+      "semanticId": "bell_pendulum",
+      "position": [0, 0, 0],
+      "rotationYDeg": 0,
+      "role": "interactable",
+      "notes": "kit_d03_salt_lake 核心钟摆大钟，三层齿轮全部对齐后解锁敲响共鸣"
+    }
+  ],
+  "requestedAssets": [
+    {
+      "semanticId": "custom_clockwork_gear_chamber",
+      "name": "可旋转巨型齿轮室与廊桥",
+      "category": "arch",
+      "approxSizeM": [6.0, 1.2, 8.0],
+      "purpose": "三层堆叠的 90° 步进旋转齿轮室，附带 2.0m 净宽可行走廊桥与对齐符文灯带",
+      "styleNotes": "暖黄铜/青铜镂空齿圈 + 木石拼接 2.0m 桥面 + 黄铜扶手 + 对齐发光符文箭标",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_gear_drive_pillar",
+      "name": "齿轮室垂直传动支撑柱",
+      "category": "arch",
+      "approxSizeM": [3.2, 6.0, 3.2],
+      "purpose": "从底层地面垂直承托各层高空齿轮室的石质与黄铜传动主轴",
+      "styleNotes": "奶油石基座 + 螺旋黄铜传动轴环 + 底部稳固基座，保证建筑结构落地感",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_winding_crank_console",
+      "name": "发条齿轮摇柄操作台",
+      "category": "interactable",
+      "approxSizeM": [1.1, 1.5, 1.1],
+      "purpose": "分布于 1/2/3 层平台的交互摇柄，每次按 E 驱动对应齿轮室顺时针缓动旋转 90°",
+      "styleNotes": "奶油石雕底座 + 黄铜手摇曲柄 + 发光对齐刻度环，支持近景交互高亮",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_belfry_spire_frame",
+      "name": "顶层钟室拱架与发条尖塔",
+      "category": "landmark",
+      "approxSizeM": [6.4, 13.0, 6.4],
+      "purpose": "耸立于 Y=12m 中央钟室平台之上直达 Y=25m 塔顶，悬挂并框定 bell_pendulum",
+      "styleNotes": "四柱哥特式石拱 + 镂空黄铜天体钟环 + 顶层彩窗高窗与尖塔风向标",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_tower_clock_ring",
+      "name": "30m 钟楼外筒与罗马数字巨型钟面",
+      "category": "landmark",
+      "approxSizeM": [30.0, 22.0, 30.0],
+      "purpose": "围合 30m 直径 × 25m 高垂直钟楼空间的半开放筒体、扶壁与透光钟面",
+      "styleNotes": "暖石砖半开放拱廊筒壁 + 镂空罗马数字表盘 + 上部采光穹顶切口便于上帝视角俯瞰",
+      "godotPipelineHint": "blender_glb",
+      "priority": "medium"
+    }
+  ]
+}

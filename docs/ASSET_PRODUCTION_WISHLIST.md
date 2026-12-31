@@ -24,3 +24,8 @@
 | `custom_rooftop_starbridge` | `d08_bookshop_observatory` | `arch` | `2.0 × 0.35 × 6.0` | 受室内微缩刻度盘 1 驱动旋转，对齐后连通阳台与中央星盘转台 | `2.0m` 标准可行走桥面 + 黄铜星轨扶手 + 对齐星光导流灯带 | `blender_glb` | `high` | 待制作 |
 | `custom_astrolabe_turntable` | `d08_bookshop_observatory` | `arch` | `4.0 × 0.4 × 4.0` | 受室内微缩刻度盘 2 驱动旋转，对齐后衔接星桥与天文台台阶 | 圆形石质转盘 + 镂空黄铜浑天仪拱环 + 暖金星座刻度 | `blender_glb` | `high` | 待制作 |
 | `custom_observatory_dome` | `d08_bookshop_observatory` | `landmark` | `5.6 × 4.8 × 5.6` | 受室内微缩刻度盘 3 驱动旋转，对齐后解锁屋顶观星高潮与窗景拍照共鸣 | 奶油石基座 + 蓝灰金属分瓣穹顶 + 观测窗缝 + 内部黄铜望远镜 | `blender_glb` | `high` | 待制作 |
+| `custom_clockwork_gear_chamber` | `d15_clockwork_bell_tower` | `arch` | `6.0 × 1.2 × 8.0` | 三层堆叠的 90° 步进旋转齿轮室，附带 2.0m 净宽可行走廊桥与对齐符文灯带 | 暖黄铜/青铜镂空齿圈 + 木石拼接 2.0m 桥面 + 黄铜扶手 + 对齐发光符文箭标 | `blender_glb` | `high` | 待制作 |
+| `custom_gear_drive_pillar` | `d15_clockwork_bell_tower` | `arch` | `3.2 × 6.0 × 3.2` | 从底层地面垂直承托各层高空齿轮室的石质与黄铜传动主轴 | 奶油石基座 + 螺旋黄铜传动轴环 + 底部稳固基座，保证建筑结构落地感 | `blender_glb` | `high` | 待制作 |
+| `custom_winding_crank_console` | `d15_clockwork_bell_tower` | `interactable` | `1.1 × 1.5 × 1.1` | 分布于 1/2/3 层平台的交互摇柄，每次按 E 驱动对应齿轮室顺时针缓动旋转 90° | 奶油石雕底座 + 黄铜手摇曲柄 + 发光对齐刻度环，支持近景交互高亮 | `blender_glb` | `high` | 待制作 |
+| `custom_belfry_spire_frame` | `d15_clockwork_bell_tower` | `landmark` | `6.4 × 13.0 × 6.4` | 耸立于 Y=12m 中央钟室平台之上直达 Y=25m 塔顶，悬挂并框定 bell_pendulum | 四柱哥特式石拱 + 镂空黄铜天体钟环 + 顶层彩窗高窗与尖塔风向标 | `blender_glb` | `high` | 待制作 |
+| `custom_tower_clock_ring` | `d15_clockwork_bell_tower` | `landmark` | `30.0 × 22.0 × 30.0` | 围合 30m 直径 × 25m 高垂直钟楼空间的半开放筒体、扶壁与透光钟面 | 暖石砖半开放拱廊筒壁 + 镂空罗马数字表盘 + 上部采光穹顶切口便于上帝视角俯瞰 | `blender_glb` | `medium` | 待制作 |
