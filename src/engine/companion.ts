@@ -1,17 +1,37 @@
 import * as THREE from 'three';
 import { LOFI_SUMMER_PALETTE, disposeObjectTree } from './palette';
-import type { CompanionController, DioramaHudBridge, MaterialToolkit, RuntimeState } from './types';
+import type {
+  CompanionController,
+  CompanionState,
+  DioramaHudBridge,
+  MaterialToolkit,
+  RuntimeState
+} from './types';
+
+export interface CompanionNavigationOptions {
+  /** Multi-tier surface height sampler (returns walkable surface Y reachable from currentY). */
+  sampleSurfaceHeight?: (x: number, z: number, currentY: number) => number;
+  /** Optional obstacle collision resolver for basic steering around walls/props. */
+  resolveObstacle?: (
+    prevX: number,
+    prevZ: number,
+    nextX: number,
+    nextZ: number,
+    feetY: number
+  ) => { x: number; z: number; collided: boolean };
+}
 
 /**
  * Stylized 1.58m white-haired AI companion placeholder.
- * Supports follow, lead-to-target, idle-curious, and celebrate states,
- * plus subtle gaze tracking toward the player's 1.65m camera.
+ * Supports follow, lead-to-target, idle-curious, celebrate, wait, and hold (co-op switch) states,
+ * multi-tier surface height sampling, basic obstacle steering, and subtle gaze tracking.
  */
 export function createCompanionActor(
   materials: MaterialToolkit,
   hud: DioramaHudBridge,
   getTerrainHeight: (x: number, z: number) => number,
-  startPos: [number, number, number] = [1.8, 0, -2.2]
+  startPos: [number, number, number] = [1.8, 0, -2.2],
+  options: CompanionNavigationOptions = {}
 ): CompanionController {
   const root = new THREE.Group();
   root.position.set(startPos[0], startPos[1], startPos[2]);
@@ -78,23 +98,71 @@ export function createCompanionActor(
     headGroup.add(eye);
   }
 
-  let state: 'follow' | 'lead' | 'curious' | 'celebrate' = 'follow';
+  // Subtle glowing hold-indicator ring at companion's feet when holding a co-op switch/plate
+  const holdRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.36, 0.48, 20),
+    materials.glow(LOFI_SUMMER_PALETTE.lampWarm, 1.1)
+  );
+  holdRing.rotation.x = -Math.PI / 2;
+  holdRing.position.y = 0.04;
+  holdRing.visible = false;
+  root.add(holdRing);
+
+  let state: CompanionState = 'follow';
   let leadTarget: THREE.Vector3 | null = null;
   let speechTimer = 0;
   let curiousAngle = 0;
+  let currentBaseY = startPos[1];
+
+  const sampleHeight = (x: number, z: number, fromY: number): number => {
+    if (options.sampleSurfaceHeight) {
+      return options.sampleSurfaceHeight(x, z, fromY);
+    }
+    return getTerrainHeight(x, z);
+  };
 
   const say = (line: string, durationSec = 4.2) => {
     hud.setCompanionSpeech(line);
     speechTimer = durationSec;
   };
 
+  const isAtTarget = (toleranceM = 0.75): boolean => {
+    if (!leadTarget) return false;
+    const horiz = Math.hypot(leadTarget.x - root.position.x, leadTarget.z - root.position.z);
+    const vert = Math.abs(leadTarget.y - currentBaseY);
+    return horiz <= toleranceM && vert <= 1.35;
+  };
+
   return {
     root,
     setState(next) {
       state = next;
+      if (next !== 'hold') {
+        holdRing.visible = false;
+      }
     },
     setTarget(target) {
       leadTarget = target ? target.clone() : null;
+    },
+    commandHold(target, speechLine) {
+      leadTarget = target.clone();
+      state = 'hold';
+      if (speechLine) say(speechLine);
+    },
+    commandWait(speechLine) {
+      state = 'wait';
+      holdRing.visible = false;
+      if (speechLine) say(speechLine);
+    },
+    release(nextState = 'follow', speechLine) {
+      leadTarget = null;
+      state = nextState;
+      holdRing.visible = false;
+      if (speechLine) say(speechLine);
+    },
+    isAtTarget,
+    getTarget() {
+      return leadTarget ? leadTarget.clone() : null;
     },
     say,
     getState() {
@@ -116,8 +184,17 @@ export function createCompanionActor(
       let desiredZ = pos.z;
       let moveSpeed = 2.6;
 
-      if (state === 'lead' && leadTarget) {
-        // Walk toward interest point, but pause and look back if player falls > 7m behind
+      if (state === 'hold' && leadTarget) {
+        // Navigate directly to the co-op puzzle target regardless of distance from player
+        desiredX = leadTarget.x;
+        desiredZ = leadTarget.z;
+        moveSpeed = 3.6;
+      } else if (state === 'wait') {
+        // Stay at current position
+        desiredX = pos.x;
+        desiredZ = pos.z;
+      } else if (state === 'lead' && leadTarget) {
+        // Walk toward interest point, but pause and look back if player falls > 7.5m behind
         if (distToPlayer < 7.5) {
           desiredX = leadTarget.x;
           desiredZ = leadTarget.z;
@@ -139,22 +216,89 @@ export function createCompanionActor(
       const dx = desiredX - pos.x;
       const dz = desiredZ - pos.z;
       const moveDist = Math.hypot(dx, dz);
-      if (moveDist > 0.2) {
+      const stopThreshold = state === 'hold' ? 0.12 : 0.2;
+      let actuallyMoved = false;
+
+      if (moveDist > stopThreshold) {
         const step = Math.min(moveDist, moveSpeed * dt);
-        pos.x += (dx / moveDist) * step;
-        pos.z += (dz / moveDist) * step;
-        const targetYaw = Math.atan2(dx, dz);
-        root.rotation.y += (targetYaw - root.rotation.y) * Math.min(1, dt * 6);
+        const dirX = dx / moveDist;
+        const dirZ = dz / moveDist;
+        let nextX = pos.x + dirX * step;
+        let nextZ = pos.z + dirZ * step;
+
+        if (options.resolveObstacle) {
+          const direct = options.resolveObstacle(pos.x, pos.z, nextX, nextZ, currentBaseY);
+          if (direct.collided) {
+            // Try tangential steering at +45°, -45°, +90°, -90° around the obstacle
+            const baseAngle = Math.atan2(dirZ, dirX);
+            let steeredX = direct.x;
+            let steeredZ = direct.z;
+            let bestProgress = Math.hypot(direct.x - pos.x, direct.z - pos.z);
+            for (const offset of [Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2]) {
+              const ang = baseAngle + offset;
+              const cand = options.resolveObstacle(
+                pos.x,
+                pos.z,
+                pos.x + Math.cos(ang) * step,
+                pos.z + Math.sin(ang) * step,
+                currentBaseY
+              );
+              const progress = Math.hypot(cand.x - pos.x, cand.z - pos.z);
+              if (!cand.collided || progress > bestProgress + 0.01) {
+                steeredX = cand.x;
+                steeredZ = cand.z;
+                bestProgress = progress;
+                if (!cand.collided) break;
+              }
+            }
+            nextX = steeredX;
+            nextZ = steeredZ;
+          } else {
+            nextX = direct.x;
+            nextZ = direct.z;
+          }
+        }
+
+        const steppedDist = Math.hypot(nextX - pos.x, nextZ - pos.z);
+        if (steppedDist > 1e-4) {
+          const moveYaw = Math.atan2(nextX - pos.x, nextZ - pos.z);
+          pos.x = nextX;
+          pos.z = nextZ;
+          let yawDiff = moveYaw - root.rotation.y;
+          while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+          while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+          root.rotation.y += yawDiff * Math.min(1, dt * 6);
+          actuallyMoved = true;
+        }
       } else {
-        // Face player gently when idle
+        // Face player gently when idle or holding a co-op switch
         const faceYaw = Math.atan2(player.x - pos.x, player.z - pos.z);
-        root.rotation.y += (faceYaw - root.rotation.y) * Math.min(1, dt * 4);
+        let yawDiff = faceYaw - root.rotation.y;
+        while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+        while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+        root.rotation.y += yawDiff * Math.min(1, dt * 4);
       }
 
-      const groundY = getTerrainHeight(pos.x, pos.z);
-      const bob = moveDist > 0.2 ? Math.abs(Math.sin(runtime.elapsed * 7.5)) * 0.06 : Math.sin(runtime.elapsed * 2.2) * 0.02;
+      // Multi-tier surface height resolution (when holding a target on another tier, guide toward its floor)
+      const referenceY =
+        state === 'hold' && leadTarget && moveDist < 1.2
+          ? Math.max(currentBaseY, leadTarget.y)
+          : currentBaseY;
+      const targetGroundY = sampleHeight(pos.x, pos.z, referenceY);
+      currentBaseY = THREE.MathUtils.lerp(currentBaseY, targetGroundY, Math.min(1, dt * 10));
+
+      const holdingOnTarget = state === 'hold' && isAtTarget(0.75);
+      holdRing.visible = holdingOnTarget;
+      if (holdingOnTarget) {
+        const pulse = 1 + Math.sin(runtime.elapsed * 4.2) * 0.08;
+        holdRing.scale.set(pulse, pulse, 1);
+      }
+
+      const bob = actuallyMoved
+        ? Math.abs(Math.sin(runtime.elapsed * 7.5)) * 0.06
+        : Math.sin(runtime.elapsed * 2.2) * 0.02;
       const hop = state === 'celebrate' ? Math.abs(Math.sin(runtime.elapsed * 6.5)) * 0.22 : 0;
-      pos.y = groundY + bob + hop;
+      pos.y = currentBaseY + bob + hop;
 
       // Subtle local head gaze toward player's camera without lookAt Z-flip
       const toPlayerYaw = Math.atan2(player.x - pos.x, player.z - pos.z);

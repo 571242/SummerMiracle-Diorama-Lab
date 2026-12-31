@@ -9,15 +9,22 @@ import {
   type BlueprintAuditReport,
   type DioramaBlueprint
 } from './blueprint';
+import { CollisionWorld } from './collision';
 import { createCompanionActor } from './companion';
 import {
+  ORBIT_RADIUS_MAX,
   applyCameraLook,
   applyOrbitZoom,
   hasOpenModalDialog,
   isSingleCharacterShortcutCode,
   shouldIgnoreShortcutEvent
 } from './controls';
-import { LOFI_SUMMER_PALETTE, createMaterialToolkit, disposeObjectTree } from './palette';
+import {
+  LOFI_SUMMER_PALETTE,
+  applyAtmospherePreset,
+  createMaterialToolkit,
+  disposeObjectTree
+} from './palette';
 
 export { shouldIgnoreShortcutEvent };
 import type {
@@ -27,9 +34,19 @@ import type {
   DioramaHudBridge,
   DioramaInstance,
   DioramaModule,
+  GlideConfig,
   InteractableSpec,
-  RuntimeState
+  PlayerMovementMode,
+  RuntimeState,
+  VehicleAttachment
 } from './types';
+
+const DEFAULT_GLIDE_CONFIG: GlideConfig = {
+  enabled: true,
+  maxFallSpeed: 2.1,
+  horizontalSpeed: 8.2,
+  updraftBoost: 1.0
+};
 
 export interface RuntimeDiagnostics {
   fps: number;
@@ -64,6 +81,7 @@ export class DioramaRuntime {
   private companions: CompanionController[] = [];
   private photoHandlers = new Set<(info: { cameraPos: THREE.Vector3; cameraDir: THREE.Vector3 }) => void>();
   private terrainHeightSampler: (x: number, z: number) => number = () => 0;
+  private collision = new CollisionWorld();
 
   private cameraMode: CameraMode = 'first-person';
   private yaw = 0;
@@ -77,6 +95,9 @@ export class DioramaRuntime {
   private playerForward = new THREE.Vector3(0, 0, -1);
   private velocityY = 0;
   private isGrounded = true;
+  private movementMode: PlayerMovementMode = 'grounded';
+  private glideConfig: GlideConfig = { ...DEFAULT_GLIDE_CONFIG };
+  private vehicleAttachment: VehicleAttachment | null = null;
   private idleSeconds = 0;
   private footstepTimer = 0;
   private boundsRadius = 26;
@@ -107,7 +128,7 @@ export class DioramaRuntime {
 
     const width = Math.max(container.clientWidth, 320);
     const height = Math.max(container.clientHeight, 240);
-    this.camera = new THREE.PerspectiveCamera(62, width / height, 0.1, 260);
+    this.camera = new THREE.PerspectiveCamera(62, width / height, 0.1, 600);
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -184,7 +205,36 @@ export class DioramaRuntime {
   }
 
   public adjustOrbitZoom(deltaRadius: number): void {
-    this.orbitRadius = applyOrbitZoom(this.orbitRadius, deltaRadius);
+    const maxRadius =
+      typeof this.boundsRadius === 'number' && this.boundsRadius > 0
+        ? Math.max(ORBIT_RADIUS_MAX, this.boundsRadius * 2.0)
+        : ORBIT_RADIUS_MAX;
+    this.orbitRadius = applyOrbitZoom(this.orbitRadius, deltaRadius, maxRadius);
+  }
+
+  public getMovementMode(): PlayerMovementMode {
+    return this.movementMode;
+  }
+
+  public setGlideConfig(config: Partial<GlideConfig>): void {
+    this.glideConfig = { ...this.glideConfig, ...config };
+  }
+
+  public attachToVehicle(attachment: VehicleAttachment): void {
+    this.vehicleAttachment = attachment;
+    this.movementMode = 'riding';
+    this.isGrounded = false;
+    this.velocityY = 0;
+  }
+
+  public detachFromVehicle(): void {
+    const prev = this.vehicleAttachment;
+    this.vehicleAttachment = null;
+    if (prev) {
+      this.movementMode = 'airborne';
+      this.velocityY = 3.2;
+      prev.onDismount?.();
+    }
   }
 
   public toggleCameraMode(): void {
@@ -208,9 +258,18 @@ export class DioramaRuntime {
   }
 
   public teleport(x: number, y: number | null, z: number): void {
-    const groundY = this.terrainHeightSampler(x, z);
-    this.playerPos.set(x, y !== null ? y : groundY + 1.65, z);
+    this.vehicleAttachment = null;
+    const support = this.collision.sampleSupportHeight(
+      x,
+      z,
+      y !== null ? y - 1.65 : 1000,
+      0.85,
+      this.terrainHeightSampler
+    );
+    this.playerPos.set(x, y !== null ? y : support.height + 1.65, z);
     this.velocityY = 0;
+    this.isGrounded = true;
+    this.movementMode = 'grounded';
   }
 
   public listInteractables(): Array<{ id: string; label: string; enabled: boolean; position: [number, number, number] }> {
@@ -256,6 +315,7 @@ export class DioramaRuntime {
         Number(this.playerPos.y.toFixed(2)),
         Number(this.playerPos.z.toFixed(2))
       ],
+      movementMode: this.movementMode,
       interactables: this.listInteractables(),
       dioramaState: this.activeInstance?.getStateSnapshot?.() ?? {}
     };
@@ -313,6 +373,12 @@ export class DioramaRuntime {
     };
     this.boundsRadius = mod.meta.boundsRadius ?? 26;
     this.terrainHeightSampler = () => 0;
+    this.collision.clear();
+    this.vehicleAttachment = null;
+    this.movementMode = 'grounded';
+    this.isGrounded = true;
+    this.glideConfig = { ...DEFAULT_GLIDE_CONFIG };
+    this.renderer.toneMappingExposure = 1.06;
 
     // Fresh scene baseline
     this.scene = new THREE.Scene();
@@ -349,7 +415,13 @@ export class DioramaRuntime {
           materials,
           this.hud,
           (x, z) => this.terrainHeightSampler(x, z),
-          startPos
+          startPos,
+          {
+            sampleSurfaceHeight: (x, z, currentY) =>
+              this.collision.sampleSupportHeight(x, z, currentY, 1.05, this.terrainHeightSampler, 0.25).height,
+            resolveObstacle: (px, pz, nx, nz, feetY) =>
+              this.collision.resolveHorizontalBlockers(px, pz, nx, nz, feetY, 1.58, 0.26)
+          }
         );
         this.scene.add(actor.root);
         this.companions.push(actor);
@@ -359,6 +431,14 @@ export class DioramaRuntime {
         this.photoHandlers.add(handler);
         return () => this.photoHandlers.delete(handler);
       },
+      getHeightAt: (x, z, fromY) =>
+        this.collision.sampleSupportHeight(
+          x,
+          z,
+          fromY ?? this.playerPos.y - 1.65,
+          0.85,
+          this.terrainHeightSampler
+        ).height,
       setTerrainHeightSampler: (fn) => {
         this.terrainHeightSampler = fn;
       },
@@ -395,7 +475,13 @@ export class DioramaRuntime {
         if (!list.some((item) => item.semanticId === entry.semanticId)) {
           list.push(entry);
         }
-      }
+      },
+      collision: this.collision,
+      setGlideConfig: (config) => this.setGlideConfig(config),
+      attachToVehicle: (attachment) => this.attachToVehicle(attachment),
+      detachFromVehicle: () => this.detachFromVehicle(),
+      getMovementMode: () => this.getMovementMode(),
+      applyAtmosphere: (mood) => applyAtmospherePreset(this.scene, mood, this.renderer)
     };
 
     // Reset HUD
@@ -408,9 +494,18 @@ export class DioramaRuntime {
 
     // Position player at spawn
     const spawn = mod.meta.spawnPosition ?? [0, 0, 15];
-    const groundY = this.terrainHeightSampler(spawn[0], spawn[2]);
+    const spawnSupport = this.collision.sampleSupportHeight(
+      spawn[0],
+      spawn[2],
+      spawn[1],
+      0.85,
+      this.terrainHeightSampler
+    );
+    const groundY = spawnSupport.height;
     this.playerPos.set(spawn[0], Math.max(spawn[1], groundY) + 1.65, spawn[2]);
     this.velocityY = 0;
+    this.isGrounded = true;
+    this.movementMode = 'grounded';
     this.idleSeconds = 0;
 
     const lookAt = mod.meta.spawnLookAt ?? [0, 3, 0];
@@ -420,10 +515,11 @@ export class DioramaRuntime {
     this.yaw = Math.atan2(-dx, -dz);
     this.pitch = THREE.MathUtils.clamp(Math.atan2(dy, Math.hypot(dx, dz)), -1.1, 1.1);
 
-    this.orbitTarget.set(0, 2, 0);
+    const maxOrbit = Math.max(ORBIT_RADIUS_MAX, this.boundsRadius * 2.0);
+    this.orbitTarget.set(0, Math.min(10, 2 + Math.max(0, this.boundsRadius - 26) * 0.12), 0);
     this.orbitYaw = 0.72;
     this.orbitPitch = 0.56;
-    this.orbitRadius = Math.max(24, this.boundsRadius * 1.15);
+    this.orbitRadius = Math.min(maxOrbit, Math.max(24, this.boundsRadius * 1.25));
 
     this.setCameraMode(mod.meta.defaultCameraMode ?? 'first-person');
   }
@@ -444,6 +540,10 @@ export class DioramaRuntime {
     this.companions = [];
     this.interactables.clear();
     this.photoHandlers.clear();
+    this.collision.clear();
+    this.vehicleAttachment = null;
+    this.movementMode = 'grounded';
+    this.isGrounded = true;
     this.focusedInteractable = null;
     this.callbacks.onInteractableFocus(null);
     disposeObjectTree(this.scene);
@@ -506,9 +606,18 @@ export class DioramaRuntime {
       this.togglePhotoMode();
     } else if (code === 'KeyF' && this.cameraMode === 'photo') {
       this.takePhoto();
-    } else if (code === 'Space' && this.isGrounded && this.cameraMode !== 'orbit') {
-      this.velocityY = 5.4;
-      this.isGrounded = false;
+    } else if (code === 'Space' && this.cameraMode !== 'orbit') {
+      if (this.vehicleAttachment) {
+        this.detachFromVehicle();
+      } else if (this.movementMode === 'climbing') {
+        this.movementMode = 'airborne';
+        this.velocityY = 4.6;
+        this.isGrounded = false;
+      } else if (this.isGrounded) {
+        this.velocityY = 5.4;
+        this.isGrounded = false;
+        this.movementMode = 'airborne';
+      }
     } else if (!e.repeat) {
       if (code === 'KeyJ') {
         this.adjustCameraLook(0.12, 0);
@@ -601,6 +710,24 @@ export class DioramaRuntime {
   }
 
   private updateMovement(dt: number): number {
+    this.playerForward.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).normalize();
+    const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)).normalize();
+
+    // Vehicle / rideable platform attachment mode
+    if (this.vehicleAttachment) {
+      const att = this.vehicleAttachment;
+      att.object.updateWorldMatrix(true, false);
+      const localOff = att.localOffset ?? [0, 0, 0];
+      const worldSeat = new THREE.Vector3(localOff[0], localOff[1], localOff[2]);
+      att.object.localToWorld(worldSeat);
+      this.playerPos.set(worldSeat.x, worldSeat.y + (att.eyeHeight ?? 1.65), worldSeat.z);
+      this.movementMode = 'riding';
+      this.isGrounded = false;
+      this.velocityY = 0;
+      this.idleSeconds = 0;
+      return 0;
+    }
+
     let moveZ = 0;
     let moveX = 0;
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) moveZ += 1;
@@ -608,11 +735,68 @@ export class DioramaRuntime {
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) moveX -= 1;
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) moveX += 1;
 
-    const sprint = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? 1.55 : 1.0;
-    const speed = 5.4 * sprint;
+    const feetY = this.playerPos.y - 1.65;
 
-    this.playerForward.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).normalize();
-    const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)).normalize();
+    // Check climbable ladders / ledges
+    const climbHit = this.collision.findClimbable(this.playerPos.x, feetY, this.playerPos.z);
+    if (
+      this.movementMode !== 'climbing' &&
+      climbHit &&
+      this.cameraMode !== 'orbit' &&
+      (moveZ > 0 || (!this.isGrounded && this.keys.has('Space')))
+    ) {
+      this.movementMode = 'climbing';
+      this.isGrounded = false;
+      this.velocityY = 0;
+    }
+
+    if (this.movementMode === 'climbing') {
+      if (!climbHit) {
+        this.movementMode = 'airborne';
+      } else {
+        const climbSpeed = climbHit.volume.climbSpeed ?? 3.4;
+        const climbInput = moveZ !== 0 ? moveZ : this.keys.has('Space') ? 1 : 0;
+        const nextFeetY = feetY + climbInput * climbSpeed * dt;
+
+        // Gentle lateral strafing along climbable width
+        if (moveX !== 0) {
+          const strafeX = this.playerPos.x + right.x * moveX * 2.0 * dt;
+          const strafeZ = this.playerPos.z + right.z * moveX * 2.0 * dt;
+          const resolved = this.collision.resolveHorizontalBlockers(
+            this.playerPos.x,
+            this.playerPos.z,
+            strafeX,
+            strafeZ,
+            feetY
+          );
+          this.playerPos.x = resolved.x;
+          this.playerPos.z = resolved.z;
+        }
+
+        if (nextFeetY >= climbHit.topY - 0.12 && climbInput > 0) {
+          // Step cleanly onto upper deck
+          this.playerPos.y = climbHit.topY + 1.65;
+          this.playerPos.x += this.playerForward.x * 0.45;
+          this.playerPos.z += this.playerForward.z * 0.45;
+          this.movementMode = 'grounded';
+          this.isGrounded = true;
+          this.velocityY = 0;
+        } else if (nextFeetY <= climbHit.bottomY + 0.05 && climbInput < 0) {
+          this.playerPos.y = climbHit.bottomY + 1.65;
+          this.movementMode = 'grounded';
+          this.isGrounded = true;
+          this.velocityY = 0;
+        } else {
+          this.playerPos.y = THREE.MathUtils.clamp(nextFeetY, climbHit.bottomY, climbHit.topY) + 1.65;
+        }
+
+        this.idleSeconds = climbInput !== 0 || moveX !== 0 ? 0 : this.idleSeconds + dt;
+        return Math.abs(climbInput) * climbSpeed;
+      }
+    }
+
+    const sprint = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? 1.55 : 1.0;
+    const speed = this.movementMode === 'gliding' ? this.glideConfig.horizontalSpeed : 5.4 * sprint;
 
     let movedSpeed = 0;
     if (moveX !== 0 || moveZ !== 0) {
@@ -620,8 +804,18 @@ export class DioramaRuntime {
         .addScaledVector(this.playerForward, moveZ)
         .addScaledVector(right, moveX)
         .normalize();
-      this.playerPos.x += dir.x * speed * dt;
-      this.playerPos.z += dir.z * speed * dt;
+      const candX = this.playerPos.x + dir.x * speed * dt;
+      const candZ = this.playerPos.z + dir.z * speed * dt;
+
+      const resolved = this.collision.resolveHorizontalBlockers(
+        this.playerPos.x,
+        this.playerPos.z,
+        candX,
+        candZ,
+        feetY
+      );
+      this.playerPos.x = resolved.x;
+      this.playerPos.z = resolved.z;
 
       // Soft circular containment
       const radial = Math.hypot(this.playerPos.x, this.playerPos.z);
@@ -642,18 +836,58 @@ export class DioramaRuntime {
       this.idleSeconds += dt;
     }
 
-    // Gravity & terrain grounding (eye height = 1.65m)
-    const groundEyeY = this.terrainHeightSampler(this.playerPos.x, this.playerPos.z) + 1.65;
+    // Stacked walkable support & moving platform attachment
+    const support = this.collision.sampleSupportHeight(
+      this.playerPos.x,
+      this.playerPos.z,
+      feetY,
+      0.85,
+      this.terrainHeightSampler
+    );
+    if (this.isGrounded && support.delta.lengthSq() > 1e-10) {
+      this.playerPos.add(support.delta);
+      const radial = Math.hypot(this.playerPos.x, this.playerPos.z);
+      if (radial > this.boundsRadius) {
+        const clampRatio = this.boundsRadius / radial;
+        this.playerPos.x *= clampRatio;
+        this.playerPos.z *= clampRatio;
+      }
+    }
+
+    // Gravity, gliding, updrafts, & stacked surface grounding (eye height = 1.65m)
+    const groundEyeY = support.height + 1.65;
     if (!this.isGrounded || this.playerPos.y > groundEyeY + 0.02) {
-      this.velocityY -= 14.5 * dt;
+      const updraft = this.collision.sampleUpdraft(this.playerPos.x, this.playerPos.y - 1.65, this.playerPos.z);
+      const wantsGlide =
+        this.glideConfig.enabled &&
+        this.cameraMode !== 'orbit' &&
+        this.keys.has('Space') &&
+        (this.velocityY < -0.25 || updraft.active || this.movementMode === 'gliding');
+
+      if (wantsGlide) {
+        this.movementMode = 'gliding';
+        if (updraft.active && this.playerPos.y - 1.65 < updraft.maxY) {
+          const targetLift = updraft.liftSpeed * this.glideConfig.updraftBoost;
+          this.velocityY = THREE.MathUtils.lerp(this.velocityY, targetLift, Math.min(1, dt * 6));
+        } else {
+          this.velocityY = Math.max(this.velocityY - 6.5 * dt, -this.glideConfig.maxFallSpeed);
+        }
+      } else {
+        this.movementMode = 'airborne';
+        this.velocityY -= 14.5 * dt;
+      }
+
       this.playerPos.y += this.velocityY * dt;
       if (this.playerPos.y <= groundEyeY) {
         this.playerPos.y = groundEyeY;
         this.velocityY = 0;
         this.isGrounded = true;
+        this.movementMode = 'grounded';
       }
     } else {
       this.playerPos.y = THREE.MathUtils.lerp(this.playerPos.y, groundEyeY, Math.min(1, dt * 12));
+      this.isGrounded = true;
+      this.movementMode = 'grounded';
     }
 
     return movedSpeed;
@@ -717,6 +951,7 @@ export class DioramaRuntime {
     this.lastTime = now;
     this.elapsed += dt;
 
+    this.collision.updateMovingPlatforms();
     const movedSpeed = this.updateMovement(dt);
     this.updateKeyboardCamera(dt);
     this.updateCamera(movedSpeed);
@@ -727,7 +962,9 @@ export class DioramaRuntime {
       playerPosition: this.playerPos.clone(),
       playerForward: this.playerForward.clone(),
       playerSpeed: movedSpeed,
-      idleSeconds: this.idleSeconds
+      idleSeconds: this.idleSeconds,
+      movementMode: this.movementMode,
+      isGrounded: this.isGrounded
     };
 
     if (this.activeInstance) {

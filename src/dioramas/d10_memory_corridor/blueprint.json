@@ -1,0 +1,565 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d10_memory_corridor",
+  "title": "D10 记忆拼贴白色回廊",
+  "archetype": "custom",
+  "gridM": 2.0,
+  "minPassageClearanceM": 2.0,
+  "boundsRadiusM": 30,
+  "placements": [
+    {
+      "id": "ground_nave_s2",
+      "semanticId": "white_stair_island_4m",
+      "position": [0, -0.32, 24],
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "南端入口纯白画廊地台（56m 主轴起点）"
+    },
+    {
+      "id": "ground_nave_s1",
+      "semanticId": "white_stair_island_4m",
+      "position": [0, -0.32, 20],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "ground_nave_c3",
+      "semanticId": "white_stair_island_4m",
+      "position": [0, -0.32, 16],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "ground_nave_c2",
+      "semanticId": "white_stair_island_4m",
+      "position": [0, -0.32, 12],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "ground_nave_c1",
+      "semanticId": "white_stair_island_4m",
+      "position": [0, -0.32, 8],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "ground_nave_n2",
+      "semanticId": "white_stair_island_4m",
+      "position": [0, -0.32, 4],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "ground_nave_n1",
+      "semanticId": "white_stair_island_4m",
+      "position": [0, -0.32, 0],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "arch_entry_01",
+      "semanticId": "minimal_pillar_arch",
+      "position": [0, 0, 22],
+      "groundSnap": false,
+      "role": "prop",
+      "notes": "入口第一道极简纯白柱拱（3.4m 宽 × 4.78m 高）"
+    },
+    {
+      "id": "arch_nave_02",
+      "semanticId": "minimal_pillar_arch",
+      "position": [0, 0, 16],
+      "groundSnap": false,
+      "role": "prop"
+    },
+    {
+      "id": "arch_nave_03",
+      "semanticId": "minimal_pillar_arch",
+      "position": [0, 0, 4],
+      "groundSnap": false,
+      "role": "prop"
+    },
+    {
+      "id": "arch_wing_w1",
+      "semanticId": "arch_frame_2m",
+      "position": [-8, 0, 18],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "role": "prop",
+      "notes": "西侧展廊框景拱门"
+    },
+    {
+      "id": "arch_wing_w2",
+      "semanticId": "arch_frame_2m",
+      "position": [-8, 0, 10],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "role": "prop"
+    },
+    {
+      "id": "arch_wing_w3",
+      "semanticId": "arch_frame_2m",
+      "position": [-8, 0, 2],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "role": "prop"
+    },
+    {
+      "id": "arch_wing_e1",
+      "semanticId": "arch_frame_2m",
+      "position": [8, 0, 18],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "role": "prop",
+      "notes": "东侧展廊框景拱门"
+    },
+    {
+      "id": "arch_wing_e2",
+      "semanticId": "arch_frame_2m",
+      "position": [8, 0, 10],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "role": "prop"
+    },
+    {
+      "id": "arch_wing_e3",
+      "semanticId": "arch_frame_2m",
+      "position": [8, 0, 2],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "role": "prop"
+    },
+    {
+      "id": "rule_console_center",
+      "semanticId": "custom_rule_console_pedestal",
+      "position": [0, 0, 10],
+      "groundSnap": false,
+      "sizeOverride": [2.2, 1.25, 1.4],
+      "role": "interactable",
+      "notes": "中央四轴规则改写主控台，可一键切换组合预设并联动四枚记忆词条"
+    },
+    {
+      "id": "pedestal_weather",
+      "semanticId": "puzzle_pedestal",
+      "position": [-4, 0, 6],
+      "groundSnap": false,
+      "role": "interactable",
+      "notes": "天气词条石座（晴朗/微雨/花瓣/浓雾）"
+    },
+    {
+      "id": "pedestal_gravity",
+      "semanticId": "puzzle_pedestal",
+      "position": [4, 0, 6],
+      "groundSnap": false,
+      "role": "interactable",
+      "notes": "重力词条石座（常规/低重升力/浮空踏石）"
+    },
+    {
+      "id": "pedestal_palette",
+      "semanticId": "puzzle_pedestal",
+      "position": [-4, 0, 14],
+      "groundSnap": false,
+      "role": "interactable",
+      "notes": "色盘词条石座（画廊纯白/盛夏鎏金/暮色靛蓝/水墨单色）"
+    },
+    {
+      "id": "pedestal_audio",
+      "semanticId": "puzzle_pedestal",
+      "position": [4, 0, 14],
+      "groundSnap": false,
+      "role": "interactable",
+      "notes": "音乐词条石座（静谧风铃/微风和弦/潮汐钟鸣/星夜共鸣）"
+    },
+    {
+      "id": "orb_weather",
+      "semanticId": "custom_memory_token_orb",
+      "position": [-4, 2.05, 6],
+      "groundSnap": false,
+      "floating": true,
+      "sizeOverride": [0.65, 0.65, 0.65],
+      "role": "interactable",
+      "notes": "悬浮于天气石座上方的记忆词条光球"
+    },
+    {
+      "id": "orb_gravity",
+      "semanticId": "custom_memory_token_orb",
+      "position": [4, 2.05, 6],
+      "groundSnap": false,
+      "floating": true,
+      "sizeOverride": [0.65, 0.65, 0.65],
+      "role": "interactable"
+    },
+    {
+      "id": "orb_palette",
+      "semanticId": "custom_memory_token_orb",
+      "position": [-4, 2.05, 14],
+      "groundSnap": false,
+      "floating": true,
+      "sizeOverride": [0.65, 0.65, 0.65],
+      "role": "interactable"
+    },
+    {
+      "id": "orb_audio",
+      "semanticId": "custom_memory_token_orb",
+      "position": [4, 2.05, 14],
+      "groundSnap": false,
+      "floating": true,
+      "sizeOverride": [0.65, 0.65, 0.65],
+      "role": "interactable"
+    },
+    {
+      "id": "vitrine_d01_wind",
+      "semanticId": "custom_memory_vitrine_case",
+      "position": [-6, 0, 18],
+      "groundSnap": false,
+      "sizeOverride": [1.6, 1.5, 1.6],
+      "role": "prop",
+      "notes": "D01 风之高台微缩记忆展柜"
+    },
+    {
+      "id": "vitrine_d02_saltlake",
+      "semanticId": "custom_memory_vitrine_case",
+      "position": [6, 0, 18],
+      "groundSnap": false,
+      "sizeOverride": [1.6, 1.5, 1.6],
+      "role": "prop",
+      "notes": "D02 镜面盐湖微缩记忆展柜"
+    },
+    {
+      "id": "vitrine_d03_conservatory",
+      "semanticId": "custom_memory_vitrine_case",
+      "position": [-6, 0, 10],
+      "groundSnap": false,
+      "sizeOverride": [1.6, 1.5, 1.6],
+      "role": "prop",
+      "notes": "D03 玻璃花房微缩记忆展柜"
+    },
+    {
+      "id": "vitrine_d04_resort",
+      "semanticId": "custom_memory_vitrine_case",
+      "position": [6, 0, 10],
+      "groundSnap": false,
+      "sizeOverride": [1.6, 1.5, 1.6],
+      "role": "prop",
+      "notes": "D04 度假半岛微缩记忆展柜"
+    },
+    {
+      "id": "vitrine_d05_sky",
+      "semanticId": "custom_memory_vitrine_case",
+      "position": [-6, 0, 2],
+      "groundSnap": false,
+      "sizeOverride": [1.6, 1.5, 1.6],
+      "role": "prop",
+      "notes": "D05 云上水桥微缩记忆展柜"
+    },
+    {
+      "id": "vitrine_d06_d08_meta",
+      "semanticId": "custom_memory_vitrine_case",
+      "position": [6, 0, 2],
+      "groundSnap": false,
+      "sizeOverride": [1.6, 1.5, 1.6],
+      "role": "prop",
+      "notes": "D06 浅海电车站与 D08 书店天文台双拼记忆展柜"
+    },
+    {
+      "id": "entry_stair_lip",
+      "semanticId": "stair_2m_1m",
+      "position": [0, 0, -2],
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "首层通往中层升力坡道的起始台阶"
+    },
+    {
+      "id": "riser_lower_1",
+      "semanticId": "causeway_riser_stone",
+      "position": [0, 0, -4],
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "重力改写后抬升的升力踏板 1（Y=0 -> 1.5m）"
+    },
+    {
+      "id": "riser_lower_2",
+      "semanticId": "causeway_riser_stone",
+      "position": [0, 0, -6],
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "重力改写后抬升的升力踏板 2（Y=0 -> 2.4m）"
+    },
+    {
+      "id": "lift_ring_lower_1",
+      "semanticId": "custom_gravity_lift_ring",
+      "position": [0, 1.4, -4],
+      "groundSnap": false,
+      "floating": true,
+      "sizeOverride": [2.4, 0.18, 2.4],
+      "role": "effect"
+    },
+    {
+      "id": "lift_ring_lower_2",
+      "semanticId": "custom_gravity_lift_ring",
+      "position": [0, 2.5, -6],
+      "groundSnap": false,
+      "floating": true,
+      "sizeOverride": [2.4, 0.18, 2.4],
+      "role": "effect"
+    },
+    {
+      "id": "buoyant_step_w1",
+      "semanticId": "salt_stepping_stone_2m",
+      "position": [-8, 1.2, -4],
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable",
+      "notes": "西侧浮空踏石阶梯（浮空模式下激活悬浮跃迁）"
+    },
+    {
+      "id": "buoyant_step_w2",
+      "semanticId": "salt_stepping_stone_2m",
+      "position": [-8, 2.2, -6],
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "buoyant_step_e1",
+      "semanticId": "salt_stepping_stone_2m",
+      "position": [8, 1.2, -4],
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable",
+      "notes": "东侧浮空踏石阶梯（浮空模式下激活悬浮跃迁）"
+    },
+    {
+      "id": "buoyant_step_e2",
+      "semanticId": "salt_stepping_stone_2m",
+      "position": [8, 2.2, -6],
+      "groundSnap": false,
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "mezzanine_deck_c1",
+      "semanticId": "white_stair_island_4m",
+      "position": [0, 2.68, -10],
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "Y=3.0m 夹层悬廊中央地台"
+    },
+    {
+      "id": "mezzanine_deck_w1",
+      "semanticId": "white_stair_island_4m",
+      "position": [-4, 2.68, -10],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "mezzanine_deck_e1",
+      "semanticId": "white_stair_island_4m",
+      "position": [4, 2.68, -10],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "mezzanine_deck_c2",
+      "semanticId": "white_stair_island_4m",
+      "position": [0, 2.68, -14],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "mezzanine_deck_w2",
+      "semanticId": "white_stair_island_4m",
+      "position": [-4, 2.68, -14],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "mezzanine_deck_e2",
+      "semanticId": "white_stair_island_4m",
+      "position": [4, 2.68, -14],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "mezzanine_fence_w1",
+      "semanticId": "white_fence_2m",
+      "position": [-6, 3.0, -10],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "role": "prop"
+    },
+    {
+      "id": "mezzanine_fence_w2",
+      "semanticId": "white_fence_2m",
+      "position": [-6, 3.0, -14],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "role": "prop"
+    },
+    {
+      "id": "mezzanine_fence_e1",
+      "semanticId": "white_fence_2m",
+      "position": [6, 3.0, -10],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "role": "prop"
+    },
+    {
+      "id": "mezzanine_fence_e2",
+      "semanticId": "white_fence_2m",
+      "position": [6, 3.0, -14],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "role": "prop"
+    },
+    {
+      "id": "mezzanine_mirror_portal",
+      "semanticId": "custom_mirror_portal_frame",
+      "position": [0, 3.0, -14],
+      "groundSnap": false,
+      "sizeOverride": [4.2, 4.6, 0.6],
+      "role": "landmark",
+      "notes": "夹层非欧镜面门廊（正反面随色盘与天气规则折光）"
+    },
+    {
+      "id": "riser_upper_1",
+      "semanticId": "causeway_riser_stone",
+      "position": [0, 3.0, -18],
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "通往 Y=6.0m 终章瞭望台的升力踏板 3"
+    },
+    {
+      "id": "riser_upper_2",
+      "semanticId": "causeway_riser_stone",
+      "position": [0, 3.0, -20],
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "通往 Y=6.0m 终章瞭望台的升力踏板 4"
+    },
+    {
+      "id": "lift_ring_upper_1",
+      "semanticId": "custom_gravity_lift_ring",
+      "position": [0, 4.4, -18],
+      "groundSnap": false,
+      "floating": true,
+      "sizeOverride": [2.4, 0.18, 2.4],
+      "role": "effect"
+    },
+    {
+      "id": "lift_ring_upper_2",
+      "semanticId": "custom_gravity_lift_ring",
+      "position": [0, 5.5, -20],
+      "groundSnap": false,
+      "floating": true,
+      "sizeOverride": [2.4, 0.18, 2.4],
+      "role": "effect"
+    },
+    {
+      "id": "overlook_deck_c1",
+      "semanticId": "white_stair_island_4m",
+      "position": [0, 5.68, -24],
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "Y=6.0m Meta 终章高台中央地台"
+    },
+    {
+      "id": "overlook_deck_w1",
+      "semanticId": "white_stair_island_4m",
+      "position": [-4, 5.68, -24],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "overlook_deck_e1",
+      "semanticId": "white_stair_island_4m",
+      "position": [4, 5.68, -24],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "overlook_deck_c2",
+      "semanticId": "white_stair_island_4m",
+      "position": [0, 5.68, -28],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "overlook_fence_w",
+      "semanticId": "white_fence_2m",
+      "position": [-6, 6.0, -24],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "role": "prop"
+    },
+    {
+      "id": "overlook_fence_e",
+      "semanticId": "white_fence_2m",
+      "position": [6, 6.0, -24],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "role": "prop"
+    },
+    {
+      "id": "overlook_mirror_portal",
+      "semanticId": "custom_mirror_portal_frame",
+      "position": [0, 6.0, -26],
+      "groundSnap": false,
+      "sizeOverride": [4.2, 4.6, 0.6],
+      "role": "landmark",
+      "notes": "Y=6.0m Meta 终章大镜门（交互或拍照触发全画廊共鸣终章）"
+    }
+  ],
+  "requestedAssets": [
+    {
+      "semanticId": "custom_rule_console_pedestal",
+      "name": "四轴规则改写主控台",
+      "category": "interactable",
+      "approxSizeM": [2.2, 1.25, 1.4],
+      "purpose": "位于纯白画廊中轴核心的规则改写主控台，支持一键切换记忆规则预设并直观呈现四轴状态",
+      "styleNotes": "极简哑光白石基座 + 悬浮黄铜刻度环 + 四枚发光状态指示槽",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_memory_token_orb",
+      "name": "悬浮记忆词条光球",
+      "category": "interactable",
+      "approxSizeM": [0.65, 0.65, 0.65],
+      "purpose": "悬浮于天气/重力/色盘/音乐四座石座上方的可交互词条核心，随当前规则实时变换色相与旋转速度",
+      "styleNotes": "低面切面水晶球 + 外圈细金属星轨环 + 自发光内芯",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_mirror_portal_frame",
+      "name": "非欧白色镜面门廊",
+      "category": "landmark",
+      "approxSizeM": [4.2, 4.6, 0.6],
+      "purpose": "立于夹层（Y=3m）与终章瞭望台（Y=6m）的极简镜门地标，承载色盘折射视觉与拍照共鸣终点",
+      "styleNotes": "纯白阶梯切角拱框 + 半透明虹彩镜面膜 + 顶部微光光环",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_memory_vitrine_case",
+      "name": "微缩记忆拼贴展柜",
+      "category": "prop",
+      "approxSizeM": [1.6, 1.5, 1.6],
+      "purpose": "沿纯白回廊两侧陈列前序箱庭（D01–D08）的微缩记忆模型，强化 Meta 终章环境叙事",
+      "styleNotes": "纯白极简展台 + 高透玻璃罩 + 底部微暖射灯与微型场景托盘",
+      "godotPipelineHint": "blender_glb",
+      "priority": "medium"
+    },
+    {
+      "semanticId": "custom_gravity_lift_ring",
+      "name": "低重力垂直升力光环",
+      "category": "effect",
+      "approxSizeM": [2.4, 0.18, 2.4],
+      "purpose": "重力改写为低重力或浮空踏石时亮起的立体升力导向环，直观标示通往 Y=3m 与 Y=6m 上层的路径",
+      "styleNotes": "双层半透明发光圆环 + 向上流动光带 Shader",
+      "godotPipelineHint": "godot_shader_vfx",
+      "priority": "high"
+    }
+  ]
+}

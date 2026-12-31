@@ -24,6 +24,11 @@
 | `custom_rooftop_starbridge` | `d08_bookshop_observatory` | `arch` | `2.0 × 0.35 × 6.0` | 受室内微缩刻度盘 1 驱动旋转，对齐后连通阳台与中央星盘转台 | `2.0m` 标准可行走桥面 + 黄铜星轨扶手 + 对齐星光导流灯带 | `blender_glb` | `high` | 待制作 |
 | `custom_astrolabe_turntable` | `d08_bookshop_observatory` | `arch` | `4.0 × 0.4 × 4.0` | 受室内微缩刻度盘 2 驱动旋转，对齐后衔接星桥与天文台台阶 | 圆形石质转盘 + 镂空黄铜浑天仪拱环 + 暖金星座刻度 | `blender_glb` | `high` | 待制作 |
 | `custom_observatory_dome` | `d08_bookshop_observatory` | `landmark` | `5.6 × 4.8 × 5.6` | 受室内微缩刻度盘 3 驱动旋转，对齐后解锁屋顶观星高潮与窗景拍照共鸣 | 奶油石基座 + 蓝灰金属分瓣穹顶 + 观测窗缝 + 内部黄铜望远镜 | `blender_glb` | `high` | 待制作 |
+| `custom_rule_console_pedestal` | `d10_memory_corridor` | `interactable` | `2.2 × 1.25 × 1.4` | 纯白画廊中轴核心的四轴规则改写主控台，一键切换记忆规则组合预设 | 极简哑光白石基座 + 悬浮黄铜刻度环 + 四枚发光规则状态指示槽 | `blender_glb` | `high` | 待制作 |
+| `custom_memory_token_orb` | `d10_memory_corridor` | `interactable` | `0.65 × 0.65 × 0.65` | 悬浮于天气/重力/色盘/音乐石座上方的可交互记忆词条光球，随当前规则实时变色 | 低面切面水晶球 + 外圈细金属星轨环 + 自发光内芯 | `blender_glb` | `high` | 待制作 |
+| `custom_mirror_portal_frame` | `d10_memory_corridor` | `landmark` | `4.2 × 4.6 × 0.6` | 立于夹层（Y=3m）与终章瞭望台（Y=6m）的非欧白色镜面门廊，承载色盘折光与拍照终章共鸣 | 纯白阶梯切角拱框 + 半透明虹彩镜面膜 + 顶部微光光环 | `blender_glb` | `high` | 待制作 |
+| `custom_memory_vitrine_case` | `d10_memory_corridor` | `prop` | `1.6 × 1.5 × 1.6` | 沿纯白回廊两侧陈列前序箱庭（D01–D08）的微缩记忆拼贴模型，强化环境叙事 | 纯白极简展台 + 高透玻璃罩 + 底部微暖射灯与微型场景托盘 | `blender_glb` | `medium` | 待制作 |
+| `custom_gravity_lift_ring` | `d10_memory_corridor` | `effect` | `2.4 × 0.18 × 2.4` | 重力改写为低重升力或浮空踏石时亮起的立体升力导向光环，标示通往 Y=3m/6m 路径 | 双层半透明发光圆环 + 向上流动光带 Shader | `godot_shader_vfx` | `high` | 待制作 |
 | `custom_clockwork_gear_chamber` | `d15_clockwork_bell_tower` | `arch` | `6.0 × 1.2 × 8.0` | 三层堆叠的 90° 步进旋转齿轮室，附带 2.0m 净宽可行走廊桥与对齐符文灯带 | 暖黄铜/青铜镂空齿圈 + 木石拼接 2.0m 桥面 + 黄铜扶手 + 对齐发光符文箭标 | `blender_glb` | `high` | 待制作 |
 | `custom_gear_drive_pillar` | `d15_clockwork_bell_tower` | `arch` | `3.2 × 6.0 × 3.2` | 从底层地面垂直承托各层高空齿轮室的石质与黄铜传动主轴 | 奶油石基座 + 螺旋黄铜传动轴环 + 底部稳固基座，保证建筑结构落地感 | `blender_glb` | `high` | 待制作 |
 | `custom_winding_crank_console` | `d15_clockwork_bell_tower` | `interactable` | `1.1 × 1.5 × 1.1` | 分布于 1/2/3 层平台的交互摇柄，每次按 E 驱动对应齿轮室顺时针缓动旋转 90° | 奶油石雕底座 + 黄铜手摇曲柄 + 发光对齐刻度环，支持近景交互高亮 | `blender_glb` | `high` | 待制作 |

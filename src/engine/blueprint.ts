@@ -171,6 +171,79 @@ function buildSemanticProxy(
     return assets.createBellTower().group;
   }
 
+  // Railings and fences (posts + rails + balusters instead of solid box)
+  if ((sid.includes('railing') || sid.includes('fence')) && assets.createRailing) {
+    const style = sid.includes('iron') ? 'iron' : sid.includes('fence') ? 'fence' : 'wood';
+    return assets.createRailing({
+      width: w,
+      height: h,
+      depth: d,
+      color: placement.colorHex,
+      style
+    });
+  }
+
+  // Cafe / shop awnings
+  if (sid.includes('awning') && assets.createAwning) {
+    return assets.createAwning({
+      width: w,
+      height: h,
+      depth: d,
+      color: placement.colorHex ?? LOFI_SUMMER_PALETTE.coralSoft
+    });
+  }
+
+  // Sloped roofs
+  if (sid.includes('roof') && assets.createRoofSection) {
+    return assets.createRoofSection({
+      width: w,
+      height: h,
+      depth: d,
+      roofColor: placement.colorHex ?? LOFI_SUMMER_PALETTE.coralSoft
+    });
+  }
+
+  // Vintage signposts / directional signboards
+  if ((sid.includes('signpost') || sid.includes('signboard')) && assets.createSignpost) {
+    return assets.createSignpost({
+      width: w,
+      height: h,
+      depth: d,
+      boardColor: placement.colorHex
+    });
+  }
+
+  // Compound architectural facades for multi-story buildings, huts, pavilions, stations, chapels, booths
+  const isArchitecturalBuilding =
+    !known?.walkable &&
+    placement.role !== 'walkable' &&
+    placement.role !== 'effect' &&
+    known?.delivery !== 'procedural_effect' &&
+    h >= 2.2 &&
+    w >= 2.0 &&
+    d >= 2.0 &&
+    /(building|facade|house|shop|cafe|pavilion|hut|station|booth|chapel|tower|observatory|bookshop|inn|kiosk|hall)/.test(
+      sid
+    );
+
+  if (isArchitecturalBuilding && assets.createBuildingFacade) {
+    const roofColor = sid.includes('chapel') || sid.includes('observatory')
+      ? LOFI_SUMMER_PALETTE.hydrangeaBlue
+      : sid.includes('station') || sid.includes('booth')
+        ? LOFI_SUMMER_PALETTE.woodAccent
+        : LOFI_SUMMER_PALETTE.coralSoft;
+    return assets.createBuildingFacade({
+      width: w,
+      height: h,
+      depth: d,
+      wallColor: color,
+      roofColor,
+      hasAwning: sid.includes('cafe') || sid.includes('shop') || sid.includes('pavilion') || sid.includes('bookshop'),
+      hasSignboard: sid.includes('shop') || sid.includes('cafe') || sid.includes('station') || sid.includes('bookshop'),
+      roofStyle: sid.includes('booth') || sid.includes('observatory') ? 'flat' : 'hip'
+    });
+  }
+
   const group = new THREE.Group();
 
   // Stair / Ramp stepped visual proxy matching exact 2m x 1m / 2m x 0.5m envelope
