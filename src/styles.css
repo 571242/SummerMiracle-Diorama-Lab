@@ -1,14 +1,15 @@
 :root {
   --bg-cream: #f7f1e5;
   --bg-card: rgba(255, 251, 244, 0.88);
-  --bg-glass: rgba(247, 241, 229, 0.84);
+  --bg-glass: rgba(247, 241, 229, 0.94);
   --ink-main: #3e3448;
-  --ink-soft: #6c617a;
+  --ink-soft: #50455e;
   --accent-sky: #6fb3e0;
-  --accent-coral: #e89b8b;
-  --accent-leaf: #5e8f69;
+  --accent-coral: #b54230;
+  --accent-coral-hover: #963122;
+  --accent-leaf: #2b5b36;
   --accent-lavender: #736b96;
-  --border-soft: rgba(78, 66, 89, 0.16);
+  --border-soft: rgba(78, 66, 89, 0.65);
   --shadow-soft: 0 12px 32px rgba(78, 66, 89, 0.12);
   --radius-lg: 18px;
   --radius-md: 12px;
@@ -79,7 +80,7 @@ body {
 
 .hub-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: 20px;
 }
 
@@ -156,6 +157,7 @@ body {
   margin-top: auto;
   padding-top: 8px;
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -209,7 +211,14 @@ body {
 }
 
 .btn-accent:hover {
-  background: #d88372;
+  background: var(--accent-coral-hover);
+}
+
+.btn:focus-visible,
+.hud-select:focus-visible,
+.objectives-panel:focus-visible {
+  outline: 2px solid var(--ink-main);
+  outline-offset: 2px;
 }
 
 .btn-sm {
@@ -233,12 +242,23 @@ body {
   height: 100%;
 }
 
-.hud-top {
+.hud-header-stack {
   position: absolute;
   top: 14px;
   left: 14px;
   right: 14px;
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.hud-top {
+  position: static;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
@@ -270,19 +290,19 @@ body {
   padding: 6px 10px;
   font-size: 0.85rem;
   font-weight: 600;
+  max-width: 100%;
 }
 
 .objectives-panel {
-  position: absolute;
-  top: 72px;
-  left: 14px;
-  width: min(310px, calc(100vw - 28px));
+  position: static;
+  width: min(310px, 100%);
   background: var(--bg-glass);
   backdrop-filter: blur(10px);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   padding: 12px 14px;
   box-shadow: 0 8px 22px rgba(78, 66, 89, 0.1);
+  pointer-events: auto;
 }
 
 .objectives-title {
@@ -306,7 +326,6 @@ body {
 .objectives-list li.done {
   color: var(--accent-leaf);
   text-decoration: line-through;
-  opacity: 0.85;
 }
 
 .crosshair {
@@ -323,22 +342,29 @@ body {
   pointer-events: none;
 }
 
-.interact-prompt {
+.hud-footer-stack {
   position: absolute;
-  left: 50%;
-  bottom: 162px;
-  transform: translateX(-50%);
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.interact-prompt {
+  position: static;
+  max-width: 100%;
   pointer-events: auto;
 }
 
 .companion-bubble {
-  position: absolute;
-  left: 50%;
-  bottom: 76px;
-  transform: translateX(-50%);
-  max-width: min(520px, calc(100vw - 36px));
+  position: static;
+  max-width: min(520px, 100%);
   background: rgba(255, 253, 248, 0.94);
-  border: 1.5px solid rgba(232, 155, 139, 0.55);
+  border: 1.5px solid rgba(181, 66, 48, 0.55);
   border-radius: 16px;
   padding: 10px 16px;
   font-size: 0.92rem;
@@ -347,10 +373,8 @@ body {
 }
 
 .hud-bottom {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 14px;
+  position: static;
+  width: 100%;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -495,4 +519,103 @@ dialog::backdrop {
 .notes-pre:focus-visible {
   outline: 2.5px solid var(--accent-lavender);
   outline-offset: 2px;
+}
+
+/* ===== Responsive Reflow ===== */
+@media (max-width: 600px) {
+  .hud-header-stack {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    gap: 6px;
+  }
+
+  .hud-top {
+    gap: 6px;
+  }
+
+  .hud-group {
+    gap: 5px;
+  }
+
+  .btn-sm {
+    padding: 4px 8px;
+    font-size: 0.74rem;
+  }
+
+  .hud-select {
+    padding: 4px 7px;
+    font-size: 0.74rem;
+  }
+
+  .hud-panel {
+    padding: 5px 8px;
+    font-size: 0.74rem;
+  }
+
+  .objectives-panel {
+    padding: 8px 10px;
+    max-height: 22vh;
+    overflow-y: auto;
+  }
+
+  .objectives-title {
+    margin-bottom: 4px;
+    font-size: 0.74rem;
+  }
+
+  .objectives-list {
+    gap: 3px;
+    font-size: 0.78rem;
+  }
+
+  .hud-footer-stack {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    gap: 6px;
+  }
+
+  .interact-prompt .btn-accent {
+    padding: 6px 12px;
+    font-size: 0.8rem;
+  }
+
+  .companion-bubble {
+    padding: 6px 10px;
+    font-size: 0.78rem;
+    border-radius: 12px;
+  }
+
+  .hud-bottom {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .hint-bar,
+  .diag-pill {
+    max-width: 100%;
+    font-size: 0.72rem;
+  }
+
+  .toast-banner {
+    top: 52%;
+    bottom: auto;
+    transform: translate(-50%, -50%);
+    z-index: 20;
+    padding: 6px 14px;
+    font-size: 0.78rem;
+    max-width: calc(100vw - 16px);
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .hub-shell {
+    padding: 24px 16px 48px;
+  }
+
+  .diorama-card {
+    padding: 16px;
+  }
 }
