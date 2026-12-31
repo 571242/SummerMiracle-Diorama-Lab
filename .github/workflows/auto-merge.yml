@@ -41,9 +41,13 @@ jobs:
             ];
 
             // Hard referee, supply-chain, CI, and Godot 72-kit baseline boundaries
+            // Note: BRAND-NEW unit tests (status === 'added') under tests/*.test.ts are allowed so AI can add tests without stalling!
+            const CORE_REFEREE_FILES = new Set([
+              'tests/diorama-contracts.test.ts'
+            ]);
+
             const PROTECTED_PATTERNS = [
               /^\.github\//,
-              /^tests\//,
               /^scripts\//,
               /^contracts\//,
               /^AGENTS\.md$/,
@@ -61,11 +65,25 @@ jobs:
               /^public\/assets\/godot-kit-footprint\.json$/,
               /^public\/assets\/catalog\.json$/,
               /^docs\/STITCH_LOOP_PLAYBOOK\.md$/,
-              /\.(test|spec)\.(ts|tsx|js|mjs|cjs)$/
+              /^src\/.*\.(test|spec)\.(ts|tsx|js|mjs|cjs)$/
             ];
 
-            function isSafePath(filePath) {
+            function isSafeFileChange(file) {
+              const filePath = file.filename;
               if (!filePath) return true;
+              if (file.previous_filename) {
+                if (file.previous_filename.startsWith('tests/') || PROTECTED_PATTERNS.some((re) => re.test(file.previous_filename))) {
+                  return false;
+                }
+              }
+              // Allow adding brand-new standalone Vitest suites under tests/*.test.ts, while locking core referee & existing tests
+              if (filePath.startsWith('tests/')) {
+                return (
+                  file.status === 'added' &&
+                  !CORE_REFEREE_FILES.has(filePath) &&
+                  /^tests\/[a-z0-9][a-z0-9_-]*\.test\.ts$/.test(filePath)
+                );
+              }
               if (PROTECTED_PATTERNS.some((re) => re.test(filePath))) return false;
               return ALLOWED_PATTERNS.some((re) => re.test(filePath));
             }
@@ -218,9 +236,8 @@ jobs:
 
               const riskyFiles = [];
               for (const f of files) {
-                if (!isSafePath(f.filename)) riskyFiles.push(f.filename);
-                if (f.previous_filename && !isSafePath(f.previous_filename)) {
-                  riskyFiles.push(`${f.previous_filename} (renamed -> ${f.filename})`);
+                if (!isSafeFileChange(f)) {
+                  riskyFiles.push(f.previous_filename ? `${f.previous_filename} (renamed -> ${f.filename})` : f.filename);
                 }
               }
 
