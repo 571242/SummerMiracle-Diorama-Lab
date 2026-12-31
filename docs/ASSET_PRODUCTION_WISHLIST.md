@@ -34,3 +34,7 @@
 | `custom_winding_crank_console` | `d15_clockwork_bell_tower` | `interactable` | `1.1 × 1.5 × 1.1` | 分布于 1/2/3 层平台的交互摇柄，每次按 E 驱动对应齿轮室顺时针缓动旋转 90° | 奶油石雕底座 + 黄铜手摇曲柄 + 发光对齐刻度环，支持近景交互高亮 | `blender_glb` | `high` | 待制作 |
 | `custom_belfry_spire_frame` | `d15_clockwork_bell_tower` | `landmark` | `6.4 × 13.0 × 6.4` | 耸立于 Y=12m 中央钟室平台之上直达 Y=25m 塔顶，悬挂并框定 bell_pendulum | 四柱哥特式石拱 + 镂空黄铜天体钟环 + 顶层彩窗高窗与尖塔风向标 | `blender_glb` | `high` | 待制作 |
 | `custom_tower_clock_ring` | `d15_clockwork_bell_tower` | `landmark` | `30.0 × 22.0 × 30.0` | 围合 30m 直径 × 25m 高垂直钟楼空间的半开放筒体、扶壁与透光钟面 | 暖石砖半开放拱廊筒壁 + 镂空罗马数字表盘 + 上部采光穹顶切口便于上帝视角俯瞰 | `blender_glb` | `medium` | 待制作 |
+| `custom_hinged_facade_panel` | `d17_cutaway_atelier` | `interactable` | `4.0 × 6.0 × 0.36` | 带有锻铁带式合页与黄铜门栓的可外开 115° 联排街面墙板，拉栓后敞开暴露内部木梁与隐藏竖槽 | 奶油抹灰砖石外墙 + 暖橡木窗框格栅 + 锻铁长条合页 + 暖金黄铜门栓，支持动态阻挡碰撞体同步旋转 | `blender_glb` | `high` | 待制作 |
+| `custom_sliding_floor_drawer` | `d17_cutaway_atelier` | `arch` | `6.0 × 0.32 × 4.0` | 沿二层橡木滑轨向外平滑拉出 4.0m 的可行走楼板抽屉，打开后露出二至三层货梯竖井并形成延伸露台 | 暖橡木承重托梁 + 拼接木地板面 + 黄铜侧拉手与低矮防护边条，顶面平整对齐 2.0m 净宽规范 | `blender_glb` | `high` | 待制作 |
+| `custom_dumbwaiter_hoist` | `d17_cutaway_atelier` | `interactable` | `2.0 × 3.0 × 2.0` | 位于二至三层竖井内的手动摇柄货梯轿厢与黄铜溜槽，摇动对齐后连通上下三层砖石配重轨道 | 深橡木竖井框架 + 铸铁滑轮配重绳 + 暖金黄铜活动溜槽与对齐指示灯 | `blender_glb` | `high` | 待制作 |
+| `custom_masonry_chase_track` | `d17_cutaway_atelier` | `landmark` | `2.0 × 9.0 × 1.6` | 贯穿三层工坊的玻璃观察窗砖石竖槽与黄铜双轨，展示被困配重球并在全线对齐后引导其贯通三层敲响阁楼铜钟 | 奶油砌石竖井外壳 + 半透明观察玻璃窗格 + 内置抛光黄铜双滑轨与分流挡板 | `blender_glb` | `high` | 待制作 |
