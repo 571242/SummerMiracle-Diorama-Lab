@@ -43,3 +43,7 @@
 | `custom_anamorphic_arch_fragment` | `d19_anamorphic_pavilion` | `arch` | `3.6 × 1.6 × 8.0` | 架设于转盘黄铜悬臂上的分离石拱、折梯与双环过梁残片，对齐观景站视线后无缝锁合为可行走石桥 | 暖白石灰岩切块 + 赤陶嵌边 + 对齐时点亮的暖金镶嵌光缝 | `blender_glb` | `high` | 待制作 |
 | `custom_viewing_station_pedestal` | `d19_anamorphic_pavilion` | `interactable` | `1.1 × 1.25 × 1.1` | 观景站交互石座，顶面铭刻目标建筑剪影参考图与可旋转黄铜手轮，驱动对应转盘步进旋转 | 切角奶油石墩 + 镶铜剪影铭牌 + 8 齿黄铜舵轮 + 对齐进度发光指示环 | `blender_glb` | `high` | 待制作 |
 | `custom_belvedere_sundial_bell` | `d19_anamorphic_pavilion` | `interactable` | `1.6 × 2.8 × 1.6` | 海滨观景亭穹顶中央的日晷青铜钟，通关敲响后点亮全庭三道金色透视光线并触发合鸣演出 | 阶梯石座日晷盘 + 拱形黄铜钟架 + 暖金吊钟与太阳光晕粒子 | `blender_glb` | `high` | 待制作 |
+| `custom_miter_lock_gate` | `d14_rain_canal_locks` | `interactable` | `6.4 × 4.0 × 1.2` | 单级船闸上下游双叶人字木铁闸门，尖端指向上游，水位差未齐平时受静水压力自锁 | 厚重浸水橡木门叶 + 铆钉锻铁横梁 + 顶部平衡木臂与水位锁定指示灯 | `blender_glb` | `high` | 待制作 |
+| `custom_sluice_paddle_wheel` | `d14_rain_canal_locks` | `interactable` | `1.3 × 1.7 × 1.3` | 控制上游拱形输水涵洞开启的铸铁齿轮手轮，支持指派 AI 同伴 commandHold 持续守阀蓄水 | 花岗岩石墩底座 + 复古黄铜辐条手轮 + 垂直齿条阀杆与蓄水状态指示环 | `blender_glb` | `high` | 待制作 |
+| `custom_wooden_canal_skiff` | `d14_rain_canal_locks` | `interactable` | `1.9 × 0.9 × 4.2` | 供玩家通过 attachToVehicle 登船驾驶并随船闸水位升沉俯仰的浮力木船 | 暖橡木搭接船壳 + 船首黄铜油灯 + 两侧木桨与座板，适配第一人称乘船视角 | `blender_glb` | `high` | 待制作 |
+| `custom_canal_rain_sheet` | `d14_rain_canal_locks` | `effect` | `28.0 × 12.0 × 44.0` | 覆盖运河与石砌码头的轻量化斜向雨丝氛围层，衬托阴雨海滨冷色调与暖窗灯对比 | 低面半透明微斜雨丝条带，支持 SwiftShader 稳定流畅渲染 | `godot_shader_vfx` | `medium` | 待制作 |
