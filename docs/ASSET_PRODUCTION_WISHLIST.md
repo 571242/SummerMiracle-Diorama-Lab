@@ -34,6 +34,10 @@
 | `custom_winding_crank_console` | `d15_clockwork_bell_tower` | `interactable` | `1.1 × 1.5 × 1.1` | 分布于 1/2/3 层平台的交互摇柄，每次按 E 驱动对应齿轮室顺时针缓动旋转 90° | 奶油石雕底座 + 黄铜手摇曲柄 + 发光对齐刻度环，支持近景交互高亮 | `blender_glb` | `high` | 待制作 |
 | `custom_belfry_spire_frame` | `d15_clockwork_bell_tower` | `landmark` | `6.4 × 13.0 × 6.4` | 耸立于 Y=12m 中央钟室平台之上直达 Y=25m 塔顶，悬挂并框定 bell_pendulum | 四柱哥特式石拱 + 镂空黄铜天体钟环 + 顶层彩窗高窗与尖塔风向标 | `blender_glb` | `high` | 待制作 |
 | `custom_tower_clock_ring` | `d15_clockwork_bell_tower` | `landmark` | `30.0 × 22.0 × 30.0` | 围合 30m 直径 × 25m 高垂直钟楼空间的半开放筒体、扶壁与透光钟面 | 暖石砖半开放拱廊筒壁 + 镂空罗马数字表盘 + 上部采光穹顶切口便于上帝视角俯瞰 | `blender_glb` | `medium` | 待制作 |
+| `custom_roof_heliostat_mirror` | `d18_heliodon_monastery` | `interactable` | `1.8 × 3.8 × 1.8` | 三座可 45° 步进旋转的修道院屋檐定日镜，接收不同时段阳光并沿无遮挡路径反射与接力串联 | 风化石灰岩石柱基座 + 底部黄铜刻度转轮 + 顶部万向黄铜镜框与高反射抛光铜镜盘 | `blender_glb` | `high` | 待制作 |
+| `custom_water_clock_gate` | `d18_heliodon_monastery` | `arch` | `2.6 × 3.6 × 0.9` | 把守二层至三层圣所阶梯的双联水力闸门，热能水盆受光后自动升起并解除 CollisionWorld 阻挡 | 拱形石灰岩门框 + 镂空黄铜水钟刻度闸板 + 两侧注水槽与水位配重滑轮 | `blender_glb` | `high` | 待制作 |
+| `custom_hidden_masonry_steps` | `d18_heliodon_monastery` | `arch` | `2.4 × 3.0 × 6.0` | 初始内缩于东侧拱龛石壁，受 1 号定日镜反射日光照射后逐级滑出并启用 CollisionWorld 阶梯踏面 | 奶油灰岩浮雕踏步块 + 边缘暖金日光蚀刻纹路，滑出后形成 2.4m 宽稳固攀登阶梯 | `blender_glb` | `high` | 待制作 |
+| `custom_sunbeam_receptor_basin` | `d18_heliodon_monastery` | `prop` | `1.8 × 3.4 × 1.8` | 位于东侧拱龛与圣所中央的光学接收装置，被无遮挡定日镜光束命中时蓄热发光并驱动隐藏石阶或水钟闸门 | 八角石雕水盆底座 + 黄铜聚光杯与水晶集热球，受光时内芯暖金发光并泛起水波微光 | `blender_glb` | `high` | 待制作 |
 | `custom_brass_sight_ring` | `d19_anamorphic_pavilion` | `landmark` | `2.8 × 3.0 × 0.4` | 固定观景站黄铜透视取景环，内嵌准星与目标拱券轮廓标线，引导玩家推演对齐角度并可在锁定后穿行 | 奶油石灰岩双柱基座 + 复古做旧黄铜大圆环 + 发光金丝刻度准星 | `blender_glb` | `high` | 待制作 |
 | `custom_perspective_turntable` | `d19_anamorphic_pavilion` | `arch` | `4.8 × 4.5 × 4.8` | 坐落于海池底部的石砌阶梯转盘基座，承载可按 45° 步进旋转的悬浮建筑雕塑与黄铜齿环 | 层叠奶油灰岩鼓座 + 底部潮汐浸润基脚 + 顶面黄铜 8 等分罗盘刻度环 | `blender_glb` | `high` | 待制作 |
 | `custom_anamorphic_arch_fragment` | `d19_anamorphic_pavilion` | `arch` | `3.6 × 1.6 × 8.0` | 架设于转盘黄铜悬臂上的分离石拱、折梯与双环过梁残片，对齐观景站视线后无缝锁合为可行走石桥 | 暖白石灰岩切块 + 赤陶嵌边 + 对齐时点亮的暖金镶嵌光缝 | `blender_glb` | `high` | 待制作 |
