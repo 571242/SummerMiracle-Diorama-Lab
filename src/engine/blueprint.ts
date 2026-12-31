@@ -199,7 +199,8 @@ function buildSemanticProxy(
       width: w,
       height: h,
       depth: d,
-      roofColor: placement.colorHex ?? LOFI_SUMMER_PALETTE.coralSoft
+      roofColor: placement.colorHex ?? LOFI_SUMMER_PALETTE.coralSoft,
+      eavesOverhang: 0.24
     });
   }
 
@@ -240,7 +241,10 @@ function buildSemanticProxy(
       roofColor,
       hasAwning: sid.includes('cafe') || sid.includes('shop') || sid.includes('pavilion') || sid.includes('bookshop'),
       hasSignboard: sid.includes('shop') || sid.includes('cafe') || sid.includes('station') || sid.includes('bookshop'),
-      roofStyle: sid.includes('booth') || sid.includes('observatory') ? 'flat' : 'hip'
+      roofStyle: sid.includes('booth') || sid.includes('observatory') ? 'flat' : 'hip',
+      recessedOpenings: true,
+      steppedPlinth: true,
+      eavesOverhang: 0.24
     });
   }
 

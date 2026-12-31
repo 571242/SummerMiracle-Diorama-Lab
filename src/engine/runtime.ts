@@ -24,11 +24,14 @@ import {
   LOFI_SUMMER_PALETTE,
   applyAtmospherePreset,
   createMaterialToolkit,
+  createSkyEnvironmentMap,
+  disposeCachedSurfaceTextures,
   disposeObjectTree
 } from './palette';
 
 export { shouldIgnoreShortcutEvent };
 import type {
+  AtmosphereHandle,
   CameraMode,
   CompanionController,
   DioramaContext,
@@ -39,6 +42,7 @@ import type {
   InteractableSpec,
   PlayerMovementMode,
   PointerDragInfo,
+  QualityTier,
   RuntimeState,
   VehicleAttachment
 } from './types';
@@ -58,6 +62,7 @@ export interface RuntimeDiagnostics {
   playerPosition: [number, number, number];
   interactableCount: number;
   activeDioramaId: string | null;
+  qualityTier: QualityTier;
 }
 
 export interface RuntimeCallbacks {
@@ -79,6 +84,9 @@ export class DioramaRuntime {
   private activeModule: DioramaModule | null = null;
   private activeInstance: DioramaInstance | null = null;
   private activeBlueprint: DioramaBlueprint | null = null;
+  private qualityTier: QualityTier = 'standard';
+  private activeAtmosphereHandle: AtmosphereHandle | null = null;
+  private activeEnvRT: THREE.WebGLRenderTarget | null = null;
   private interactables = new Map<string, InteractableSpec>();
   private companions: CompanionController[] = [];
   private photoHandlers = new Set<(info: { cameraPos: THREE.Vector3; cameraDir: THREE.Vector3 }) => void>();
@@ -161,6 +169,19 @@ export class DioramaRuntime {
 
   public getActiveId(): string | null {
     return this.activeModule?.meta.id ?? null;
+  }
+
+  public getQualityTier(): QualityTier {
+    return this.qualityTier;
+  }
+
+  public setQualityTier(tier: QualityTier): void {
+    if (tier !== 'standard' && tier !== 'high') return;
+    if (this.qualityTier === tier) return;
+    this.qualityTier = tier;
+    if (this.activeModule) {
+      this.loadDiorama(this.activeModule);
+    }
   }
 
   public getCameraMode(): CameraMode {
@@ -343,6 +364,7 @@ export class DioramaRuntime {
   public getStateSnapshot(): Record<string, unknown> {
     return {
       activeDioramaId: this.getActiveId(),
+      qualityTier: this.qualityTier,
       cameraMode: this.cameraMode,
       shortcutsEnabled: this.shortcutsEnabled,
       cameraLook: {
@@ -395,7 +417,8 @@ export class DioramaRuntime {
         Number(this.playerPos.z.toFixed(1))
       ],
       interactableCount: this.interactables.size,
-      activeDioramaId: this.getActiveId()
+      activeDioramaId: this.getActiveId(),
+      qualityTier: this.qualityTier
     };
   }
 
@@ -427,7 +450,7 @@ export class DioramaRuntime {
     this.scene.background = new THREE.Color(LOFI_SUMMER_PALETTE.summerSky);
     this.scene.fog = new THREE.FogExp2(LOFI_SUMMER_PALETTE.skyZenith, 0.0085);
 
-    const materials = createMaterialToolkit();
+    const materials = createMaterialToolkit({ qualityTier: this.qualityTier });
     const assets = createAssetToolkit(materials);
 
     const ctx: DioramaContext = {
@@ -523,7 +546,15 @@ export class DioramaRuntime {
       attachToVehicle: (attachment) => this.attachToVehicle(attachment),
       detachFromVehicle: () => this.detachFromVehicle(),
       getMovementMode: () => this.getMovementMode(),
-      applyAtmosphere: (mood) => applyAtmospherePreset(this.scene, mood, this.renderer),
+      qualityTier: this.qualityTier,
+      applyAtmosphere: (mood, opts) => {
+        const handle = applyAtmospherePreset(this.scene, mood, this.renderer, {
+          qualityTier: this.qualityTier,
+          ...opts
+        });
+        this.activeAtmosphereHandle = handle;
+        return handle;
+      },
       raycast: (origin, dir, targets, maxDist) => this.raycast(origin, dir, targets, maxDist),
       raycastFromCamera: (targets, maxDist) => this.raycastFromCamera(targets, maxDist),
       isKeyHeld: (code) => this.isKeyHeld(code),
@@ -538,6 +569,36 @@ export class DioramaRuntime {
     this.hud.setStatusBadge(mod.meta.theme);
 
     this.activeInstance = mod.create(ctx);
+
+    // High-tier opt-in upgrades for scenes that did not invoke ctx.applyAtmosphere() directly
+    if (this.qualityTier === 'high') {
+      if (!this.scene.environment) {
+        const bgHex =
+          this.scene.background instanceof THREE.Color
+            ? this.scene.background.getHex()
+            : LOFI_SUMMER_PALETTE.summerSky;
+        const envRT = createSkyEnvironmentMap(
+          this.renderer,
+          LOFI_SUMMER_PALETTE.skyZenith,
+          bgHex,
+          LOFI_SUMMER_PALETTE.shadowSoft
+        );
+        if (envRT) {
+          this.activeEnvRT = envRT;
+          this.scene.environment = envRT.texture;
+        }
+      }
+      this.scene.traverse((obj) => {
+        if (obj instanceof THREE.DirectionalLight && obj.castShadow) {
+          if (obj.shadow.mapSize.x < 2048 || obj.shadow.mapSize.y < 2048) {
+            obj.shadow.mapSize.set(2048, 2048);
+            obj.shadow.normalBias = Math.max(obj.shadow.normalBias, 0.02);
+            obj.shadow.map?.dispose();
+            obj.shadow.map = null;
+          }
+        }
+      });
+    }
 
     // Position player at spawn
     const spawn = mod.meta.spawnPosition ?? [0, 0, 15];
@@ -597,7 +658,20 @@ export class DioramaRuntime {
     this.isGrounded = true;
     this.focusedInteractable = null;
     this.callbacks.onInteractableFocus(null);
+    if (this.activeAtmosphereHandle) {
+      this.activeAtmosphereHandle.dispose();
+      this.activeAtmosphereHandle = null;
+    }
+    if (this.activeEnvRT) {
+      if (this.scene.environment === this.activeEnvRT.texture) {
+        this.scene.environment = null;
+      }
+      this.activeEnvRT.dispose();
+      this.activeEnvRT = null;
+    }
+    this.scene.environment = null;
     disposeObjectTree(this.scene);
+    disposeCachedSurfaceTextures();
     this.activeModule = null;
     this.activeBlueprint = null;
   }

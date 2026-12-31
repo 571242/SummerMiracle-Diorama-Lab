@@ -2,7 +2,13 @@ import './styles.css';
 import { findDioramaById, getRegisteredDioramas, type RegisteredDiorama } from './dioramas/registry';
 import { shouldIgnoreShortcutEvent } from './engine/controls';
 import { DioramaRuntime } from './engine/runtime';
-import type { CustomActionButton, DioramaHudBridge, InteractableSpec, ObjectiveItem } from './engine/types';
+import type {
+  CustomActionButton,
+  DioramaHudBridge,
+  InteractableSpec,
+  ObjectiveItem,
+  QualityTier
+} from './engine/types';
 
 declare global {
   interface Window {
@@ -19,6 +25,8 @@ declare global {
       takePhoto: () => void;
       exportBlueprint: () => string | null;
       auditBlueprint: () => unknown;
+      getQualityTier?: () => QualityTier;
+      setQualityTier?: (tier: QualityTier) => void;
     };
   }
 }
@@ -28,6 +36,7 @@ const dioramas = getRegisteredDioramas();
 
 let runtime: DioramaRuntime | null = null;
 let currentEntry: RegisteredDiorama | null = null;
+let activeQualityTier: QualityTier = 'standard';
 let customHotkeys = new Map<string, () => void>();
 let toastTimer = 0;
 
@@ -331,6 +340,7 @@ function renderStage(entry: RegisteredDiorama): void {
     }
   });
 
+  runtime.setQualityTier(activeQualityTier);
   runtime.loadDiorama(entry.module);
 
   appRoot.querySelector('#btn-back')!.addEventListener('click', () => {
@@ -425,7 +435,13 @@ window.__DIORAMA_LAB__ = {
   setCameraMode: (mode) => runtime?.setCameraMode(mode),
   takePhoto: () => runtime?.takePhoto(),
   exportBlueprint: () => runtime?.exportBlueprint() ?? null,
-  auditBlueprint: () => runtime?.auditActiveBlueprint() ?? null
+  auditBlueprint: () => runtime?.auditActiveBlueprint() ?? null,
+  getQualityTier: () => runtime?.getQualityTier() ?? activeQualityTier,
+  setQualityTier: (tier: QualityTier) => {
+    if (tier !== 'standard' && tier !== 'high') return;
+    activeQualityTier = tier;
+    runtime?.setQualityTier(tier);
+  }
 };
 
 window.addEventListener('hashchange', handleRoute);
