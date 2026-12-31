@@ -315,8 +315,12 @@ export class CollisionWorld {
         surfaceY = tr.cy + clampedT * h;
       }
 
-      // Only snap to surfaces at or below feetY + maxStepUp so ceilings above the player are ignored
-      if (surfaceY <= feetY + maxStepUp && surfaceY > bestY) {
+      // Only snap to surfaces at or below feetY + maxStepUp so ceilings above the player are ignored.
+      // Prefer an explicit WalkableVolume when it matches baseTerrainHeight so supportId & moving deltas apply.
+      if (
+        surfaceY <= feetY + maxStepUp &&
+        (surfaceY > bestY || (supportId === null && surfaceY >= bestY - 1e-4))
+      ) {
         bestY = surfaceY;
         supportId = vol.id;
         bestWalkable = vol;

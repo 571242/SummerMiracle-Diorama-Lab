@@ -119,6 +119,7 @@ const d05SkyCourtyard: DioramaModule = {
 
     // Register full Godot-aligned blueprint (all 11 kit_d05_sky_courtyard footprints, zero custom assets)
     ctx.setBlueprint(blueprintData as unknown as DioramaBlueprint);
+    ctx.registerBlueprintColliders?.(blueprintData as unknown as DioramaBlueprint);
 
     // Sky & atmospheric lighting (cool sunlit clouds initially, golden zenith on altar awakening)
     ctx.scene.background = new THREE.Color(0x90c8f0);

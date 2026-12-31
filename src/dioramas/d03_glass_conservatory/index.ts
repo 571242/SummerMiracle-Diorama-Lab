@@ -155,7 +155,10 @@ const d03GlassConservatory: DioramaModule = {
       'vine_arch_west',
       'vine_arch_east'
     ];
-    ctx.applyBlueprint(blueprintData as DioramaBlueprint, skipIds);
+    ctx.applyBlueprint(blueprintData as DioramaBlueprint, skipIds, {
+      autoCollide: true,
+      excludeCollisionIds: ['conservatory_dome']
+    });
 
     // Sky & atmospheric lighting
     ctx.scene.background = new THREE.Color(0xbce0f7);

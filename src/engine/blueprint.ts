@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import footprintRaw from '../../public/assets/godot-kit-footprint.json';
+import type { CollisionWorld, WalkableKind } from './collision';
 import { LOFI_SUMMER_PALETTE } from './palette';
 import type { AssetToolkit, MaterialToolkit } from './types';
 
@@ -76,6 +77,16 @@ export interface BuiltBlueprintResult {
   objectsById: Map<string, THREE.Object3D>;
   blueprint: DioramaBlueprint;
   audit: BlueprintAuditReport;
+}
+
+export interface BlueprintColliderOptions {
+  autoCollide?: boolean;
+  excludeCollisionIds?: Iterable<string>;
+}
+
+export interface BlueprintColliderRegistrationResult {
+  walkableIds: string[];
+  blockerIds: string[];
 }
 
 const FOOTPRINT_ITEMS = footprintRaw.items as GodotKitFootprint[];
@@ -462,12 +473,106 @@ export function auditBlueprint(
   };
 }
 
+/**
+ * Registers CollisionWorld WalkableVolume and BlockingVolume entries derived from blueprint placements.
+ * - Walkable placements register WalkableVolume ('stairs' / 'ramp' / 'box').
+ * - Archway placements split into left & right pillar BlockingVolumes so the center opening stays passable.
+ * - Solid non-floating, non-foliage, non-effect placements with height >= 0.6m register BlockingVolumes.
+ */
+export function registerBlueprintColliders(
+  blueprint: DioramaBlueprint,
+  collision: CollisionWorld,
+  terrainHeightSampler: (x: number, z: number) => number = () => 0,
+  excludeIds: ReadonlySet<string> = new Set()
+): BlueprintColliderRegistrationResult {
+  const walkableIds: string[] = [];
+  const blockerIds: string[] = [];
+
+  for (const p of blueprint.placements) {
+    if (excludeIds.has(p.id)) continue;
+
+    const known = FOOTPRINT_MAP.get(p.semanticId);
+    const [w, h, d] = resolvePlacementSize(p);
+    const groundY = p.groundSnap !== false ? terrainHeightSampler(p.position[0], p.position[2]) : 0;
+    const worldY = groundY + p.position[1];
+    const rotationY = p.rotationYDeg ? THREE.MathUtils.degToRad(p.rotationYDeg) : 0;
+    const sid = p.semanticId;
+
+    const isWalkable = p.role === 'walkable' || known?.walkable === true;
+    if (isWalkable) {
+      let kind: WalkableKind = 'box';
+      if ((sid.includes('stair') || sid.includes('curb_step')) && !sid.includes('island')) {
+        kind = 'stairs';
+      } else if (sid.includes('ramp')) {
+        kind = 'ramp';
+      }
+      const id = `bp_walk_${p.id}`;
+      collision.addWalkable({
+        id,
+        kind,
+        center: [p.position[0], worldY, p.position[2]],
+        size: [w, h, d],
+        rotationY,
+        rampAxis: '-z'
+      });
+      walkableIds.push(id);
+      continue;
+    }
+
+    if (
+      p.floating ||
+      p.role === 'foliage' ||
+      p.role === 'effect' ||
+      known?.delivery === 'procedural_effect' ||
+      h < 0.6
+    ) {
+      continue;
+    }
+
+    if (sid.includes('arch')) {
+      const pillarW = Math.min(0.45, w * 0.16);
+      const offset = w * 0.5 - pillarW * 0.5;
+      const cos = Math.cos(rotationY);
+      const sin = Math.sin(rotationY);
+
+      const leftId = `bp_block_${p.id}_pillar_l`;
+      const rightId = `bp_block_${p.id}_pillar_r`;
+      collision.addBlocker({
+        id: leftId,
+        center: [p.position[0] - offset * cos, worldY, p.position[2] + offset * sin],
+        size: [pillarW, h, d],
+        rotationY
+      });
+      collision.addBlocker({
+        id: rightId,
+        center: [p.position[0] + offset * cos, worldY, p.position[2] - offset * sin],
+        size: [pillarW, h, d],
+        rotationY
+      });
+      blockerIds.push(leftId, rightId);
+      continue;
+    }
+
+    const id = `bp_block_${p.id}`;
+    collision.addBlocker({
+      id,
+      center: [p.position[0], worldY, p.position[2]],
+      size: [w, h, d],
+      rotationY
+    });
+    blockerIds.push(id);
+  }
+
+  return { walkableIds, blockerIds };
+}
+
 export function buildFromBlueprint(
   blueprint: DioramaBlueprint,
   materials: MaterialToolkit,
   assets: AssetToolkit,
   terrainHeightSampler: (x: number, z: number) => number = () => 0,
-  skipIds: Set<string> = new Set()
+  skipIds: Set<string> = new Set(),
+  options?: BlueprintColliderOptions & { collision?: CollisionWorld }
 ): BuiltBlueprintResult {
   const group = new THREE.Group();
   group.name = `blueprint_${blueprint.dioramaId}`;
@@ -486,6 +591,11 @@ export function buildFromBlueprint(
     obj.userData.blueprintId = p.id;
     group.add(obj);
     objectsById.set(p.id, obj);
+  }
+
+  if (options?.autoCollide && options.collision) {
+    const excludeIds = new Set(options.excludeCollisionIds ?? []);
+    registerBlueprintColliders(blueprint, options.collision, terrainHeightSampler, excludeIds);
   }
 
   const audit = auditBlueprint(blueprint, terrainHeightSampler);

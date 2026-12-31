@@ -1,5 +1,7 @@
 import type * as THREE from 'three';
 import type {
+  BlueprintColliderOptions,
+  BlueprintColliderRegistrationResult,
   BlueprintPlacement,
   BuiltBlueprintResult,
   DioramaBlueprint,
@@ -247,7 +249,15 @@ export interface DioramaContext {
   onPhotoTaken: (handler: (info: { cameraPos: THREE.Vector3; cameraDir: THREE.Vector3 }) => void) => () => void;
   getHeightAt?: (x: number, z: number, fromY?: number) => number;
   setTerrainHeightSampler: (fn: (x: number, z: number) => number) => void;
-  applyBlueprint: (blueprint: DioramaBlueprint, skipIds?: string[]) => BuiltBlueprintResult;
+  applyBlueprint: (
+    blueprint: DioramaBlueprint,
+    skipIds?: string[],
+    options?: BlueprintColliderOptions
+  ) => BuiltBlueprintResult;
+  registerBlueprintColliders?: (
+    blueprint: DioramaBlueprint,
+    excludeCollisionIds?: string[]
+  ) => BlueprintColliderRegistrationResult;
   setBlueprint: (blueprint: DioramaBlueprint) => void;
   recordPlacement: (placement: BlueprintPlacement) => void;
   requestCustomAsset: (entry: RequestedAssetEntry) => void;

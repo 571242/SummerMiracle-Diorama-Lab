@@ -6,6 +6,7 @@ import {
   buildFromBlueprint,
   downloadBlueprintFile,
   exportBlueprintJson,
+  registerBlueprintColliders,
   type BlueprintAuditReport,
   type DioramaBlueprint
 } from './blueprint';
@@ -442,7 +443,7 @@ export class DioramaRuntime {
       setTerrainHeightSampler: (fn) => {
         this.terrainHeightSampler = fn;
       },
-      applyBlueprint: (blueprint, skipIds = []) => {
+      applyBlueprint: (blueprint, skipIds = [], options) => {
         this.activeBlueprint = {
           ...blueprint,
           placements: [...blueprint.placements],
@@ -453,11 +454,19 @@ export class DioramaRuntime {
           materials,
           assets,
           this.terrainHeightSampler,
-          new Set(skipIds)
+          new Set(skipIds),
+          options ? { ...options, collision: this.collision } : undefined
         );
         this.scene.add(built.group);
         return built;
       },
+      registerBlueprintColliders: (blueprint, excludeCollisionIds = []) =>
+        registerBlueprintColliders(
+          blueprint,
+          this.collision,
+          this.terrainHeightSampler,
+          new Set(excludeCollisionIds)
+        ),
       setBlueprint: (blueprint) => {
         this.activeBlueprint = {
           ...blueprint,

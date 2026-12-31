@@ -113,6 +113,7 @@ const d04ResortPeninsula: DioramaModule = {
 
     // Register blueprint for Godot 1:1 export and automated contract audit
     ctx.setBlueprint(blueprintData as DioramaBlueprint);
+    ctx.registerBlueprintColliders?.(blueprintData as DioramaBlueprint, ['funicular_car_hero']);
 
     // Lighting
     const hemi = new THREE.HemisphereLight(
