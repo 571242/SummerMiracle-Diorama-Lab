@@ -1,0 +1,377 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d17_cutaway_atelier",
+  "title": "D17 铰链剖面工坊联排屋",
+  "archetype": "custom",
+  "gridM": 2.0,
+  "minPassageClearanceM": 2.0,
+  "boundsRadiusM": 24,
+  "placements": [
+    {
+      "id": "courtyard_plaza_center",
+      "semanticId": "stepped_plaza_tile",
+      "position": [0, -0.2, 8],
+      "sizeOverride": [16.0, 0.2, 12.0],
+      "role": "walkable",
+      "notes": "联排工坊南侧石板街区广场"
+    },
+    {
+      "id": "atelier_ground_slab",
+      "semanticId": "paver_2m",
+      "position": [0, -0.2, 0],
+      "sizeOverride": [12.0, 0.2, 8.0],
+      "role": "walkable",
+      "notes": "底层（Y=0m）制图室地面基础板"
+    },
+    {
+      "id": "load_column_nw_f1",
+      "semanticId": "paver_2m",
+      "position": [-5, 0, -3],
+      "sizeOverride": [1.0, 3.0, 1.0],
+      "role": "walkable",
+      "notes": "一层西北砖石承重柱"
+    },
+    {
+      "id": "load_column_ne_f1",
+      "semanticId": "paver_2m",
+      "position": [5, 0, -3],
+      "sizeOverride": [1.0, 3.0, 1.0],
+      "role": "walkable",
+      "notes": "一层东北砖石承重柱"
+    },
+    {
+      "id": "load_core_f1",
+      "semanticId": "paver_2m",
+      "position": [0, 0, 0],
+      "sizeOverride": [2.4, 3.0, 2.4],
+      "role": "walkable",
+      "notes": "一层中央砖石承重核（承托二层楼板）"
+    },
+    {
+      "id": "atelier_floor2_slab",
+      "semanticId": "boardwalk_2m",
+      "position": [0, 2.8, 0],
+      "sizeOverride": [12.0, 0.2, 8.0],
+      "role": "walkable",
+      "notes": "二层（Y=3.0m）木梁楼板与抽屉导轨框架"
+    },
+    {
+      "id": "load_core_f2",
+      "semanticId": "paver_2m",
+      "position": [0, 3.0, 0],
+      "sizeOverride": [2.4, 3.0, 2.4],
+      "role": "walkable",
+      "notes": "二层中央砖石承重核（承托三层楼板）"
+    },
+    {
+      "id": "atelier_floor3_slab",
+      "semanticId": "boardwalk_2m",
+      "position": [0, 5.8, 0],
+      "sizeOverride": [12.0, 0.2, 8.0],
+      "role": "walkable",
+      "notes": "三层阁楼（Y=6.0m）工坊楼板"
+    },
+    {
+      "id": "load_core_f3",
+      "semanticId": "paver_2m",
+      "position": [0, 6.0, 0],
+      "sizeOverride": [2.4, 3.0, 2.4],
+      "role": "walkable",
+      "notes": "三层中央砖石承重核（承托屋顶观景露台）"
+    },
+    {
+      "id": "atelier_rooftop_terrace",
+      "semanticId": "boardwalk_2m",
+      "position": [0, 8.8, 0],
+      "sizeOverride": [12.0, 0.2, 8.0],
+      "role": "walkable",
+      "notes": "屋顶观景露台（Y=9.0m，终章展开折叠围栏与采光棚）"
+    },
+    {
+      "id": "hinged_facade_left",
+      "semanticId": "custom_hinged_facade_panel",
+      "position": [-2, 0, 4],
+      "rotationYDeg": 0,
+      "sizeOverride": [4.0, 6.0, 0.36],
+      "role": "interactable",
+      "notes": "南街面左侧铰链外立面墙板（铁制带式合页外开 115°）"
+    },
+    {
+      "id": "hinged_facade_right",
+      "semanticId": "custom_hinged_facade_panel",
+      "position": [2, 0, 4],
+      "rotationYDeg": 0,
+      "sizeOverride": [4.0, 6.0, 0.36],
+      "role": "interactable",
+      "notes": "南街面右侧铰链外立面墙板（铁制带式合页外开 115°）"
+    },
+    {
+      "id": "floor2_sliding_drawer",
+      "semanticId": "custom_sliding_floor_drawer",
+      "position": [0, 3.0, 0],
+      "rotationYDeg": 0,
+      "sizeOverride": [6.0, 0.32, 4.0],
+      "role": "walkable",
+      "notes": "二层可抽拉楼板抽屉（橡木导轨沿 +Z 滑出 4.0m）"
+    },
+    {
+      "id": "dumbwaiter_hoist_unit",
+      "semanticId": "custom_dumbwaiter_hoist",
+      "position": [-1.5, 3.0, -2.5],
+      "rotationYDeg": 0,
+      "sizeOverride": [2.0, 3.0, 2.0],
+      "role": "interactable",
+      "notes": "二至三层竖井内的手摇货梯升降机与黄铜溜槽"
+    },
+    {
+      "id": "masonry_chase_track",
+      "semanticId": "custom_masonry_chase_track",
+      "position": [-1.5, 0, -2.5],
+      "rotationYDeg": 0,
+      "sizeOverride": [2.0, 9.0, 1.6],
+      "role": "landmark",
+      "notes": "贯穿三层的玻璃砖石配重竖槽与黄铜导轨"
+    },
+    {
+      "id": "stair_f1_a",
+      "semanticId": "stair_2m_1m",
+      "position": [5, 0, 2],
+      "rotationYDeg": 0,
+      "role": "walkable",
+      "notes": "一层至二层东侧楼梯段 A（0m -> 1m）"
+    },
+    {
+      "id": "stair_f1_b_base",
+      "semanticId": "paver_2m",
+      "position": [5, 0, 0],
+      "sizeOverride": [2.0, 1.0, 2.0],
+      "role": "walkable",
+      "notes": "一层至二层楼梯段 B 砖石支撑基座"
+    },
+    {
+      "id": "stair_f1_b",
+      "semanticId": "stair_2m_1m",
+      "position": [5, 1.0, 0],
+      "rotationYDeg": 0,
+      "role": "walkable",
+      "notes": "一层至二层东侧楼梯段 B（1m -> 2m）"
+    },
+    {
+      "id": "stair_f1_c_base",
+      "semanticId": "paver_2m",
+      "position": [5, 0, -2],
+      "sizeOverride": [2.0, 2.0, 2.0],
+      "role": "walkable",
+      "notes": "一层至二层楼梯段 C 砖石支撑基座"
+    },
+    {
+      "id": "stair_f1_c",
+      "semanticId": "stair_2m_1m",
+      "position": [5, 2.0, -2],
+      "rotationYDeg": 0,
+      "role": "walkable",
+      "notes": "一层至二层东侧楼梯段 C（2m -> 3m）"
+    },
+    {
+      "id": "stair_f2_a",
+      "semanticId": "stair_2m_1m",
+      "position": [-5, 3.0, -2],
+      "rotationYDeg": 180,
+      "role": "walkable",
+      "notes": "二层至三层西侧楼梯段 A（3m -> 4m）"
+    },
+    {
+      "id": "stair_f2_b_base",
+      "semanticId": "paver_2m",
+      "position": [-5, 3.0, 0],
+      "sizeOverride": [2.0, 1.0, 2.0],
+      "role": "walkable",
+      "notes": "二层至三层楼梯段 B 支撑基座"
+    },
+    {
+      "id": "stair_f2_b",
+      "semanticId": "stair_2m_1m",
+      "position": [-5, 4.0, 0],
+      "rotationYDeg": 180,
+      "role": "walkable",
+      "notes": "二层至三层西侧楼梯段 B（4m -> 5m）"
+    },
+    {
+      "id": "stair_f2_c_base",
+      "semanticId": "paver_2m",
+      "position": [-5, 3.0, 2],
+      "sizeOverride": [2.0, 2.0, 2.0],
+      "role": "walkable",
+      "notes": "二层至三层楼梯段 C 支撑基座"
+    },
+    {
+      "id": "stair_f2_c",
+      "semanticId": "stair_2m_1m",
+      "position": [-5, 5.0, 2],
+      "rotationYDeg": 180,
+      "role": "walkable",
+      "notes": "二层至三层西侧楼梯段 C（5m -> 6m）"
+    },
+    {
+      "id": "stair_f3_a",
+      "semanticId": "stair_2m_1m",
+      "position": [5, 6.0, 2],
+      "rotationYDeg": 0,
+      "role": "walkable",
+      "notes": "三层至屋顶露台东侧楼梯段 A（6m -> 7m）"
+    },
+    {
+      "id": "stair_f3_b_base",
+      "semanticId": "paver_2m",
+      "position": [5, 6.0, 0],
+      "sizeOverride": [2.0, 1.0, 2.0],
+      "role": "walkable",
+      "notes": "三层至屋顶楼梯段 B 支撑基座"
+    },
+    {
+      "id": "stair_f3_b",
+      "semanticId": "stair_2m_1m",
+      "position": [5, 7.0, 0],
+      "rotationYDeg": 0,
+      "role": "walkable",
+      "notes": "三层至屋顶露台东侧楼梯段 B（7m -> 8m）"
+    },
+    {
+      "id": "stair_f3_c_base",
+      "semanticId": "paver_2m",
+      "position": [5, 6.0, -2],
+      "sizeOverride": [2.0, 2.0, 2.0],
+      "role": "walkable",
+      "notes": "三层至屋顶楼梯段 C 支撑基座"
+    },
+    {
+      "id": "stair_f3_c",
+      "semanticId": "stair_2m_1m",
+      "position": [5, 8.0, -2],
+      "rotationYDeg": 0,
+      "role": "walkable",
+      "notes": "三层至屋顶露台东侧楼梯段 C（8m -> 9m）"
+    },
+    {
+      "id": "attic_resonance_bell",
+      "semanticId": "bell_pendulum",
+      "position": [1.5, 6.0, -2],
+      "rotationYDeg": 0,
+      "role": "interactable",
+      "notes": "三层阁楼黄铜共鸣钟，配重球贯通三层后撞响"
+    },
+    {
+      "id": "rooftop_railing_n",
+      "semanticId": "railing_2m_iron",
+      "position": [0, 9.0, -3.5],
+      "rotationYDeg": 0,
+      "role": "prop"
+    },
+    {
+      "id": "rooftop_railing_s",
+      "semanticId": "railing_2m_iron",
+      "position": [0, 9.0, 3.5],
+      "rotationYDeg": 0,
+      "role": "prop"
+    },
+    {
+      "id": "street_lamp_west",
+      "semanticId": "lamp_post",
+      "position": [-8, 0, 10],
+      "role": "prop"
+    },
+    {
+      "id": "street_lamp_east",
+      "semanticId": "lamp_post",
+      "position": [8, 0, 10],
+      "role": "prop"
+    },
+    {
+      "id": "courtyard_bench_west",
+      "semanticId": "bench_cozy",
+      "position": [-8, 0, 13],
+      "rotationYDeg": 20,
+      "role": "prop"
+    },
+    {
+      "id": "courtyard_bench_east",
+      "semanticId": "bench_cozy",
+      "position": [8, 0, 13],
+      "rotationYDeg": -20,
+      "role": "prop"
+    },
+    {
+      "id": "atelier_signpost",
+      "semanticId": "vintage_signpost",
+      "position": [-7.5, 0, 5.5],
+      "rotationYDeg": 15,
+      "role": "prop"
+    },
+    {
+      "id": "courtyard_flower_w",
+      "semanticId": "wildflower_cluster",
+      "position": [-9.5, 0, 7.5],
+      "role": "foliage"
+    },
+    {
+      "id": "courtyard_flower_e",
+      "semanticId": "wildflower_cluster",
+      "position": [9.5, 0, 7.5],
+      "role": "foliage"
+    },
+    {
+      "id": "courtyard_shrub_w",
+      "semanticId": "shrub_round",
+      "position": [-10.5, 0, 3.5],
+      "role": "foliage"
+    },
+    {
+      "id": "courtyard_shrub_e",
+      "semanticId": "shrub_round",
+      "position": [10.5, 0, 3.5],
+      "role": "foliage"
+    }
+  ],
+  "requestedAssets": [
+    {
+      "semanticId": "custom_hinged_facade_panel",
+      "name": "铰链剖面联排外立面墙板",
+      "category": "interactable",
+      "approxSizeM": [4.0, 6.0, 0.36],
+      "purpose": "带有锻铁带式合页与黄铜门栓的可外开 115° 联排街面墙板，拉栓后敞开暴露内部木梁与隐藏竖槽",
+      "styleNotes": "奶油抹灰砖石外墙 + 暖橡木窗框格栅 + 锻铁长条合页 + 暖金黄铜门栓，支持动态阻挡碰撞体同步旋转",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_sliding_floor_drawer",
+      "name": "二层橡木导轨抽拉楼板抽屉",
+      "category": "arch",
+      "approxSizeM": [6.0, 0.32, 4.0],
+      "purpose": "沿二层橡木滑轨向外平滑拉出 4.0m 的可行走楼板抽屉，打开后露出二至三层货梯竖井并形成延伸露台",
+      "styleNotes": "暖橡木承重托梁 + 拼接木地板面 + 黄铜侧拉手与低矮防护边条，顶面平整对齐 2.0m 净宽规范",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_dumbwaiter_hoist",
+      "name": "手摇货梯升降机与黄铜导流槽",
+      "category": "interactable",
+      "approxSizeM": [2.0, 3.0, 2.0],
+      "purpose": "位于二至三层竖井内的手动摇柄货梯轿厢与黄铜溜槽，摇动对齐后连通上下三层砖石配重轨道",
+      "styleNotes": "深橡木竖井框架 + 铸铁滑轮配重绳 + 暖金黄铜活动溜槽与对齐指示灯",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_masonry_chase_track",
+      "name": "三层玻璃砖石配重竖槽轨道",
+      "category": "landmark",
+      "approxSizeM": [2.0, 9.0, 1.6],
+      "purpose": "贯穿三层工坊的玻璃观察窗砖石竖槽与黄铜双轨，展示被困配重球并在全线对齐后引导其贯通三层敲响阁楼铜钟",
+      "styleNotes": "奶油砌石竖井外壳 + 半透明观察玻璃窗格 + 内置抛光黄铜双滑轨与分流挡板",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    }
+  ]
+}
