@@ -38,3 +38,8 @@
 | `custom_water_clock_gate` | `d18_heliodon_monastery` | `arch` | `2.6 × 3.6 × 0.9` | 把守二层至三层圣所阶梯的双联水力闸门，热能水盆受光后自动升起并解除 CollisionWorld 阻挡 | 拱形石灰岩门框 + 镂空黄铜水钟刻度闸板 + 两侧注水槽与水位配重滑轮 | `blender_glb` | `high` | 待制作 |
 | `custom_hidden_masonry_steps` | `d18_heliodon_monastery` | `arch` | `2.4 × 3.0 × 6.0` | 初始内缩于东侧拱龛石壁，受 1 号定日镜反射日光照射后逐级滑出并启用 CollisionWorld 阶梯踏面 | 奶油灰岩浮雕踏步块 + 边缘暖金日光蚀刻纹路，滑出后形成 2.4m 宽稳固攀登阶梯 | `blender_glb` | `high` | 待制作 |
 | `custom_sunbeam_receptor_basin` | `d18_heliodon_monastery` | `prop` | `1.8 × 3.4 × 1.8` | 位于东侧拱龛与圣所中央的光学接收装置，被无遮挡定日镜光束命中时蓄热发光并驱动隐藏石阶或水钟闸门 | 八角石雕水盆底座 + 黄铜聚光杯与水晶集热球，受光时内芯暖金发光并泛起水波微光 | `blender_glb` | `high` | 待制作 |
+| `custom_brass_sight_ring` | `d19_anamorphic_pavilion` | `landmark` | `2.8 × 3.0 × 0.4` | 固定观景站黄铜透视取景环，内嵌准星与目标拱券轮廓标线，引导玩家推演对齐角度并可在锁定后穿行 | 奶油石灰岩双柱基座 + 复古做旧黄铜大圆环 + 发光金丝刻度准星 | `blender_glb` | `high` | 待制作 |
+| `custom_perspective_turntable` | `d19_anamorphic_pavilion` | `arch` | `4.8 × 4.5 × 4.8` | 坐落于海池底部的石砌阶梯转盘基座，承载可按 45° 步进旋转的悬浮建筑雕塑与黄铜齿环 | 层叠奶油灰岩鼓座 + 底部潮汐浸润基脚 + 顶面黄铜 8 等分罗盘刻度环 | `blender_glb` | `high` | 待制作 |
+| `custom_anamorphic_arch_fragment` | `d19_anamorphic_pavilion` | `arch` | `3.6 × 1.6 × 8.0` | 架设于转盘黄铜悬臂上的分离石拱、折梯与双环过梁残片，对齐观景站视线后无缝锁合为可行走石桥 | 暖白石灰岩切块 + 赤陶嵌边 + 对齐时点亮的暖金镶嵌光缝 | `blender_glb` | `high` | 待制作 |
+| `custom_viewing_station_pedestal` | `d19_anamorphic_pavilion` | `interactable` | `1.1 × 1.25 × 1.1` | 观景站交互石座，顶面铭刻目标建筑剪影参考图与可旋转黄铜手轮，驱动对应转盘步进旋转 | 切角奶油石墩 + 镶铜剪影铭牌 + 8 齿黄铜舵轮 + 对齐进度发光指示环 | `blender_glb` | `high` | 待制作 |
+| `custom_belvedere_sundial_bell` | `d19_anamorphic_pavilion` | `interactable` | `1.6 × 2.8 × 1.6` | 海滨观景亭穹顶中央的日晷青铜钟，通关敲响后点亮全庭三道金色透视光线并触发合鸣演出 | 阶梯石座日晷盘 + 拱形黄铜钟架 + 暖金吊钟与太阳光晕粒子 | `blender_glb` | `high` | 待制作 |

@@ -103,6 +103,14 @@ export interface CustomActionButton {
   onClick: () => void;
 }
 
+export interface PointerDragInfo {
+  dx: number;
+  dy: number;
+  clientX: number;
+  clientY: number;
+  locked: boolean;
+}
+
 export interface RuntimeState {
   elapsed: number;
   cameraMode: CameraMode;
@@ -112,6 +120,9 @@ export interface RuntimeState {
   idleSeconds: number;
   movementMode?: PlayerMovementMode;
   isGrounded?: boolean;
+  readonly isInteractHeld?: boolean;
+  readonly interactHoldSeconds?: number;
+  readonly pointerDragDelta?: [number, number];
 }
 
 export interface DioramaHudBridge {
@@ -257,6 +268,19 @@ export interface DioramaContext {
   detachFromVehicle?: () => void;
   getMovementMode?: () => PlayerMovementMode;
   applyAtmosphere?: (mood: AtmosphereMood | Partial<AtmospherePreset>) => AtmosphereHandle;
+  raycast?: (
+    origin: THREE.Vector3,
+    dir: THREE.Vector3,
+    targets?: THREE.Object3D | THREE.Object3D[],
+    maxDist?: number
+  ) => THREE.Intersection[];
+  raycastFromCamera?: (
+    targets?: THREE.Object3D | THREE.Object3D[],
+    maxDist?: number
+  ) => THREE.Intersection[];
+  isKeyHeld?: (code: string) => boolean;
+  onPointerDrag?: (handler: (info: PointerDragInfo) => void) => () => void;
+  setGlobalClippingPlanes?: (planes: THREE.Plane[]) => void;
 }
 
 export interface SelfTestResult {
