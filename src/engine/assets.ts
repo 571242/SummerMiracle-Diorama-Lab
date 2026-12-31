@@ -1,7 +1,16 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { LOFI_SUMMER_PALETTE } from './palette';
-import type { AssetCatalogEntry, AssetToolkit, MaterialToolkit } from './types';
+import type {
+  AssetCatalogEntry,
+  AssetToolkit,
+  AwningOptions,
+  BuildingFacadeOptions,
+  MaterialToolkit,
+  RailingOptions,
+  RoofSectionOptions,
+  SignpostOptions
+} from './types';
 
 let cachedCatalog: AssetCatalogEntry[] | null = null;
 const gltfLoader = new GLTFLoader();
@@ -310,6 +319,313 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
     return { group, disc };
   };
 
+  const createRoofSection = (opts: RoofSectionOptions): THREE.Group => {
+    const w = Math.max(0.5, opts.width);
+    const h = Math.max(0.25, opts.height);
+    const d = Math.max(0.5, opts.depth);
+    const roofColor = opts.roofColor ?? LOFI_SUMMER_PALETTE.coralSoft;
+    const trimColor = opts.trimColor ?? LOFI_SUMMER_PALETTE.woodAccent;
+    const group = new THREE.Group();
+
+    const roofMat = materials.toon(roofColor);
+    const trimMat = materials.toon(trimColor);
+
+    // Fascia / eaves base
+    const fasciaH = Math.min(0.18, h * 0.25);
+    const fascia = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, fasciaH, d + 0.16), trimMat);
+    fascia.position.y = fasciaH * 0.5;
+    fascia.castShadow = true;
+    fascia.receiveShadow = true;
+    group.add(fascia);
+
+    // Sloped terracotta / pitched canopy (4-sided pyramid stretched to match footprint)
+    const capH = Math.max(0.15, h - fasciaH);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(1 / Math.SQRT2, capH, 4), roofMat);
+    cap.rotation.y = Math.PI / 4;
+    cap.scale.set(w + 0.22, 1, d + 0.22);
+    cap.position.y = fasciaH + capH * 0.5;
+    cap.castShadow = true;
+    cap.receiveShadow = true;
+    group.add(cap);
+
+    // Ridge beam
+    const ridgeLen = Math.max(0.25, w * 0.52);
+    const ridge = new THREE.Mesh(new THREE.BoxGeometry(ridgeLen, 0.1, 0.14), trimMat);
+    ridge.position.y = h - 0.04;
+    group.add(ridge);
+
+    return group;
+  };
+
+  const createAwning = (opts: AwningOptions): THREE.Group => {
+    const w = Math.max(0.6, opts.width);
+    const h = Math.max(0.3, opts.height);
+    const d = Math.max(0.4, opts.depth);
+    const color = opts.color ?? LOFI_SUMMER_PALETTE.coralSoft;
+    const stripeColor = opts.stripeColor ?? LOFI_SUMMER_PALETTE.linenWhite;
+    const group = new THREE.Group();
+
+    const slopeAngle = Math.min(0.48, Math.atan2(h * 0.45, d));
+    const slopeLen = Math.hypot(d, h * 0.45);
+    const stripeCount = Math.max(3, Math.min(7, Math.round(w * 2.2)));
+    const stripeW = w / stripeCount;
+
+    const mainMat = materials.toon(color);
+    const altMat = materials.toon(stripeColor);
+    const bracketMat = materials.toon(LOFI_SUMMER_PALETTE.pencilOutline);
+
+    for (let i = 0; i < stripeCount; i++) {
+      const strip = new THREE.Mesh(
+        new THREE.BoxGeometry(stripeW * 0.98, 0.07, slopeLen),
+        i % 2 === 0 ? mainMat : altMat
+      );
+      strip.position.set(-w * 0.5 + stripeW * (i + 0.5), h * 0.72, 0);
+      strip.rotation.x = slopeAngle;
+      strip.castShadow = true;
+      strip.receiveShadow = true;
+      group.add(strip);
+    }
+
+    // Front valance lip
+    const valance = new THREE.Mesh(new THREE.BoxGeometry(w, Math.min(0.18, h * 0.24), 0.06), mainMat);
+    valance.position.set(0, h * 0.46, d * 0.48);
+    group.add(valance);
+
+    // Side mounting brackets
+    for (const sx of [-w * 0.44, w * 0.44]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, d * 0.88), bracketMat);
+      arm.position.set(sx, h * 0.55, 0);
+      group.add(arm);
+    }
+
+    return group;
+  };
+
+  const createRailing = (opts: RailingOptions): THREE.Group => {
+    const w = Math.max(0.4, opts.width);
+    const h = Math.max(0.4, opts.height);
+    const d = Math.max(0.08, opts.depth);
+    const style = opts.style ?? 'wood';
+    const color =
+      opts.color ??
+      (style === 'iron'
+        ? LOFI_SUMMER_PALETTE.pencilOutline
+        : style === 'fence'
+          ? LOFI_SUMMER_PALETTE.linenWhite
+          : LOFI_SUMMER_PALETTE.oakWarm);
+    const group = new THREE.Group();
+
+    const mat = materials.toon(color);
+    const railThickness = style === 'iron' ? 0.05 : 0.08;
+    const railDepth = Math.min(d, style === 'iron' ? 0.07 : 0.11);
+
+    // Top handrail
+    const topRail = new THREE.Mesh(new THREE.BoxGeometry(w, railThickness, railDepth), mat);
+    topRail.position.y = h - railThickness * 0.5;
+    topRail.castShadow = true;
+    group.add(topRail);
+
+    // Bottom rail
+    const bottomRail = new THREE.Mesh(new THREE.BoxGeometry(w, railThickness * 0.85, railDepth * 0.9), mat);
+    bottomRail.position.y = Math.min(0.16, h * 0.2);
+    group.add(bottomRail);
+
+    // End posts + evenly spaced balusters
+    const spanCount = Math.max(2, Math.min(8, Math.round(w / 0.45)));
+    const postSize = style === 'iron' ? 0.045 : 0.075;
+    for (let i = 0; i <= spanCount; i++) {
+      const t = i / spanCount;
+      const px = -w * 0.5 + postSize * 0.5 + t * Math.max(0, w - postSize);
+      const isEnd = i === 0 || i === spanCount;
+      const pw = isEnd ? postSize * 1.25 : postSize * 0.8;
+      const post = new THREE.Mesh(new THREE.BoxGeometry(pw, h, pw), mat);
+      post.position.set(px, h * 0.5, 0);
+      post.castShadow = true;
+      group.add(post);
+    }
+
+    return group;
+  };
+
+  const createSignpost = (opts: SignpostOptions): THREE.Group => {
+    const w = Math.max(0.5, opts.width);
+    const h = Math.max(1.2, opts.height);
+    const postColor = opts.postColor ?? LOFI_SUMMER_PALETTE.woodAccent;
+    const boardColor = opts.boardColor ?? LOFI_SUMMER_PALETTE.wallCream;
+    const group = new THREE.Group();
+
+    const postMat = materials.toon(postColor);
+    const boardMat = materials.toon(boardColor);
+    const accentMat = materials.toon(LOFI_SUMMER_PALETTE.hydrangeaBlue);
+
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.26, 6), materials.toon(LOFI_SUMMER_PALETTE.shadowSoft));
+    base.position.y = 0.13;
+    group.add(base);
+
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, h * 0.92, 6), postMat);
+    post.position.y = h * 0.46;
+    post.castShadow = true;
+    group.add(post);
+
+    const boardW = Math.min(w * 0.85, 1.45);
+    const board1 = new THREE.Mesh(new THREE.BoxGeometry(boardW, 0.3, 0.08), boardMat);
+    board1.position.set(boardW * 0.22, h * 0.78, 0);
+    board1.castShadow = true;
+    group.add(board1);
+
+    const board2 = new THREE.Mesh(new THREE.BoxGeometry(boardW * 0.82, 0.26, 0.08), accentMat);
+    board2.position.set(-boardW * 0.18, h * 0.62, 0.04);
+    board2.rotation.y = 0.25;
+    board2.castShadow = true;
+    group.add(board2);
+
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.22, 6), accentMat);
+    cap.position.y = h - 0.08;
+    group.add(cap);
+
+    return group;
+  };
+
+  const createBuildingFacade = (opts: BuildingFacadeOptions): THREE.Group => {
+    const w = Math.max(1.8, opts.width);
+    const h = Math.max(2.2, opts.height);
+    const d = Math.max(1.6, opts.depth);
+    const wallColor = opts.wallColor ?? LOFI_SUMMER_PALETTE.wallCream;
+    const roofColor = opts.roofColor ?? LOFI_SUMMER_PALETTE.coralSoft;
+    const trimColor = opts.trimColor ?? LOFI_SUMMER_PALETTE.oakWarm;
+    const awningColor = opts.awningColor ?? LOFI_SUMMER_PALETTE.hydrangeaBlue;
+    const roofStyle = opts.roofStyle ?? 'hip';
+
+    const group = new THREE.Group();
+    const wallMat = materials.toon(wallColor);
+    const trimMat = materials.toon(trimColor);
+    const frameMat = materials.toon(LOFI_SUMMER_PALETTE.woodAccent);
+    const windowGlowMat = materials.toon(LOFI_SUMMER_PALETTE.sunGold, {
+      emissive: LOFI_SUMMER_PALETTE.lampWarm,
+      emissiveIntensity: 0.28
+    });
+
+    const roofH = roofStyle === 'flat' ? Math.min(0.45, h * 0.1) : Math.min(2.2, Math.max(0.85, h * 0.24));
+    const bodyH = Math.max(1.6, h - roofH);
+    const plinthH = Math.min(0.48, bodyH * 0.14);
+
+    // Stone plinth / foundation
+    const plinth = new THREE.Mesh(
+      new THREE.BoxGeometry(w + 0.12, plinthH, d + 0.12),
+      materials.toon(LOFI_SUMMER_PALETTE.shadowSoft)
+    );
+    plinth.position.y = plinthH * 0.5;
+    plinth.receiveShadow = true;
+    group.add(plinth);
+
+    // Main wall body
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, bodyH, d), wallMat);
+    body.position.y = bodyH * 0.5;
+    body.castShadow = true;
+    body.receiveShadow = true;
+    group.add(body);
+
+    // Multi-story cornice bands & windows
+    const floors = opts.floors ?? Math.max(1, Math.min(4, Math.round(bodyH / 2.9)));
+    const floorH = bodyH / floors;
+
+    for (let f = 1; f < floors; f++) {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 0.14, d + 0.16), trimMat);
+      band.position.y = f * floorH;
+      group.add(band);
+    }
+
+    // Top cornice eaves band
+    const topBand = new THREE.Mesh(new THREE.BoxGeometry(w + 0.24, 0.18, d + 0.24), trimMat);
+    topBand.position.y = bodyH - 0.05;
+    group.add(topBand);
+
+    // Ground-floor entrance door on +Z front facade
+    const doorW = Math.min(1.15, w * 0.28);
+    const doorH = Math.min(2.05, floorH * 0.78);
+    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.18, doorH + 0.1, 0.12), frameMat);
+    doorFrame.position.set(0, plinthH * 0.5 + doorH * 0.5, d * 0.5 + 0.02);
+    group.add(doorFrame);
+
+    const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.14), trimMat);
+    doorPanel.position.set(0, plinthH * 0.5 + doorH * 0.5, d * 0.5 + 0.03);
+    group.add(doorPanel);
+
+    // Framed windows distributed across floors (front +Z and back -Z)
+    const colsFront = Math.max(1, Math.min(4, Math.floor((w - 0.8) / 1.8)));
+    const winW = Math.min(0.88, (w / (colsFront + 1)) * 0.65);
+    const winH = Math.min(1.05, floorH * 0.45);
+
+    for (let f = 0; f < floors; f++) {
+      const wy = f * floorH + floorH * 0.55;
+      for (let c = 0; c < colsFront; c++) {
+        const frac = colsFront === 1 ? 0 : c / (colsFront - 1) - 0.5;
+        const wx = frac * (w - Math.max(1.2, winW * 1.9));
+        // Skip center ground-floor slot where the doorway sits
+        if (f === 0 && Math.abs(wx) < doorW * 0.85) continue;
+
+        for (const zSign of [1, -1]) {
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.14, winH + 0.14, 0.09), frameMat);
+          frame.position.set(wx, wy, zSign * (d * 0.5 + 0.02));
+          group.add(frame);
+
+          const pane = new THREE.Mesh(new THREE.BoxGeometry(winW, winH, 0.11), windowGlowMat);
+          pane.position.set(wx, wy, zSign * (d * 0.5 + 0.03));
+          group.add(pane);
+
+          const sill = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.22, 0.08, 0.16), trimMat);
+          sill.position.set(wx, wy - winH * 0.5 - 0.07, zSign * (d * 0.5 + 0.05));
+          group.add(sill);
+        }
+      }
+    }
+
+    // Optional front shop/cafe awning
+    if (opts.hasAwning !== false && w >= 2.6 && bodyH >= 2.6) {
+      const awning = createAwning({
+        width: Math.min(w * 0.68, 3.6),
+        height: 0.62,
+        depth: 0.95,
+        color: awningColor,
+        stripeColor: LOFI_SUMMER_PALETTE.linenWhite
+      });
+      awning.position.set(0, Math.min(floorH * 0.82, 2.35), d * 0.5 + 0.45);
+      group.add(awning);
+    }
+
+    // Optional hanging signboard on upper front corner
+    if (opts.hasSignboard && w >= 2.6) {
+      const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.06, 0.06), materials.toon(LOFI_SUMMER_PALETTE.pencilOutline));
+      bracket.position.set(w * 0.5 + 0.3, Math.min(bodyH - 0.45, floorH + 0.6), d * 0.32);
+      group.add(bracket);
+
+      const board = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 0.07), materials.toon(LOFI_SUMMER_PALETTE.butterYellow));
+      board.position.set(w * 0.5 + 0.36, Math.min(bodyH - 0.72, floorH + 0.32), d * 0.32);
+      group.add(board);
+    }
+
+    // Roof section
+    if (roofStyle === 'flat') {
+      const parapet = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, roofH, d + 0.16), materials.toon(roofColor));
+      parapet.position.y = bodyH + roofH * 0.5;
+      parapet.castShadow = true;
+      parapet.receiveShadow = true;
+      group.add(parapet);
+    } else {
+      const roof = createRoofSection({
+        width: w,
+        height: roofH,
+        depth: d,
+        roofColor,
+        trimColor
+      });
+      roof.position.y = bodyH;
+      group.add(roof);
+    }
+
+    return group;
+  };
+
   const buildFallback = (kind: string): THREE.Object3D => {
     switch (kind) {
       case 'tree':
@@ -354,6 +670,11 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
     createWoodenBench,
     createCloudCluster,
     createBellTower,
-    createVinylSundial
+    createVinylSundial,
+    createBuildingFacade,
+    createRoofSection,
+    createAwning,
+    createRailing,
+    createSignpost
   };
 }

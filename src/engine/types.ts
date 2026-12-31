@@ -5,8 +5,62 @@ import type {
   DioramaBlueprint,
   RequestedAssetEntry
 } from './blueprint';
+import type { CollisionWorld } from './collision';
 
 export type CameraMode = 'first-person' | 'orbit' | 'photo';
+
+export type PlayerMovementMode = 'grounded' | 'airborne' | 'climbing' | 'gliding' | 'riding';
+
+export type CompanionState = 'follow' | 'lead' | 'curious' | 'celebrate' | 'wait' | 'hold';
+
+export type AtmosphereMood = 'daytime' | 'sunset' | 'twilight' | 'coastal';
+
+export interface AtmospherePreset {
+  mood: AtmosphereMood;
+  skyZenith: number;
+  skyHorizon: number;
+  skyGround: number;
+  fogColor: number;
+  fogDensity: number;
+  sunColor: number;
+  sunIntensity: number;
+  sunPosition: [number, number, number];
+  hemiSkyColor: number;
+  hemiGroundColor: number;
+  hemiIntensity: number;
+  exposure: number;
+}
+
+export interface AtmosphereHandle {
+  group: THREE.Group;
+  skyDome: THREE.Mesh;
+  sunLight: THREE.DirectionalLight;
+  hemiLight: THREE.HemisphereLight;
+  dispose: () => void;
+}
+
+export interface GlideConfig {
+  enabled: boolean;
+  /** Maximum downward speed while gliding (m/s). */
+  maxFallSpeed: number;
+  /** Horizontal movement speed while gliding (m/s). */
+  horizontalSpeed: number;
+  /** Multiplier applied to updraft lift speeds. */
+  updraftBoost: number;
+}
+
+export interface VehicleAttachment {
+  id: string;
+  object: THREE.Object3D;
+  /** Local offset from the vehicle object to the player's feet/seat position. */
+  localOffset?: [number, number, number];
+  /** Eye height above seat/feet position (default 1.65m). */
+  eyeHeight?: number;
+  /** Allow free camera look while riding (default true). */
+  allowLook?: boolean;
+  /** Optional callback fired when the player dismounts (e.g. pressing Space). */
+  onDismount?: () => void;
+}
 
 export type DioramaStatus = 'seed' | 'prototype' | 'polished' | 'experimental';
 
@@ -56,6 +110,8 @@ export interface RuntimeState {
   playerForward: THREE.Vector3;
   playerSpeed: number;
   idleSeconds: number;
+  movementMode?: PlayerMovementMode;
+  isGrounded?: boolean;
 }
 
 export interface DioramaHudBridge {
@@ -79,12 +135,17 @@ export interface AudioBridge {
 
 export interface CompanionController {
   root: THREE.Group;
-  setState: (state: 'follow' | 'lead' | 'curious' | 'celebrate') => void;
+  setState: (state: CompanionState) => void;
   setTarget: (target: THREE.Vector3 | null) => void;
   say: (line: string, durationSec?: number) => void;
   update: (dt: number, runtime: RuntimeState) => void;
   getState: () => string;
   dispose: () => void;
+  commandHold?: (target: THREE.Vector3, speechLine?: string) => void;
+  commandWait?: (speechLine?: string) => void;
+  release?: (nextState?: CompanionState, speechLine?: string) => void;
+  isAtTarget?: (toleranceM?: number) => boolean;
+  getTarget?: () => THREE.Vector3 | null;
 }
 
 export interface AssetCatalogEntry {
@@ -99,6 +160,52 @@ export interface AssetCatalogEntry {
   tags: string[];
 }
 
+export interface BuildingFacadeOptions {
+  width: number;
+  height: number;
+  depth: number;
+  wallColor?: number;
+  roofColor?: number;
+  trimColor?: number;
+  awningColor?: number;
+  floors?: number;
+  hasAwning?: boolean;
+  hasSignboard?: boolean;
+  roofStyle?: 'gable' | 'hip' | 'flat';
+}
+
+export interface RoofSectionOptions {
+  width: number;
+  height: number;
+  depth: number;
+  roofColor?: number;
+  trimColor?: number;
+}
+
+export interface AwningOptions {
+  width: number;
+  height: number;
+  depth: number;
+  color?: number;
+  stripeColor?: number;
+}
+
+export interface RailingOptions {
+  width: number;
+  height: number;
+  depth: number;
+  color?: number;
+  style?: 'iron' | 'wood' | 'fence';
+}
+
+export interface SignpostOptions {
+  width: number;
+  height: number;
+  depth: number;
+  postColor?: number;
+  boardColor?: number;
+}
+
 export interface AssetToolkit {
   loadOrFallback: (assetId: string) => Promise<THREE.Object3D>;
   createTree: (opts?: { scale?: number; foliageColor?: number; trunkColor?: number }) => THREE.Group;
@@ -109,6 +216,11 @@ export interface AssetToolkit {
   createCloudCluster: (scale?: number) => THREE.Group;
   createBellTower: () => { group: THREE.Group; bell: THREE.Mesh };
   createVinylSundial: () => { group: THREE.Group; disc: THREE.Mesh };
+  createBuildingFacade?: (opts: BuildingFacadeOptions) => THREE.Group;
+  createRoofSection?: (opts: RoofSectionOptions) => THREE.Group;
+  createAwning?: (opts: AwningOptions) => THREE.Group;
+  createRailing?: (opts: RailingOptions) => THREE.Group;
+  createSignpost?: (opts: SignpostOptions) => THREE.Group;
 }
 
 export interface MaterialToolkit {
@@ -133,12 +245,18 @@ export interface DioramaContext {
   setInteractableLabel: (id: string, label: string) => void;
   createCompanion: (startPos?: [number, number, number]) => CompanionController;
   onPhotoTaken: (handler: (info: { cameraPos: THREE.Vector3; cameraDir: THREE.Vector3 }) => void) => () => void;
-  getHeightAt?: (x: number, z: number) => number;
+  getHeightAt?: (x: number, z: number, fromY?: number) => number;
   setTerrainHeightSampler: (fn: (x: number, z: number) => number) => void;
   applyBlueprint: (blueprint: DioramaBlueprint, skipIds?: string[]) => BuiltBlueprintResult;
   setBlueprint: (blueprint: DioramaBlueprint) => void;
   recordPlacement: (placement: BlueprintPlacement) => void;
   requestCustomAsset: (entry: RequestedAssetEntry) => void;
+  collision?: CollisionWorld;
+  setGlideConfig?: (config: Partial<GlideConfig>) => void;
+  attachToVehicle?: (attachment: VehicleAttachment) => void;
+  detachFromVehicle?: () => void;
+  getMovementMode?: () => PlayerMovementMode;
+  applyAtmosphere?: (mood: AtmosphereMood | Partial<AtmospherePreset>) => AtmosphereHandle;
 }
 
 export interface SelfTestResult {

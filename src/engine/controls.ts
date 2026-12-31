@@ -5,7 +5,7 @@ export const FIRST_PERSON_PITCH_MAX = 1.25;
 export const ORBIT_PITCH_MIN = 0.18;
 export const ORBIT_PITCH_MAX = 1.38;
 export const ORBIT_RADIUS_MIN = 10;
-export const ORBIT_RADIUS_MAX = 70;
+export const ORBIT_RADIUS_MAX = 120;
 
 export interface CameraLookState {
   yaw: number;
@@ -131,6 +131,10 @@ export function applyCameraLook(
   };
 }
 
-export function applyOrbitZoom(orbitRadius: number, deltaRadius: number): number {
-  return clamp(orbitRadius + deltaRadius, ORBIT_RADIUS_MIN, ORBIT_RADIUS_MAX);
+export function applyOrbitZoom(
+  orbitRadius: number,
+  deltaRadius: number,
+  maxRadius: number = ORBIT_RADIUS_MAX
+): number {
+  return clamp(orbitRadius + deltaRadius, ORBIT_RADIUS_MIN, Math.max(ORBIT_RADIUS_MIN, maxRadius));
 }
