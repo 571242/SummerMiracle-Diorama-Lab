@@ -34,6 +34,11 @@
 | `custom_winding_crank_console` | `d15_clockwork_bell_tower` | `interactable` | `1.1 × 1.5 × 1.1` | 分布于 1/2/3 层平台的交互摇柄，每次按 E 驱动对应齿轮室顺时针缓动旋转 90° | 奶油石雕底座 + 黄铜手摇曲柄 + 发光对齐刻度环，支持近景交互高亮 | `blender_glb` | `high` | 待制作 |
 | `custom_belfry_spire_frame` | `d15_clockwork_bell_tower` | `landmark` | `6.4 × 13.0 × 6.4` | 耸立于 Y=12m 中央钟室平台之上直达 Y=25m 塔顶，悬挂并框定 bell_pendulum | 四柱哥特式石拱 + 镂空黄铜天体钟环 + 顶层彩窗高窗与尖塔风向标 | `blender_glb` | `high` | 待制作 |
 | `custom_tower_clock_ring` | `d15_clockwork_bell_tower` | `landmark` | `30.0 × 22.0 × 30.0` | 围合 30m 直径 × 25m 高垂直钟楼空间的半开放筒体、扶壁与透光钟面 | 暖石砖半开放拱廊筒壁 + 镂空罗马数字表盘 + 上部采光穹顶切口便于上帝视角俯瞰 | `blender_glb` | `medium` | 待制作 |
+| `custom_brass_sight_ring` | `d19_anamorphic_pavilion` | `landmark` | `2.8 × 3.0 × 0.4` | 固定观景站黄铜透视取景环，内嵌准星与目标拱券轮廓标线，引导玩家推演对齐角度并可在锁定后穿行 | 奶油石灰岩双柱基座 + 复古做旧黄铜大圆环 + 发光金丝刻度准星 | `blender_glb` | `high` | 待制作 |
+| `custom_perspective_turntable` | `d19_anamorphic_pavilion` | `arch` | `4.8 × 4.5 × 4.8` | 坐落于海池底部的石砌阶梯转盘基座，承载可按 45° 步进旋转的悬浮建筑雕塑与黄铜齿环 | 层叠奶油灰岩鼓座 + 底部潮汐浸润基脚 + 顶面黄铜 8 等分罗盘刻度环 | `blender_glb` | `high` | 待制作 |
+| `custom_anamorphic_arch_fragment` | `d19_anamorphic_pavilion` | `arch` | `3.6 × 1.6 × 8.0` | 架设于转盘黄铜悬臂上的分离石拱、折梯与双环过梁残片，对齐观景站视线后无缝锁合为可行走石桥 | 暖白石灰岩切块 + 赤陶嵌边 + 对齐时点亮的暖金镶嵌光缝 | `blender_glb` | `high` | 待制作 |
+| `custom_viewing_station_pedestal` | `d19_anamorphic_pavilion` | `interactable` | `1.1 × 1.25 × 1.1` | 观景站交互石座，顶面铭刻目标建筑剪影参考图与可旋转黄铜手轮，驱动对应转盘步进旋转 | 切角奶油石墩 + 镶铜剪影铭牌 + 8 齿黄铜舵轮 + 对齐进度发光指示环 | `blender_glb` | `high` | 待制作 |
+| `custom_belvedere_sundial_bell` | `d19_anamorphic_pavilion` | `interactable` | `1.6 × 2.8 × 1.6` | 海滨观景亭穹顶中央的日晷青铜钟，通关敲响后点亮全庭三道金色透视光线并触发合鸣演出 | 阶梯石座日晷盘 + 拱形黄铜钟架 + 暖金吊钟与太阳光晕粒子 | `blender_glb` | `high` | 待制作 |
 | `custom_miter_lock_gate` | `d14_rain_canal_locks` | `interactable` | `6.4 × 4.0 × 1.2` | 单级船闸上下游双叶人字木铁闸门，尖端指向上游，水位差未齐平时受静水压力自锁 | 厚重浸水橡木门叶 + 铆钉锻铁横梁 + 顶部平衡木臂与水位锁定指示灯 | `blender_glb` | `high` | 待制作 |
 | `custom_sluice_paddle_wheel` | `d14_rain_canal_locks` | `interactable` | `1.3 × 1.7 × 1.3` | 控制上游拱形输水涵洞开启的铸铁齿轮手轮，支持指派 AI 同伴 commandHold 持续守阀蓄水 | 花岗岩石墩底座 + 复古黄铜辐条手轮 + 垂直齿条阀杆与蓄水状态指示环 | `blender_glb` | `high` | 待制作 |
 | `custom_wooden_canal_skiff` | `d14_rain_canal_locks` | `interactable` | `1.9 × 0.9 × 4.2` | 供玩家通过 attachToVehicle 登船驾驶并随船闸水位升沉俯仰的浮力木船 | 暖橡木搭接船壳 + 船首黄铜油灯 + 两侧木桨与座板，适配第一人称乘船视角 | `blender_glb` | `high` | 待制作 |
