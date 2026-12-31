@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { getRegisteredDioramas } from '../src/dioramas/registry';
@@ -100,6 +102,42 @@ function createMockContext(scene: THREE.Scene, camera: THREE.PerspectiveCamera) 
   };
 }
 
+const WISHLIST_PATH = fileURLToPath(new URL('../docs/ASSET_PRODUCTION_WISHLIST.md', import.meta.url));
+
+function parseWishlistSemanticIds(markdown: string): Set<string> {
+  const ids = new Set<string>();
+  for (const rawLine of markdown.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line.startsWith('|')) continue;
+    const cells = line.split('|');
+    if (cells.length < 3) continue;
+    const firstCell = cells[1].trim();
+    if (!firstCell || /^:?-{3,}:?$/.test(firstCell)) continue;
+    const match = firstCell.match(/^`\s*([^`]+?)\s*`$/);
+    if (!match) continue;
+    const semanticId = match[1].trim();
+    if (semanticId && semanticId !== 'semantic_id') {
+      ids.add(semanticId);
+    }
+  }
+  return ids;
+}
+
+function loadAssetProductionWishlist(): Set<string> {
+  const markdown = readFileSync(WISHLIST_PATH, 'utf8');
+  return parseWishlistSemanticIds(markdown);
+}
+
+function findMissingWishlistAssetIds(blueprint: DioramaBlueprint, wishlistIds: ReadonlySet<string>): string[] {
+  const missing: string[] = [];
+  for (const entry of blueprint.requestedAssets ?? []) {
+    if (!wishlistIds.has(entry.semanticId)) {
+      missing.push(entry.semanticId);
+    }
+  }
+  return missing;
+}
+
 describe('Godot 72-Kit Footprint & Blueprint Parser', () => {
   it('preserves all 72 real local Godot kit footprints and key spatial anchors untouched', () => {
     const footprints = getAllGodotKitFootprints();
@@ -144,10 +182,68 @@ describe('Godot 72-Kit Footprint & Blueprint Parser', () => {
     expect(report.duplicateIds).toContain('dup_id');
     expect(report.undocumentedCustomIds).toContain('custom_unlisted_toy');
   });
+
+  it('parses docs/ASSET_PRODUCTION_WISHLIST.md and detects missing requestedAssets IDs', () => {
+    const wishlistIds = loadAssetProductionWishlist();
+    expect(wishlistIds.has('custom_wind_ribbon_stream')).toBe(true);
+    expect(wishlistIds.has('custom_vinyl_sundial')).toBe(true);
+    expect(wishlistIds.has('custom_sky_lantern_flock')).toBe(true);
+
+    // Tolerates formatting whitespace and ignores header/separator rows
+    const parsed = parseWishlistSemanticIds([
+      '# Wishlist',
+      '| semantic_id | Diorama |',
+      '| :--- | :--- |',
+      '|   ` custom_padded_prop `   | `d99_test` |',
+      '| plain_non_backticked_row | `d99_test` |'
+    ].join('\n'));
+    expect(Array.from(parsed)).toEqual(['custom_padded_prop']);
+
+    // Fails when a requestedAssets entry is absent from the wishlist table
+    const missingBlueprint: DioramaBlueprint = {
+      schemaVersion: '1.0',
+      dioramaId: 'test_wishlist',
+      title: 'Wishlist Test',
+      placements: [],
+      requestedAssets: [
+        {
+          semanticId: 'custom_wind_ribbon_stream',
+          name: 'Wind Ribbon',
+          category: 'effect',
+          approxSizeM: [2.6, 0.06, 0.14],
+          purpose: 'Listed asset',
+          styleNotes: 'Soft ribbon',
+          godotPipelineHint: 'godot_shader_vfx',
+          priority: 'high'
+        },
+        {
+          semanticId: 'custom_unregistered_prop',
+          name: 'Unregistered Prop',
+          category: 'prop',
+          approxSizeM: [1, 1, 1],
+          purpose: 'Missing from root wishlist',
+          styleNotes: 'Test only',
+          godotPipelineHint: 'blender_glb',
+          priority: 'low'
+        }
+      ]
+    };
+    expect(findMissingWishlistAssetIds(missingBlueprint, wishlistIds)).toEqual(['custom_unregistered_prop']);
+
+    // Allows empty or omitted requestedAssets for dioramas using only the 72 standard Godot kit assets
+    const standardOnlyBlueprint: DioramaBlueprint = {
+      schemaVersion: '1.0',
+      dioramaId: 'test_standard_only',
+      title: 'Standard Only',
+      placements: []
+    };
+    expect(findMissingWishlistAssetIds(standardOnlyBlueprint, wishlistIds)).toEqual([]);
+  });
 });
 
 describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
   const registered = getRegisteredDioramas();
+  const wishlistIds = loadAssetProductionWishlist();
 
   it('auto-discovers at least 2 playable dioramas with unique IDs and retains baseline seeds', () => {
     expect(registered.length).toBeGreaterThanOrEqual(2);
@@ -169,7 +265,7 @@ describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
         expect(entry.notesMarkdown.trim().length).toBeGreaterThanOrEqual(60);
       });
 
-      it('mounts cleanly, validates blueprint portability if present, simulates 90 frames, and passes self-test', () => {
+      it('mounts cleanly, validates blueprint portability and wishlist sync, simulates 90 frames, and passes self-test', () => {
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.1, 200);
         const { ctx, interactables, companions, getTerrainHeight, getBlueprint } = createMockContext(scene, camera);
@@ -183,20 +279,29 @@ describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
         });
         expect(meshCount).toBeGreaterThan(3);
 
-        // Mandatory blueprint portability check (no empty/hollow scenes allowed)
+        // Mandatory blueprint portability & wishlist sync check (no empty/hollow scenes allowed)
         const bp = getBlueprint() ?? entry.blueprint;
-        expect(bp, `Diorama ${meta.id} must provide a Godot-portable blueprint.json`).toBeDefined();
-        expect(bp!.dioramaId).toBe(meta.id);
-        expect(bp!.placements.length).toBeGreaterThanOrEqual(3);
-        const audit = auditBlueprint(bp!, getTerrainHeight());
+        expect(bp, `Diorama "${meta.id}" must provide a Godot-portable blueprint.json`).toBeDefined();
+        const blueprint = bp!;
+        expect(blueprint.dioramaId).toBe(meta.id);
+        expect(blueprint.placements.length).toBeGreaterThanOrEqual(3);
+
+        const audit = auditBlueprint(blueprint, getTerrainHeight());
         expect(audit.undocumentedCustomIds).toEqual([]);
         expect(audit.unintendedFloatingIds).toEqual([]);
         expect(audit.duplicateIds).toEqual([]);
         expect(audit.invalidPlacementIds).toEqual([]);
         expect(audit.passed).toBe(true);
-        const roundTrip = JSON.parse(exportBlueprintJson(bp!)) as DioramaBlueprint;
+
+        const missingWishlistIds = findMissingWishlistAssetIds(blueprint, wishlistIds);
+        expect(
+          missingWishlistIds,
+          `Diorama "${meta.id}" has requestedAssets missing from docs/ASSET_PRODUCTION_WISHLIST.md: ${missingWishlistIds.join(', ')}`
+        ).toEqual([]);
+
+        const roundTrip = JSON.parse(exportBlueprintJson(blueprint)) as DioramaBlueprint;
         expect(roundTrip.dioramaId).toBe(meta.id);
-        expect(roundTrip.placements.length).toBe(bp!.placements.length);
+        expect(roundTrip.placements.length).toBe(blueprint.placements.length);
 
         // Simulate 90 frames of runtime updates
         for (let frame = 0; frame < 90; frame++) {
@@ -224,7 +329,10 @@ describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
 
         // Must expose interactables and mandatory headless gameplay self-test
         expect(interactables.size).toBeGreaterThanOrEqual(1);
-        expect(typeof instance.runHeadlessSelfTest).toBe('function');
+        expect(
+          typeof instance.runHeadlessSelfTest,
+          `Diorama "${meta.id}" must implement runHeadlessSelfTest()`
+        ).toBe('function');
         const result = instance.runHeadlessSelfTest();
         expect(result.passed).toBe(true);
         expect(result.steps.length).toBeGreaterThanOrEqual(1);

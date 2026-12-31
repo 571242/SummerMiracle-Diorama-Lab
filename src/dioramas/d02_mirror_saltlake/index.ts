@@ -331,7 +331,7 @@ const d02MirrorSaltLake: DioramaModule = {
       }
     ]);
 
-    ctx.hud.setHint('WASD 踏水漫步 · [E] 交互黑胶日晷/钟楼 · [P] 进拍照模式后按 [F] 拍倒影');
+    ctx.hud.setHint('WASD 踏水漫步 · 拖拽/IJKL/视角按钮转视角 · [E] 交互黑胶日晷/钟楼 · [P] 进拍照模式后按 [F] 或快门拍倒影');
     ctx.audio.startAmbience('waves');
     applyTimeSlot('afternoon', true);
     companion.setState('follow');

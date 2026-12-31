@@ -10,7 +10,16 @@ import {
   type DioramaBlueprint
 } from './blueprint';
 import { createCompanionActor } from './companion';
+import {
+  applyCameraLook,
+  applyOrbitZoom,
+  hasOpenModalDialog,
+  isSingleCharacterShortcutCode,
+  shouldIgnoreShortcutEvent
+} from './controls';
 import { LOFI_SUMMER_PALETTE, createMaterialToolkit, disposeObjectTree } from './palette';
+
+export { shouldIgnoreShortcutEvent };
 import type {
   CameraMode,
   CompanionController,
@@ -73,6 +82,7 @@ export class DioramaRuntime {
   private boundsRadius = 26;
 
   private keys = new Set<string>();
+  private shortcutsEnabled = true;
   private isDragging = false;
   private lastPointerX = 0;
   private lastPointerY = 0;
@@ -132,11 +142,49 @@ export class DioramaRuntime {
   }
 
   public setCameraMode(mode: CameraMode): void {
+    const prevMode = this.cameraMode;
     this.cameraMode = mode;
-    if (mode !== 'first-person' && document.pointerLockElement === this.renderer.domElement) {
+    if ((mode !== 'first-person' || prevMode === 'photo') && document.pointerLockElement === this.renderer.domElement) {
       document.exitPointerLock();
     }
     this.callbacks.onCameraModeChange(mode);
+  }
+
+  public setShortcutsEnabled(enabled: boolean): void {
+    this.shortcutsEnabled = enabled;
+    if (!enabled) {
+      this.clearHeldKeys();
+    }
+  }
+
+  public isShortcutsEnabled(): boolean {
+    return this.shortcutsEnabled;
+  }
+
+  public clearHeldKeys(): void {
+    this.keys.clear();
+  }
+
+  public adjustCameraLook(deltaYaw: number, deltaPitch: number): void {
+    const next = applyCameraLook(
+      {
+        yaw: this.yaw,
+        pitch: this.pitch,
+        orbitYaw: this.orbitYaw,
+        orbitPitch: this.orbitPitch
+      },
+      this.cameraMode,
+      deltaYaw,
+      deltaPitch
+    );
+    this.yaw = next.yaw;
+    this.pitch = next.pitch;
+    this.orbitYaw = next.orbitYaw;
+    this.orbitPitch = next.orbitPitch;
+  }
+
+  public adjustOrbitZoom(deltaRadius: number): void {
+    this.orbitRadius = applyOrbitZoom(this.orbitRadius, deltaRadius);
   }
 
   public toggleCameraMode(): void {
@@ -195,6 +243,14 @@ export class DioramaRuntime {
     return {
       activeDioramaId: this.getActiveId(),
       cameraMode: this.cameraMode,
+      shortcutsEnabled: this.shortcutsEnabled,
+      cameraLook: {
+        yaw: Number(this.yaw.toFixed(4)),
+        pitch: Number(this.pitch.toFixed(4)),
+        orbitYaw: Number(this.orbitYaw.toFixed(4)),
+        orbitPitch: Number(this.orbitPitch.toFixed(4)),
+        orbitRadius: Number(this.orbitRadius.toFixed(2))
+      },
       playerPosition: [
         Number(this.playerPos.x.toFixed(2)),
         Number(this.playerPos.y.toFixed(2)),
@@ -399,6 +455,7 @@ export class DioramaRuntime {
     window.addEventListener('resize', this.handleResize);
     window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('keyup', this.handleKeyUp);
+    window.addEventListener('blur', this.handleWindowBlur);
 
     const canvas = this.renderer.domElement;
     canvas.addEventListener('pointerdown', this.handlePointerDown);
@@ -407,6 +464,11 @@ export class DioramaRuntime {
     canvas.addEventListener('wheel', this.handleWheel, { passive: true });
     canvas.addEventListener('dblclick', this.handleDoubleClick);
   }
+
+  private handleWindowBlur = (): void => {
+    this.clearHeldKeys();
+    this.isDragging = false;
+  };
 
   private handleResize = (): void => {
     const width = Math.max(this.container.clientWidth, 320);
@@ -417,8 +479,23 @@ export class DioramaRuntime {
   };
 
   private handleKeyDown = (e: KeyboardEvent): void => {
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    if (hasOpenModalDialog()) {
+      this.clearHeldKeys();
+      return;
+    }
+
     const code = e.code;
+    if (code === 'Escape' && this.cameraMode === 'photo' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      this.setCameraMode('first-person');
+      return;
+    }
+
+    if (shouldIgnoreShortcutEvent(e)) return;
+
+    if (!this.shortcutsEnabled && isSingleCharacterShortcutCode(code)) {
+      return;
+    }
+
     this.keys.add(code);
 
     if (code === 'KeyE') {
@@ -432,6 +509,20 @@ export class DioramaRuntime {
     } else if (code === 'Space' && this.isGrounded && this.cameraMode !== 'orbit') {
       this.velocityY = 5.4;
       this.isGrounded = false;
+    } else if (!e.repeat) {
+      if (code === 'KeyJ') {
+        this.adjustCameraLook(0.12, 0);
+      } else if (code === 'KeyL') {
+        this.adjustCameraLook(-0.12, 0);
+      } else if (code === 'KeyI') {
+        this.adjustCameraLook(0, 0.08);
+      } else if (code === 'KeyK') {
+        this.adjustCameraLook(0, -0.08);
+      } else if (this.cameraMode === 'orbit' && (code === 'Equal' || code === 'NumpadAdd')) {
+        this.adjustOrbitZoom(-2.5);
+      } else if (this.cameraMode === 'orbit' && (code === 'Minus' || code === 'NumpadSubtract')) {
+        this.adjustOrbitZoom(2.5);
+      }
     }
   };
 
@@ -466,12 +557,10 @@ export class DioramaRuntime {
     this.lastPointerY = e.clientY;
 
     if (this.cameraMode === 'orbit') {
-      this.orbitYaw -= dx * 0.006;
-      this.orbitPitch = THREE.MathUtils.clamp(this.orbitPitch + dy * 0.005, 0.18, 1.38);
+      this.adjustCameraLook(-dx * 0.006, dy * 0.005);
     } else {
       const sens = locked ? 0.0022 : 0.0042;
-      this.yaw -= dx * sens;
-      this.pitch = THREE.MathUtils.clamp(this.pitch - dy * sens, -1.25, 1.25);
+      this.adjustCameraLook(-dx * sens, -dy * sens);
     }
   };
 
@@ -481,9 +570,35 @@ export class DioramaRuntime {
 
   private handleWheel = (e: WheelEvent): void => {
     if (this.cameraMode === 'orbit') {
-      this.orbitRadius = THREE.MathUtils.clamp(this.orbitRadius + e.deltaY * 0.02, 10, 70);
+      this.adjustOrbitZoom(e.deltaY * 0.02);
     }
   };
+
+  private updateKeyboardCamera(dt: number): void {
+    if (!this.shortcutsEnabled) return;
+
+    let deltaYaw = 0;
+    let deltaPitch = 0;
+    const yawSpeed = 1.65;
+    const pitchSpeed = 1.25;
+    if (this.keys.has('KeyJ')) deltaYaw += yawSpeed * dt;
+    if (this.keys.has('KeyL')) deltaYaw -= yawSpeed * dt;
+    if (this.keys.has('KeyI')) deltaPitch += pitchSpeed * dt;
+    if (this.keys.has('KeyK')) deltaPitch -= pitchSpeed * dt;
+    if (deltaYaw !== 0 || deltaPitch !== 0) {
+      this.adjustCameraLook(deltaYaw, deltaPitch);
+    }
+
+    if (this.cameraMode === 'orbit') {
+      let deltaRadius = 0;
+      const zoomSpeed = 16;
+      if (this.keys.has('Equal') || this.keys.has('NumpadAdd')) deltaRadius -= zoomSpeed * dt;
+      if (this.keys.has('Minus') || this.keys.has('NumpadSubtract')) deltaRadius += zoomSpeed * dt;
+      if (deltaRadius !== 0) {
+        this.adjustOrbitZoom(deltaRadius);
+      }
+    }
+  }
 
   private updateMovement(dt: number): number {
     let moveZ = 0;
@@ -603,6 +718,7 @@ export class DioramaRuntime {
     this.elapsed += dt;
 
     const movedSpeed = this.updateMovement(dt);
+    this.updateKeyboardCamera(dt);
     this.updateCamera(movedSpeed);
 
     const state: RuntimeState = {
@@ -641,6 +757,7 @@ export class DioramaRuntime {
     window.removeEventListener('resize', this.handleResize);
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);
+    window.removeEventListener('blur', this.handleWindowBlur);
     window.removeEventListener('pointermove', this.handlePointerMove);
     window.removeEventListener('pointerup', this.handlePointerUp);
     this.renderer.dispose();

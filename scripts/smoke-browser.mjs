@@ -139,6 +139,178 @@ async function main() {
       );
     }
 
+    // Accessibility & keyboard/single-pointer HUD verification
+    await page.evaluate(() => window.__DIORAMA_LAB__.openDiorama('d02_mirror_saltlake'));
+    await wait(600);
+
+    // 1. Notes dialog focusable scroll region & suppressed V shortcut while modal open
+    await page.click('#btn-notes');
+    await wait(200);
+    const notesCheck = await page.evaluate(() => {
+      const dialog = document.querySelector('dialog');
+      const body = document.querySelector('#notes-dialog-body');
+      body?.focus();
+      return {
+        isOpen: Boolean(dialog?.open),
+        tabIndex: body?.getAttribute('tabindex'),
+        role: body?.getAttribute('role'),
+        ariaLabel: body?.getAttribute('aria-label'),
+        activeId: document.activeElement?.id ?? null
+      };
+    });
+    if (!notesCheck.isOpen || notesCheck.tabIndex !== '0' || notesCheck.activeId !== 'notes-dialog-body') {
+      throw new Error(`Notes dialog accessibility check failed: ${JSON.stringify(notesCheck)}`);
+    }
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'a11y_notes_dialog.png') });
+
+    const modeBeforeDialogV = await page.evaluate(() => window.__DIORAMA_LAB__.getStateSnapshot().cameraMode);
+    await page.keyboard.press('KeyV');
+    await wait(120);
+    const modeAfterDialogV = await page.evaluate(() => window.__DIORAMA_LAB__.getStateSnapshot().cameraMode);
+    if (modeBeforeDialogV !== modeAfterDialogV) {
+      throw new Error(`KeyV shortcut fired while Notes dialog was open (${modeBeforeDialogV} -> ${modeAfterDialogV})`);
+    }
+    await page.keyboard.press('Escape');
+    await wait(150);
+    const dialogClosed = await page.evaluate(() => !document.querySelector('dialog')?.open);
+    if (!dialogClosed) {
+      throw new Error('Notes dialog failed to close on Escape');
+    }
+
+    // 2. Suppressed V shortcut while #diorama-switcher <select> has focus
+    await page.focus('#diorama-switcher');
+    const modeBeforeSelectV = await page.evaluate(() => window.__DIORAMA_LAB__.getStateSnapshot().cameraMode);
+    await page.keyboard.press('KeyV');
+    await wait(120);
+    const modeAfterSelectV = await page.evaluate(() => window.__DIORAMA_LAB__.getStateSnapshot().cameraMode);
+    if (modeBeforeSelectV !== modeAfterSelectV) {
+      throw new Error(`KeyV shortcut fired while #diorama-switcher was focused (${modeBeforeSelectV} -> ${modeAfterSelectV})`);
+    }
+    await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
+
+    // 3. #btn-shortcuts toggle disables and re-enables single-character shortcuts
+    const initialShortcutsPressed = await page.getAttribute('#btn-shortcuts', 'aria-pressed');
+    if (initialShortcutsPressed !== 'true') {
+      throw new Error(`Expected #btn-shortcuts aria-pressed="true", got ${initialShortcutsPressed}`);
+    }
+    await page.click('#btn-shortcuts');
+    await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
+    const disabledShortcutsPressed = await page.getAttribute('#btn-shortcuts', 'aria-pressed');
+    if (disabledShortcutsPressed !== 'false') {
+      throw new Error(`Expected #btn-shortcuts aria-pressed="false" after toggle, got ${disabledShortcutsPressed}`);
+    }
+    await page.keyboard.press('KeyV');
+    await wait(120);
+    const modeWhileShortcutsOff = await page.evaluate(() => window.__DIORAMA_LAB__.getStateSnapshot().cameraMode);
+    if (modeWhileShortcutsOff !== 'first-person') {
+      throw new Error(`KeyV changed cameraMode to ${modeWhileShortcutsOff} while shortcuts were disabled`);
+    }
+    await page.click('#btn-shortcuts');
+    await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
+
+    // 4. #btn-photo enters and exits photo mode with aria-pressed, and #btn-shutter captures
+    if ((await page.getAttribute('#btn-photo', 'aria-pressed')) !== 'false') {
+      throw new Error('Expected #btn-photo aria-pressed="false" initially');
+    }
+    if (await page.isVisible('#btn-shutter')) {
+      throw new Error('Expected #btn-shutter to be hidden outside photo mode');
+    }
+    await page.click('#btn-photo');
+    await wait(150);
+    const inPhotoState = await page.evaluate(() => ({
+      mode: window.__DIORAMA_LAB__.getStateSnapshot().cameraMode,
+      pressed: document.querySelector('#btn-photo')?.getAttribute('aria-pressed'),
+      shutterHidden: document.querySelector('#btn-shutter')?.classList.contains('hidden')
+    }));
+    if (inPhotoState.mode !== 'photo' || inPhotoState.pressed !== 'true' || inPhotoState.shutterHidden) {
+      throw new Error(`Entering photo mode via #btn-photo failed: ${JSON.stringify(inPhotoState)}`);
+    }
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'a11y_photo_mode.png') });
+
+    // Click shutter button and ensure photo mode stays active and flash/toast reacts
+    await page.click('#btn-shutter');
+    await wait(150);
+    const afterShutterMode = await page.evaluate(() => window.__DIORAMA_LAB__.getStateSnapshot().cameraMode);
+    if (afterShutterMode !== 'photo') {
+      throw new Error(`Expected #btn-shutter to keep photo mode active, got ${afterShutterMode}`);
+    }
+
+    // Click #btn-photo again to exit photo mode
+    await page.click('#btn-photo');
+    await wait(150);
+    const afterExitState = await page.evaluate(() => ({
+      mode: window.__DIORAMA_LAB__.getStateSnapshot().cameraMode,
+      pressed: document.querySelector('#btn-photo')?.getAttribute('aria-pressed'),
+      shutterHidden: document.querySelector('#btn-shutter')?.classList.contains('hidden')
+    }));
+    if (afterExitState.mode !== 'first-person' || afterExitState.pressed !== 'false' || !afterExitState.shutterHidden) {
+      throw new Error(`Exiting photo mode via #btn-photo failed: ${JSON.stringify(afterExitState)}`);
+    }
+
+    // Verify Escape also exits photo mode
+    await page.click('#btn-photo');
+    await wait(120);
+    await page.keyboard.press('Escape');
+    await wait(150);
+    const afterEscMode = await page.evaluate(() => window.__DIORAMA_LAB__.getStateSnapshot().cameraMode);
+    if (afterEscMode !== 'first-person') {
+      throw new Error(`Expected Escape to exit photo mode, got ${afterEscMode}`);
+    }
+
+    // 5. #btn-mute aria-pressed toggle
+    await page.click('#btn-mute');
+    if ((await page.getAttribute('#btn-mute', 'aria-pressed')) !== 'false') {
+      throw new Error('Expected #btn-mute aria-pressed="false" when muted');
+    }
+    await page.click('#btn-mute');
+    if ((await page.getAttribute('#btn-mute', 'aria-pressed')) !== 'true') {
+      throw new Error('Expected #btn-mute aria-pressed="true" when unmuted');
+    }
+
+    // 6. Camera pad rotation in first-person + orbit zoom buttons
+    const zoomHiddenInFp = await page.evaluate(() =>
+      document.querySelector('#camera-zoom-group')?.classList.contains('hidden')
+    );
+    if (!zoomHiddenInFp) {
+      throw new Error('Expected orbit zoom buttons to be hidden outside orbit mode');
+    }
+    const lookBeforePad = await page.evaluate(() => window.__DIORAMA_LAB__.getStateSnapshot().cameraLook);
+    await page.click('#btn-cam-left');
+    await page.click('#btn-cam-up');
+    await wait(120);
+    const lookAfterPad = await page.evaluate(() => window.__DIORAMA_LAB__.getStateSnapshot().cameraLook);
+    if (!(lookAfterPad.yaw > lookBeforePad.yaw) || !(lookAfterPad.pitch > lookBeforePad.pitch)) {
+      throw new Error(`Camera pad rotation did not update look: before=${JSON.stringify(lookBeforePad)} after=${JSON.stringify(lookAfterPad)}`);
+    }
+
+    await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
+    await page.keyboard.press('KeyL');
+    await wait(120);
+    const lookAfterKeyL = await page.evaluate(() => window.__DIORAMA_LAB__.getStateSnapshot().cameraLook);
+    if (!(lookAfterKeyL.yaw < lookAfterPad.yaw)) {
+      throw new Error(`Keyboard KeyL look did not rotate right: before=${JSON.stringify(lookAfterPad)} after=${JSON.stringify(lookAfterKeyL)}`);
+    }
+
+    await page.click('#btn-camera');
+    await wait(150);
+    const orbitCheck = await page.evaluate(() => ({
+      mode: window.__DIORAMA_LAB__.getStateSnapshot().cameraMode,
+      pressed: document.querySelector('#btn-camera')?.getAttribute('aria-pressed'),
+      zoomHidden: document.querySelector('#camera-zoom-group')?.classList.contains('hidden'),
+      radius: window.__DIORAMA_LAB__.getStateSnapshot().cameraLook.orbitRadius
+    }));
+    if (orbitCheck.mode !== 'orbit' || orbitCheck.pressed !== 'true' || orbitCheck.zoomHidden) {
+      throw new Error(`Orbit mode HUD check failed: ${JSON.stringify(orbitCheck)}`);
+    }
+    await page.click('#btn-cam-zoom-in');
+    await wait(120);
+    const radiusAfterZoomIn = await page.evaluate(() => window.__DIORAMA_LAB__.getStateSnapshot().cameraLook.orbitRadius);
+    if (!(radiusAfterZoomIn < orbitCheck.radius)) {
+      throw new Error(`Orbit zoom-in button did not decrease radius (${orbitCheck.radius} -> ${radiusAfterZoomIn})`);
+    }
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'a11y_orbit_controls.png') });
+    console.log('PASS a11y HUD, notes dialog, shortcut guards, photo toggle/shutter, and camera pad checks');
+
     // WCAG 2.2 AA Contrast & Reflow verification at 1280x800 and 320x568
     const viewports = [
       { width: 1280, height: 800, tag: '1280x800' },
@@ -341,7 +513,6 @@ async function main() {
         `PASS WCAG/Reflow ${vp.tag} | hubScrollW=${hubReflow.scrollWidth} | hudTopBottom=${Math.round(stageCheck.hudTopBottom)} <= objTop=${Math.round(stageCheck.objectivesTop)} | btnContrast=${stageCheck.btnInteractContrast}:1 | titleContrast=${stageCheck.titleContrast}:1 | doneContrast=${stageCheck.doneContrast}:1 | borderContrast=${stageCheck.selectBorderContrast}:1`
       );
     }
-
     if (errors.length > 0) {
       throw new Error(`Browser smoke detected errors:\n${errors.join('\n')}`);
     }
