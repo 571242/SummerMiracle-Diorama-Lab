@@ -1,0 +1,396 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d18_heliodon_monastery",
+  "title": "D18 日晷镜庭修道院",
+  "archetype": "dual_tier_peninsula",
+  "gridM": 2.0,
+  "minPassageClearanceM": 2.0,
+  "boundsRadiusM": 28,
+  "placements": [
+    {
+      "id": "t1_paver_s_w2",
+      "semanticId": "paver_2m",
+      "position": [-4, -0.2, 14],
+      "role": "walkable"
+    },
+    {
+      "id": "t1_paver_s_w1",
+      "semanticId": "paver_2m",
+      "position": [-2, -0.2, 14],
+      "role": "walkable"
+    },
+    {
+      "id": "t1_paver_s_c",
+      "semanticId": "paver_2m",
+      "position": [0, -0.2, 14],
+      "role": "walkable"
+    },
+    {
+      "id": "t1_paver_s_e1",
+      "semanticId": "paver_2m",
+      "position": [2, -0.2, 14],
+      "role": "walkable"
+    },
+    {
+      "id": "t1_paver_s_e2",
+      "semanticId": "paver_2m",
+      "position": [4, -0.2, 14],
+      "role": "walkable"
+    },
+    {
+      "id": "t1_paver_mid_w",
+      "semanticId": "paver_2m",
+      "position": [-2, -0.2, 10],
+      "role": "walkable"
+    },
+    {
+      "id": "t1_paver_mid_c",
+      "semanticId": "paver_2m",
+      "position": [0, -0.2, 10],
+      "role": "walkable"
+    },
+    {
+      "id": "t1_paver_mid_e",
+      "semanticId": "paver_2m",
+      "position": [2, -0.2, 10],
+      "role": "walkable"
+    },
+    {
+      "id": "courtyard_entry_arch",
+      "semanticId": "med_arcade_arch_4m",
+      "position": [0, 0, 16],
+      "rotationYDeg": 0,
+      "role": "prop",
+      "notes": "南侧修道院入口石拱门，净宽 >= 3.2m"
+    },
+    {
+      "id": "courtyard_sundial_plinth",
+      "semanticId": "puzzle_pedestal",
+      "position": [0, 0, 8],
+      "rotationYDeg": 0,
+      "role": "interactable",
+      "notes": "中庭黄铜日晷石座，交互切换黎明/正午/暮光三档太阳角度预设"
+    },
+    {
+      "id": "central_cistern_basin",
+      "semanticId": "fountain_basin_hero",
+      "position": [0, 0, 2],
+      "rotationYDeg": 0,
+      "role": "landmark",
+      "notes": "下层庭院中央干涸蓄水池，双水钟闸门开启后蓄满山泉"
+    },
+    {
+      "id": "heliostat_mirror_1",
+      "semanticId": "custom_roof_heliostat_mirror",
+      "position": [-6, 0, 4],
+      "rotationYDeg": 0,
+      "sizeOverride": [1.8, 3.8, 1.8],
+      "role": "interactable",
+      "notes": "1 号屋檐定日镜塔座，45° 步进旋转，将黎明阳光反射入东侧拱龛"
+    },
+    {
+      "id": "receptor_basin_east",
+      "semanticId": "custom_sunbeam_receptor_basin",
+      "position": [10, 0, 4],
+      "rotationYDeg": -90,
+      "sizeOverride": [1.8, 3.4, 1.8],
+      "role": "prop",
+      "notes": "东侧荫凉拱龛日光接收铜盆，受 1 号定日镜直射后推出隐藏石阶"
+    },
+    {
+      "id": "hidden_masonry_steps",
+      "semanticId": "custom_hidden_masonry_steps",
+      "position": [6, 0, 1],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "sizeOverride": [2.4, 3.0, 6.0],
+      "role": "walkable",
+      "notes": "东侧隐藏浮雕石阶（0.0m -> 3.0m），受光照滑出并激活 CollisionWorld 阶梯碰撞"
+    },
+    {
+      "id": "courtyard_bench_w",
+      "semanticId": "bench_cozy",
+      "position": [-8, 0, 12],
+      "rotationYDeg": 90,
+      "role": "prop"
+    },
+    {
+      "id": "courtyard_bench_e",
+      "semanticId": "bench_cozy",
+      "position": [8, 0, 12],
+      "rotationYDeg": -90,
+      "role": "prop"
+    },
+    {
+      "id": "cloister_lantern_sw",
+      "semanticId": "stone_lantern_ruin",
+      "position": [-10, 0, 10],
+      "role": "prop"
+    },
+    {
+      "id": "cloister_lantern_se",
+      "semanticId": "stone_lantern_ruin",
+      "position": [10, 0, 10],
+      "role": "prop"
+    },
+    {
+      "id": "courtyard_flowers_sw",
+      "semanticId": "wildflower_cluster",
+      "position": [-9, 0, 14],
+      "role": "foliage"
+    },
+    {
+      "id": "courtyard_flowers_se",
+      "semanticId": "wildflower_cluster",
+      "position": [9, 0, 14],
+      "role": "foliage"
+    },
+    {
+      "id": "courtyard_shrub_w",
+      "semanticId": "shrub_round",
+      "position": [-11, 0, 7],
+      "role": "foliage"
+    },
+    {
+      "id": "courtyard_shrub_e",
+      "semanticId": "shrub_round",
+      "position": [11, 0, 8],
+      "role": "foliage"
+    },
+    {
+      "id": "t2_terrace_w",
+      "semanticId": "cliff_terrace_4m",
+      "position": [-6, 1.0, -6],
+      "groundSnap": false,
+      "sizeOverride": [8.0, 2.0, 8.0],
+      "role": "walkable",
+      "notes": "二层西侧拱廊平台基座（顶面 Y=3.0m）"
+    },
+    {
+      "id": "t2_terrace_c",
+      "semanticId": "cliff_terrace_4m",
+      "position": [0, 1.0, -6],
+      "groundSnap": false,
+      "sizeOverride": [4.0, 2.0, 8.0],
+      "role": "walkable",
+      "notes": "二层中央蓄水渠平台基座（顶面 Y=3.0m）"
+    },
+    {
+      "id": "t2_terrace_e",
+      "semanticId": "cliff_terrace_4m",
+      "position": [6, 1.0, -6],
+      "groundSnap": false,
+      "sizeOverride": [8.0, 2.0, 8.0],
+      "role": "walkable",
+      "notes": "二层东侧拱廊平台基座（顶面 Y=3.0m）"
+    },
+    {
+      "id": "heliostat_mirror_2",
+      "semanticId": "custom_roof_heliostat_mirror",
+      "position": [-6, 0, -6],
+      "rotationYDeg": 0,
+      "sizeOverride": [1.8, 3.8, 1.8],
+      "role": "interactable",
+      "notes": "2 号屋檐定日镜（二层西侧），正午受光后向东串联至 3 号镜"
+    },
+    {
+      "id": "heliostat_mirror_3",
+      "semanticId": "custom_roof_heliostat_mirror",
+      "position": [6, 0, -6],
+      "rotationYDeg": 0,
+      "sizeOverride": [1.8, 3.8, 1.8],
+      "role": "interactable",
+      "notes": "3 号屋檐定日镜（二层东侧），接力 2 号镜光束聚焦至圣所热能水盆"
+    },
+    {
+      "id": "receptor_basin_sanctuary",
+      "semanticId": "custom_sunbeam_receptor_basin",
+      "position": [0, 0, -12],
+      "rotationYDeg": 0,
+      "sizeOverride": [2.0, 3.4, 2.0],
+      "role": "prop",
+      "notes": "圣所热能接收铜盆，受 2->3 镜链聚焦光照后抬升双水钟闸门"
+    },
+    {
+      "id": "water_clock_gate_west",
+      "semanticId": "custom_water_clock_gate",
+      "position": [-4, 0, -10],
+      "rotationYDeg": 0,
+      "sizeOverride": [2.6, 3.6, 0.9],
+      "role": "prop",
+      "notes": "西侧水钟闸门（二层通往三层圣所阶梯前）"
+    },
+    {
+      "id": "water_clock_gate_east",
+      "semanticId": "custom_water_clock_gate",
+      "position": [4, 0, -10],
+      "rotationYDeg": 0,
+      "sizeOverride": [2.6, 3.6, 0.9],
+      "role": "prop",
+      "notes": "东侧水钟闸门（二层通往三层圣所阶梯前）"
+    },
+    {
+      "id": "aqueduct_channel_west",
+      "semanticId": "aqueduct_channel_4m",
+      "position": [-2, -0.2, -6],
+      "rotationYDeg": 90,
+      "role": "walkable"
+    },
+    {
+      "id": "aqueduct_channel_east",
+      "semanticId": "aqueduct_channel_4m",
+      "position": [2, -0.2, -6],
+      "rotationYDeg": 90,
+      "role": "walkable"
+    },
+    {
+      "id": "stair_t2_t3_w1",
+      "semanticId": "stair_2m_1m",
+      "position": [-4, 3, -11],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "stair_t2_t3_w2",
+      "semanticId": "stair_2m_1m",
+      "position": [-4, 4, -13],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "stair_t2_t3_w3",
+      "semanticId": "stair_2m_1m",
+      "position": [-4, 5, -15],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "stair_t2_t3_e1",
+      "semanticId": "stair_2m_1m",
+      "position": [4, 3, -11],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "stair_t2_t3_e2",
+      "semanticId": "stair_2m_1m",
+      "position": [4, 4, -13],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "stair_t2_t3_e3",
+      "semanticId": "stair_2m_1m",
+      "position": [4, 5, -15],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "t3_lookout_deck_c",
+      "semanticId": "cliff_terrace_4m",
+      "position": [0, 4.0, -20],
+      "groundSnap": false,
+      "sizeOverride": [16.0, 2.0, 8.0],
+      "role": "walkable",
+      "notes": "三层海崖圣所与星盘观景台（顶面 Y=6.0m）"
+    },
+    {
+      "id": "sanctuary_astrolabe_altar",
+      "semanticId": "celestial_altar_hero",
+      "position": [0, 0, -20],
+      "rotationYDeg": 0,
+      "role": "landmark",
+      "notes": "三层圣所星盘石坛（kit_d05_sky_courtyard）"
+    },
+    {
+      "id": "sanctuary_astrolabe_orb",
+      "semanticId": "celestial_ring_orb",
+      "position": [0, 0.85, -20],
+      "rotationYDeg": 0,
+      "floating": true,
+      "role": "interactable",
+      "notes": "三层圣所黄铜浑天星盘仪，汇聚日光开启水闸后苏醒旋转"
+    },
+    {
+      "id": "lookout_rail_nw",
+      "semanticId": "railing_2m_iron",
+      "position": [-4, 0, -23.5],
+      "rotationYDeg": 0,
+      "role": "prop"
+    },
+    {
+      "id": "lookout_rail_nc",
+      "semanticId": "railing_2m_iron",
+      "position": [0, 0, -23.5],
+      "rotationYDeg": 0,
+      "role": "prop"
+    },
+    {
+      "id": "lookout_rail_ne",
+      "semanticId": "railing_2m_iron",
+      "position": [4, 0, -23.5],
+      "rotationYDeg": 0,
+      "role": "prop"
+    },
+    {
+      "id": "lookout_lantern_w",
+      "semanticId": "stone_lantern_ruin",
+      "position": [-7, 0, -21],
+      "role": "prop"
+    },
+    {
+      "id": "lookout_lantern_e",
+      "semanticId": "stone_lantern_ruin",
+      "position": [7, 0, -21],
+      "role": "prop"
+    }
+  ],
+  "requestedAssets": [
+    {
+      "semanticId": "custom_roof_heliostat_mirror",
+      "name": "屋檐定日镜塔座（45° 旋转镜面）",
+      "category": "interactable",
+      "approxSizeM": [1.8, 3.8, 1.8],
+      "purpose": "三座可 45° 步进旋转的修道院屋檐定日镜，接收不同时段阳光并沿无遮挡路径反射与接力串联",
+      "styleNotes": "风化石灰岩石柱基座 + 底部黄铜刻度转轮 + 顶部万向黄铜镜框与高反射抛光铜镜盘",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_water_clock_gate",
+      "name": "水钟双联石闸门",
+      "category": "arch",
+      "approxSizeM": [2.6, 3.6, 0.9],
+      "purpose": "把守二层至三层圣所阶梯的双联水力闸门，热能水盆受光后自动升起并解除 CollisionWorld 阻挡",
+      "styleNotes": "拱形石灰岩门框 + 镂空黄铜水钟刻度闸板 + 两侧注水槽与水位配重滑轮",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_hidden_masonry_steps",
+      "name": "日光触发隐藏浮雕石阶",
+      "category": "arch",
+      "approxSizeM": [2.4, 3.0, 6.0],
+      "purpose": "初始内缩于东侧拱龛石壁，受 1 号定日镜反射日光照射后逐级滑出并启用 CollisionWorld 阶梯踏面",
+      "styleNotes": "奶油灰岩浮雕踏步块 + 边缘暖金日光蚀刻纹路，滑出后形成 2.4m 宽稳固攀登阶梯",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_sunbeam_receptor_basin",
+      "name": "日光热能接收铜盆",
+      "category": "prop",
+      "approxSizeM": [1.8, 3.4, 1.8],
+      "purpose": "位于东侧拱龛与圣所中央的光学接收装置，被无遮挡定日镜光束命中时蓄热发光并驱动隐藏石阶或水钟闸门",
+      "styleNotes": "八角石雕水盆底座 + 黄铜聚光杯与水晶集热球，受光时内芯暖金发光并泛起水波微光",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    }
+  ]
+}

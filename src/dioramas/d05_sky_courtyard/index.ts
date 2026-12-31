@@ -16,17 +16,22 @@ interface AqueductWing {
   side: 'west' | 'east';
   sign: -1 | 1;
   gateId: string;
+  updraftId: string;
   label: string;
   pedestalPos: THREE.Vector3;
+  updraftCenter: THREE.Vector3;
   crystal: THREE.Mesh;
   crystalMat: THREE.MeshStandardMaterial;
   waterMesh: THREE.Mesh;
   waterMat: THREE.MeshStandardMaterial;
   waterRipples: THREE.Mesh[];
+  waterShimmerStrips: THREE.Mesh[];
   waterfallMesh: THREE.Mesh;
   waterfallMat: THREE.MeshStandardMaterial;
   waterfallFoamBands: THREE.Mesh[];
+  waterfallSplashSheets: THREE.Mesh[];
   mistRing: THREE.Mesh;
+  updraftMistRings: THREE.Mesh[];
   open: boolean;
   flowLevel: number;
 }
@@ -113,6 +118,14 @@ const d05SkyCourtyard: DioramaModule = {
     };
 
     ctx.setTerrainHeightSampler(skyCourtyardHeight);
+
+    // Enable optional Space-key gliding across upper gaps and waterfall updrafts
+    ctx.setGlideConfig?.({
+      enabled: true,
+      maxFallSpeed: 2.6,
+      horizontalSpeed: 7.2,
+      updraftBoost: 1.2
+    });
 
     const root = new THREE.Group();
     ctx.scene.add(root);
@@ -269,6 +282,225 @@ const d05SkyCourtyard: DioramaModule = {
     buildFloatingIsland(-10, -1, -2, 1.0);
     buildFloatingIsland(10, -1, -2, 1.0);
     buildFloatingIsland(0, 3, -12, 1.45);
+
+    // Stone balustrades paired with BlockingVolume guardrails along diagonal stairs
+    // and non-launch cliff edges (leaving inner gate-island launch overlooks and bridge approaches open).
+    const addBalustradeGuardrail = (
+      id: string,
+      x0: number,
+      y0: number,
+      z0: number,
+      x1: number,
+      y1: number,
+      z1: number,
+      options?: { blockerBottomY?: number; blockerHeight?: number; postSpacing?: number; addStringer?: boolean }
+    ) => {
+      const dx = x1 - x0;
+      const dz = z1 - z0;
+      const horizLen = Math.hypot(dx, dz);
+      if (horizLen < 0.2) return;
+
+      const postSpacing = options?.postSpacing ?? 1.65;
+      const postCount = Math.max(2, Math.round(horizLen / postSpacing) + 1);
+      const railHeight = 0.96;
+      const g = new THREE.Group();
+
+      if (options?.addStringer) {
+        // Continuous sloped stone stringer/curb beam supporting stair balustrade posts along the ramp
+        const baseStart = new THREE.Vector3(x0, y0 - 0.12, z0);
+        const baseEnd = new THREE.Vector3(x1, y1 - 0.12, z1);
+        const stringer = new THREE.Mesh(
+          new THREE.BoxGeometry(0.36, 0.34, baseStart.distanceTo(baseEnd) + 0.2),
+          ruinShadeMat
+        );
+        stringer.position.copy(baseStart).add(baseEnd).multiplyScalar(0.5);
+        stringer.lookAt(baseEnd);
+        stringer.castShadow = true;
+        stringer.receiveShadow = true;
+        g.add(stringer);
+      }
+
+      for (let i = 0; i < postCount; i++) {
+        const t = i / (postCount - 1);
+        const px = THREE.MathUtils.lerp(x0, x1, t);
+        const py = THREE.MathUtils.lerp(y0, y1, t);
+        const pz = THREE.MathUtils.lerp(z0, z1, t);
+
+        // Stone plinth anchored into the deck/stair structure
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), ruinShadeMat);
+        plinth.position.set(px, py - 0.02, pz);
+        g.add(plinth);
+
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, railHeight, 0.18), stoneLightMat);
+        post.position.set(px, py + railHeight * 0.5, pz);
+        post.castShadow = true;
+        post.receiveShadow = true;
+        g.add(post);
+
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.1, 0.25), stoneTrimMat);
+        cap.position.set(px, py + railHeight + 0.04, pz);
+        g.add(cap);
+      }
+
+      const topStart = new THREE.Vector3(x0, y0 + railHeight - 0.05, z0);
+      const topEnd = new THREE.Vector3(x1, y1 + railHeight - 0.05, z1);
+      const railLen = topStart.distanceTo(topEnd);
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, railLen), stoneTrimMat);
+      topRail.position.copy(topStart).add(topEnd).multiplyScalar(0.5);
+      topRail.lookAt(topEnd);
+      topRail.castShadow = true;
+      g.add(topRail);
+
+      const midStart = new THREE.Vector3(x0, y0 + railHeight * 0.48, z0);
+      const midEnd = new THREE.Vector3(x1, y1 + railHeight * 0.48, z1);
+      const midRail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, midStart.distanceTo(midEnd)), stoneLightMat);
+      midRail.position.copy(midStart).add(midEnd).multiplyScalar(0.5);
+      midRail.lookAt(midEnd);
+      g.add(midRail);
+
+      root.add(g);
+
+      const minY = Math.min(y0, y1);
+      const maxY = Math.max(y0, y1);
+      const blockerBottomY = options?.blockerBottomY ?? minY - 0.15;
+      const blockerHeight = options?.blockerHeight ?? maxY - minY + 1.45;
+      const collisionRotY = Math.atan2(-dx, dz);
+
+      ctx.collision?.addBlocker({
+        id,
+        center: [(x0 + x1) * 0.5, blockerBottomY, (z0 + z1) * 0.5],
+        size: [0.24, blockerHeight, horizLen + 0.16],
+        rotationY: collisionRotY
+      });
+    };
+
+    // Diagonal stair corridor railings (west & east): offset ±1.24m perpendicular to centerline (absX + z = 12),
+    // yielding 2.24m clear width (> 2.0m minPassageClearanceM) with continuous stone stringers resting against the stairs.
+    const diagPerp = 1.24 / Math.SQRT2;
+    for (const side of ['west', 'east'] as const) {
+      const s: -1 | 1 = side === 'west' ? -1 : 1;
+      const startAbsX = 3.2;
+      const startZ = 8.8;
+      const endAbsX = 9.5;
+      const endZ = 2.5;
+      const startY = THREE.MathUtils.clamp((10.0 - startZ) / 8.0, 0, 1) * 4.0;
+      const endY = THREE.MathUtils.clamp((10.0 - endZ) / 8.0, 0, 1) * 4.0;
+
+      // Outer diagonal rail (offset outward: absX + diagPerp, z + diagPerp)
+      const outerX0 = s * (startAbsX + diagPerp);
+      const outerZ0 = startZ + diagPerp;
+      const outerX1 = s * (endAbsX + diagPerp);
+      const outerZ1 = endZ + diagPerp;
+      addBalustradeGuardrail(
+        `${side}_stair_rail_outer`,
+        outerX0,
+        startY,
+        outerZ0,
+        outerX1,
+        endY,
+        outerZ1,
+        { blockerBottomY: -0.2, blockerHeight: 5.4, postSpacing: 1.7, addStringer: true }
+      );
+
+      // Seal outer corner transition from stair 4 into the 4m gate island south edge
+      addBalustradeGuardrail(
+        `${side}_stair_rail_outer_top`,
+        outerX1,
+        endY,
+        outerZ1,
+        s * 11.35,
+        4.0,
+        1.05,
+        { blockerBottomY: 2.8, blockerHeight: 2.45, postSpacing: 1.4, addStringer: true }
+      );
+
+      // Inner diagonal rail (offset inward: absX - diagPerp, z - diagPerp)
+      const innerX0 = s * (startAbsX - diagPerp);
+      const innerZ0 = startZ - diagPerp;
+      const innerX1 = s * (endAbsX - diagPerp);
+      const innerZ1 = endZ - diagPerp;
+      addBalustradeGuardrail(
+        `${side}_stair_rail_inner`,
+        innerX0,
+        startY,
+        innerZ0,
+        innerX1,
+        endY,
+        innerZ1,
+        { blockerBottomY: -0.2, blockerHeight: 5.4, postSpacing: 1.7, addStringer: true }
+      );
+
+      // 4m gate island non-launch cliff edges (outer west/east, north, and south wings flanking the 2.7m stair landing).
+      // Inner overlook edge (x = ±6.9, z in [-5.1, 1.1]) remains open for stepping off into the waterfall updraft.
+      addBalustradeGuardrail(
+        `${side}_island_rail_outer`,
+        s * 13.0,
+        4.0,
+        1.05,
+        s * 13.0,
+        4.0,
+        -5.0,
+        { blockerBottomY: 3.9, blockerHeight: 1.35, postSpacing: 1.55 }
+      );
+      addBalustradeGuardrail(
+        `${side}_island_rail_north`,
+        s * 13.0,
+        4.0,
+        -5.0,
+        s * 6.95,
+        4.0,
+        -5.0,
+        { blockerBottomY: 3.9, blockerHeight: 1.35, postSpacing: 1.55 }
+      );
+      addBalustradeGuardrail(
+        `${side}_island_rail_south_outer`,
+        s * 13.0,
+        4.0,
+        1.05,
+        s * 11.35,
+        4.0,
+        1.05,
+        { blockerBottomY: 3.9, blockerHeight: 1.35, postSpacing: 1.4 }
+      );
+      addBalustradeGuardrail(
+        `${side}_island_rail_south_inner`,
+        s * 8.65,
+        4.0,
+        1.05,
+        s * 6.95,
+        4.0,
+        1.05,
+        { blockerBottomY: 3.9, blockerHeight: 1.35, postSpacing: 1.4 }
+      );
+    }
+
+    // 8m celestial altar terrace non-launch cliff edges (north rear edge, rear west/east flanks,
+    // and south flanks leaving a 4.7m central bridge opening and 5.2m side glider landing gaps).
+    addBalustradeGuardrail('altar_rail_north', -4.45, 8.0, -16.4, 4.45, 8.0, -16.4, {
+      blockerBottomY: 7.9,
+      blockerHeight: 1.35,
+      postSpacing: 1.8
+    });
+    addBalustradeGuardrail('altar_rail_west_rear', -4.45, 8.0, -16.4, -4.45, 8.0, -12.8, {
+      blockerBottomY: 7.9,
+      blockerHeight: 1.35,
+      postSpacing: 1.7
+    });
+    addBalustradeGuardrail('altar_rail_east_rear', 4.45, 8.0, -16.4, 4.45, 8.0, -12.8, {
+      blockerBottomY: 7.9,
+      blockerHeight: 1.35,
+      postSpacing: 1.7
+    });
+    addBalustradeGuardrail('altar_rail_south_west', -4.45, 8.0, -7.55, -2.35, 8.0, -7.55, {
+      blockerBottomY: 7.9,
+      blockerHeight: 1.35,
+      postSpacing: 1.2
+    });
+    addBalustradeGuardrail('altar_rail_south_east', 2.35, 8.0, -7.55, 4.45, 8.0, -7.55, {
+      blockerBottomY: 7.9,
+      blockerHeight: 1.35,
+      postSpacing: 1.2
+    });
 
     // Towering sky aqueduct arches (sky_aqueduct_arch_6m) & elevated channels (aqueduct_channel_4m)
     const buildAqueductArch = (x: number, baseY: number, z: number) => {
@@ -449,10 +681,22 @@ const d05SkyCourtyard: DioramaModule = {
     const buildWing = (side: 'west' | 'east'): AqueductWing => {
       const sign: -1 | 1 = side === 'west' ? -1 : 1;
       const gateId = `${side}_aqueduct_gate`;
+      const updraftId = `${side}_waterfall_updraft`;
       const label = side === 'west' ? '西侧水渠闸门' : '东侧水渠闸门';
       const px = sign * 10;
       const py = 4.0;
       const pz = -2;
+      const updraftCenter = new THREE.Vector3(sign * 5.6, -1.0, -3.8);
+
+      // Register gate-unlocked updraft column in the open canyon beside the gate-island launch overlook & waterfall
+      ctx.collision?.addUpdraft({
+        id: updraftId,
+        center: [updraftCenter.x, updraftCenter.y, updraftCenter.z],
+        size: [3.2, 14.2, 3.2],
+        liftSpeed: 5.2,
+        maxHeight: 12.8,
+        enabled: false
+      });
 
       // Puzzle Pedestal gate control
       const pedGroup = new THREE.Group();
@@ -488,6 +732,18 @@ const d05SkyCourtyard: DioramaModule = {
         waterRipples.push(r);
       }
 
+      // Animated surface shimmer bands along the aqueduct channel
+      const waterShimmerStrips: THREE.Mesh[] = [];
+      for (let i = 0; i < 5; i++) {
+        const shimmerMat = ctx.materials.toon(0xdbf6ff, { transparent: true, opacity: 0.52 });
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.03, 0.24), shimmerMat);
+        strip.position.set(sign * (8.8 - i * 1.15), 10.1, -8.15 - i * 0.28);
+        strip.rotation.y = THREE.MathUtils.degToRad(sign * -18);
+        strip.visible = false;
+        root.add(strip);
+        waterShimmerStrips.push(strip);
+      }
+
       // 14m Waterfall Ribbon Sheet (d05_waterfall_ribbon_sheet)
       const waterfallMat = ctx.materials.water(0x7cd4f8, 0.14);
       waterfallMat.emissive = new THREE.Color(0x64c8f5);
@@ -495,6 +751,18 @@ const d05SkyCourtyard: DioramaModule = {
       const waterfallMesh = new THREE.Mesh(new THREE.BoxGeometry(1.36, 14.0, 0.16), waterfallMat);
       waterfallMesh.position.set(sign * 10, 3.0, -10.1);
       root.add(waterfallMesh);
+
+      // Translucent side-splash curtains flanking the 14m waterfall
+      const waterfallSplashSheets: THREE.Mesh[] = [];
+      for (const sideOff of [-1, 1] as const) {
+        const splashMat = ctx.materials.toon(0xe6f8ff, { transparent: true, opacity: 0.38 });
+        const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.46, 13.4, 0.1), splashMat);
+        sheet.position.set(sign * 10 + sideOff * 0.84, 2.7, -10.02);
+        sheet.rotation.y = sideOff * 0.22;
+        sheet.visible = false;
+        root.add(sheet);
+        waterfallSplashSheets.push(sheet);
+      }
 
       const waterfallFoamBands: THREE.Mesh[] = [];
       const foamMat = ctx.materials.toon(0xf5fbff, { transparent: true, opacity: 0.72 });
@@ -515,21 +783,38 @@ const d05SkyCourtyard: DioramaModule = {
       mistRing.visible = false;
       root.add(mistRing);
 
+      // Rising vertical mist rings visualizing the active UpdraftVolume column height
+      const updraftMistRings: THREE.Mesh[] = [];
+      for (let i = 0; i < 6; i++) {
+        const ringMat = ctx.materials.toon(0xf4fcff, { transparent: true, opacity: 0.6 });
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.14, 8, 20), ringMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(updraftCenter.x, updraftCenter.y + 0.5 + i * 2.1, updraftCenter.z);
+        ring.visible = false;
+        root.add(ring);
+        updraftMistRings.push(ring);
+      }
+
       return {
         side,
         sign,
         gateId,
+        updraftId,
         label,
         pedestalPos: new THREE.Vector3(px, py + 1.2, pz),
+        updraftCenter,
         crystal,
         crystalMat,
         waterMesh,
         waterMat,
         waterRipples,
+        waterShimmerStrips,
         waterfallMesh,
         waterfallMat,
         waterfallFoamBands,
+        waterfallSplashSheets,
         mistRing,
+        updraftMistRings,
         open: false,
         flowLevel: 0
       };
@@ -582,7 +867,11 @@ const d05SkyCourtyard: DioramaModule = {
       wing.waterfallMat.emissiveIntensity = 0.4;
       wing.mistRing.visible = true;
       for (const r of wing.waterRipples) r.visible = true;
+      for (const s of wing.waterShimmerStrips) s.visible = true;
       for (const b of wing.waterfallFoamBands) b.visible = true;
+      for (const sh of wing.waterfallSplashSheets) sh.visible = true;
+      for (const mr of wing.updraftMistRings) mr.visible = true;
+      ctx.collision?.setUpdraftEnabled(wing.updraftId, true);
 
       ctx.setInteractableEnabled(wing.gateId, false);
       ctx.audio.playChime(wing.side === 'west' ? 1 : 3);
@@ -680,7 +969,7 @@ const d05SkyCourtyard: DioramaModule = {
       }
     ]);
 
-    ctx.hud.setHint('WASD 攀登云阶 · [E] 开启东西水渠闸门与天球祭坛 · [V] 切换上帝视角 · [P] 拍照');
+    ctx.hud.setHint('WASD 攀登云阶 · [E] 开启东西水渠闸门与天球祭坛 · [Space] 瀑布上升气流滑翔 · [V] 切换上帝视角 · [P] 拍照');
     ctx.hud.setStatusBadge('积雨云空中庭院 · 待引流');
     ctx.audio.startAmbience('wind');
     syncObjectivesAndLead();
@@ -707,14 +996,41 @@ const d05SkyCourtyard: DioramaModule = {
               r.position.z = -8.1 - progress * 1.4;
             }
 
+            for (let i = 0; i < wing.waterShimmerStrips.length; i++) {
+              const strip = wing.waterShimmerStrips[i];
+              const shimmerProgress = (state.elapsed * 0.65 + i / wing.waterShimmerStrips.length) % 1;
+              strip.position.x = wing.sign * (9.4 - shimmerProgress * 5.8);
+              strip.position.z = -8.05 - shimmerProgress * 1.5;
+              const mat = strip.material as THREE.MeshToonMaterial;
+              mat.opacity = 0.28 + Math.sin(shimmerProgress * Math.PI) * 0.42;
+            }
+
             for (let i = 0; i < wing.waterfallFoamBands.length; i++) {
               const band = wing.waterfallFoamBands[i];
               const fallProgress = ((state.elapsed * 0.75 + i / wing.waterfallFoamBands.length) % 1);
               band.position.y = 9.8 - fallProgress * 13.6;
             }
 
+            for (let i = 0; i < wing.waterfallSplashSheets.length; i++) {
+              const sheet = wing.waterfallSplashSheets[i];
+              const mat = sheet.material as THREE.MeshToonMaterial;
+              const flutter = Math.sin(state.elapsed * 6.0 + i * 1.9 + wing.sign);
+              mat.opacity = 0.3 + flutter * 0.1;
+              sheet.scale.set(1 + flutter * 0.08, 1, 1);
+            }
+
             const pulse = 1 + Math.sin(state.elapsed * 3.8 + wing.sign) * 0.16;
             wing.mistRing.scale.set(pulse, pulse, 1);
+
+            for (let i = 0; i < wing.updraftMistRings.length; i++) {
+              const ring = wing.updraftMistRings[i];
+              const liftProgress = (state.elapsed * 0.48 + i / wing.updraftMistRings.length) % 1;
+              ring.position.y = wing.updraftCenter.y + 0.4 + liftProgress * 13.2;
+              const radiusScale = 0.85 + Math.sin(liftProgress * Math.PI) * 0.42;
+              ring.scale.set(radiusScale, radiusScale, 1);
+              const mat = ring.material as THREE.MeshToonMaterial;
+              mat.opacity = 0.12 + Math.sin(liftProgress * Math.PI) * 0.56;
+            }
           }
         }
 

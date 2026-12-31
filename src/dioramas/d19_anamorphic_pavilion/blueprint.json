@@ -1,0 +1,448 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d19_anamorphic_pavilion",
+  "title": "D19 错视回廊亭",
+  "archetype": "dual_tier_peninsula",
+  "gridM": 2.0,
+  "minPassageClearanceM": 2.0,
+  "boundsRadiusM": 34,
+  "placements": [
+    {
+      "id": "south_plaza_tile_w",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-6, -0.2, 16],
+      "scale": [2, 1, 3],
+      "role": "walkable",
+      "notes": "南侧入口阶梯中庭西翼（Y=0.0m）"
+    },
+    {
+      "id": "south_plaza_tile_c",
+      "semanticId": "stepped_plaza_tile",
+      "position": [0, -0.2, 16],
+      "scale": [1, 1, 3],
+      "role": "walkable",
+      "notes": "南侧入口阶梯中庭中轴观景台（Y=0.0m）"
+    },
+    {
+      "id": "south_plaza_tile_e",
+      "semanticId": "stepped_plaza_tile",
+      "position": [6, -0.2, 16],
+      "scale": [2, 1, 3],
+      "role": "walkable",
+      "notes": "南侧入口阶梯中庭东翼（Y=0.0m）"
+    },
+    {
+      "id": "north_lower_landing_w",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-6, -0.2, 0],
+      "scale": [2, 1, 1],
+      "role": "walkable",
+      "notes": "一层北侧水池过渡平台西翼（Y=0.0m）"
+    },
+    {
+      "id": "north_lower_landing_c",
+      "semanticId": "stepped_plaza_tile",
+      "position": [0, -0.2, 0],
+      "scale": [1, 1, 1],
+      "role": "walkable",
+      "notes": "一层北侧水池过渡平台中轴（Y=0.0m）"
+    },
+    {
+      "id": "north_lower_landing_e",
+      "semanticId": "stepped_plaza_tile",
+      "position": [6, -0.2, 0],
+      "scale": [2, 1, 1],
+      "role": "walkable",
+      "notes": "一层北侧水池过渡平台东翼（Y=0.0m）"
+    },
+    {
+      "id": "east_stair_step1_w",
+      "semanticId": "stair_2m_1m",
+      "position": [7, 0, -3],
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "东侧宽梯级 1（Y=0->1m，4m 双列宽阶梯）"
+    },
+    {
+      "id": "east_stair_step1_e",
+      "semanticId": "stair_2m_1m",
+      "position": [9, 0, -3],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "east_stair_step2_w",
+      "semanticId": "stair_2m_1m",
+      "position": [7, 1, -5],
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "东侧宽梯级 2（Y=1->2m）"
+    },
+    {
+      "id": "east_stair_step2_e",
+      "semanticId": "stair_2m_1m",
+      "position": [9, 1, -5],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "east_stair_step3_w",
+      "semanticId": "stair_2m_1m",
+      "position": [7, 2, -7],
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "东侧宽梯级 3（Y=2->3m）"
+    },
+    {
+      "id": "east_stair_step3_e",
+      "semanticId": "stair_2m_1m",
+      "position": [9, 2, -7],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "mid_east_terrace_n",
+      "semanticId": "stepped_plaza_tile",
+      "position": [8, 2.8, -10],
+      "groundSnap": false,
+      "scale": [2, 1, 1],
+      "role": "walkable",
+      "notes": "二层东侧观景台（Y=3.0m）"
+    },
+    {
+      "id": "mid_east_terrace_s",
+      "semanticId": "stepped_plaza_tile",
+      "position": [8, 2.8, -12],
+      "groundSnap": false,
+      "scale": [2, 1, 1],
+      "role": "walkable"
+    },
+    {
+      "id": "upper_west_gallery_s",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-8, 5.8, -10],
+      "groundSnap": false,
+      "scale": [2, 1, 1],
+      "role": "walkable",
+      "notes": "三层西侧上廊平台（Y=6.0m）"
+    },
+    {
+      "id": "upper_west_gallery_n",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-8, 5.8, -15],
+      "groundSnap": false,
+      "scale": [2, 1, 1.5],
+      "role": "walkable"
+    },
+    {
+      "id": "upper_north_balcony",
+      "semanticId": "stepped_plaza_tile",
+      "position": [0, 5.8, -16],
+      "groundSnap": false,
+      "scale": [2, 1, 1],
+      "role": "walkable",
+      "notes": "三层北侧双环观景挑台（Y=6.0m）"
+    },
+    {
+      "id": "belvedere_island_deck",
+      "semanticId": "stepped_plaza_tile",
+      "position": [0, 5.8, -28],
+      "groundSnap": false,
+      "scale": [3, 1, 2],
+      "role": "walkable",
+      "notes": "海滨穹顶观景亭岛屿平台（Y=6.0m）"
+    },
+    {
+      "id": "colonnade_south_w",
+      "semanticId": "med_arcade_arch_4m",
+      "position": [-9, 0, 16],
+      "rotationYDeg": 90,
+      "role": "prop",
+      "notes": "南中庭西侧石灰岩连拱柱廊"
+    },
+    {
+      "id": "colonnade_south_e",
+      "semanticId": "med_arcade_arch_4m",
+      "position": [9, 0, 16],
+      "rotationYDeg": -90,
+      "role": "prop",
+      "notes": "南中庭东侧石灰岩连拱柱廊"
+    },
+    {
+      "id": "colonnade_west_upper",
+      "semanticId": "med_arcade_arch_4m",
+      "position": [-11, 6, -13],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "role": "prop",
+      "notes": "三层西侧观海拱廊"
+    },
+    {
+      "id": "colonnade_east_mid",
+      "semanticId": "med_arcade_arch_4m",
+      "position": [11, 3, -11],
+      "rotationYDeg": -90,
+      "groundSnap": false,
+      "role": "prop",
+      "notes": "二层东侧海风拱廊"
+    },
+    {
+      "id": "roof_south_w",
+      "semanticId": "terracotta_roof_4m",
+      "position": [-9, 4.4, 16],
+      "rotationYDeg": 90,
+      "floating": true,
+      "role": "prop",
+      "notes": "南中庭西廊赤陶瓦顶（坐落于连拱顶面）"
+    },
+    {
+      "id": "roof_south_e",
+      "semanticId": "terracotta_roof_4m",
+      "position": [9, 4.4, 16],
+      "rotationYDeg": -90,
+      "floating": true,
+      "role": "prop",
+      "notes": "南中庭东廊赤陶瓦顶（坐落于连拱顶面）"
+    },
+    {
+      "id": "station_1_sight_ring",
+      "semanticId": "custom_brass_sight_ring",
+      "position": [0, 0, 10.5],
+      "rotationYDeg": 0,
+      "sizeOverride": [2.8, 3.0, 0.4],
+      "role": "landmark",
+      "notes": "一号固定观景站黄铜视窗框（朝北俯瞰下池转盘）"
+    },
+    {
+      "id": "station_1_pedestal",
+      "semanticId": "custom_viewing_station_pedestal",
+      "position": [4, 0, 11.5],
+      "rotationYDeg": -20,
+      "sizeOverride": [1.1, 1.25, 1.1],
+      "role": "interactable",
+      "notes": "一号观景站石质刻度转轮台（含单拱剪影铭刻）"
+    },
+    {
+      "id": "station_2_sight_ring",
+      "semanticId": "custom_brass_sight_ring",
+      "position": [4.5, 3, -11],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "sizeOverride": [2.8, 3.0, 0.4],
+      "role": "landmark",
+      "notes": "二号固定观景站黄铜视窗框（朝西俯瞰阶梯转盘）"
+    },
+    {
+      "id": "station_2_pedestal",
+      "semanticId": "custom_viewing_station_pedestal",
+      "position": [8, 3, -13],
+      "rotationYDeg": 60,
+      "groundSnap": false,
+      "sizeOverride": [1.1, 1.25, 1.1],
+      "role": "interactable",
+      "notes": "二号观景站石质刻度转轮台（含折梯剪影铭刻）"
+    },
+    {
+      "id": "station_3_sight_ring",
+      "semanticId": "custom_brass_sight_ring",
+      "position": [0, 6, -17.5],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "sizeOverride": [2.8, 3.0, 0.4],
+      "role": "landmark",
+      "notes": "三号固定观景站双环黄铜视窗框（朝北俯瞰天桥双环转盘）"
+    },
+    {
+      "id": "station_3_pedestal_outer",
+      "semanticId": "custom_viewing_station_pedestal",
+      "position": [-4, 6, -15.5],
+      "rotationYDeg": 20,
+      "groundSnap": false,
+      "sizeOverride": [1.1, 1.25, 1.1],
+      "role": "interactable",
+      "notes": "三号观景站外环转轮台（控制南侧过梁外环）"
+    },
+    {
+      "id": "station_3_pedestal_inner",
+      "semanticId": "custom_viewing_station_pedestal",
+      "position": [4, 6, -15.5],
+      "rotationYDeg": -20,
+      "groundSnap": false,
+      "sizeOverride": [1.1, 1.25, 1.1],
+      "role": "interactable",
+      "notes": "三号观景站内环转轮台（控制北侧过梁内环）"
+    },
+    {
+      "id": "turntable_1_base",
+      "semanticId": "custom_perspective_turntable",
+      "position": [0, -1.8, 6],
+      "groundSnap": false,
+      "sizeOverride": [4.6, 1.5, 4.6],
+      "role": "landmark",
+      "notes": "下池 1 号落地石砌转盘基座（沉于池底 Y=-1.8m）"
+    },
+    {
+      "id": "turntable_1_fragment",
+      "semanticId": "custom_anamorphic_arch_fragment",
+      "position": [0, -0.3, 6],
+      "groundSnap": false,
+      "floating": true,
+      "sizeOverride": [3.6, 1.4, 8.0],
+      "role": "landmark",
+      "notes": "1 号悬浮错视石拱残片组（对齐后锁成下池石桥）"
+    },
+    {
+      "id": "turntable_2_base",
+      "semanticId": "custom_perspective_turntable",
+      "position": [0, -1.8, -11],
+      "groundSnap": false,
+      "sizeOverride": [4.8, 4.5, 4.8],
+      "role": "landmark",
+      "notes": "中庭 2 号落地石砌转盘塔座（由池底 Y=-1.8m 托起至二层）"
+    },
+    {
+      "id": "turntable_2_fragment",
+      "semanticId": "custom_anamorphic_arch_fragment",
+      "position": [0, 3.0, -11],
+      "groundSnap": false,
+      "floating": true,
+      "sizeOverride": [8.0, 3.0, 3.6],
+      "role": "landmark",
+      "notes": "2 号分裂石阶悬浮雕塑组（对齐后锁成二层至三层阶梯桥）"
+    },
+    {
+      "id": "turntable_3_base",
+      "semanticId": "custom_perspective_turntable",
+      "position": [0, -1.8, -21],
+      "groundSnap": false,
+      "sizeOverride": [5.2, 7.5, 5.2],
+      "role": "landmark",
+      "notes": "上庭 3 号落地双环石砌转盘基座（由海床 Y=-1.8m 承托至三层）"
+    },
+    {
+      "id": "turntable_3_fragment",
+      "semanticId": "custom_anamorphic_arch_fragment",
+      "position": [0, 5.7, -21],
+      "groundSnap": false,
+      "floating": true,
+      "sizeOverride": [3.6, 1.6, 6.4],
+      "role": "landmark",
+      "notes": "3 号嵌套双环过梁雕塑组（内外双环同时对齐后锁成天桥）"
+    },
+    {
+      "id": "belvedere_dome",
+      "semanticId": "conservatory_dome_hero",
+      "position": [0, 6, -28],
+      "groundSnap": false,
+      "scale": [0.78, 0.78, 0.78],
+      "role": "landmark",
+      "notes": "海滨穹顶观景亭主体（坐落于北侧观景岛 Y=6.0m）"
+    },
+    {
+      "id": "belvedere_solar_bell",
+      "semanticId": "custom_belvedere_sundial_bell",
+      "position": [0, 6, -28],
+      "groundSnap": false,
+      "sizeOverride": [1.6, 2.8, 1.6],
+      "role": "interactable",
+      "notes": "穹顶中央日晷铜钟，敲响后点亮全庭三道错视光线"
+    },
+    {
+      "id": "railing_south_w",
+      "semanticId": "railing_2m_iron",
+      "position": [-6, 0, 10],
+      "scale": [3, 1, 1],
+      "role": "prop"
+    },
+    {
+      "id": "railing_south_e",
+      "semanticId": "railing_2m_iron",
+      "position": [6, 0, 10],
+      "scale": [3, 1, 1],
+      "role": "prop"
+    },
+    {
+      "id": "bench_south_w",
+      "semanticId": "bench_cozy",
+      "position": [-5, 0, 19],
+      "rotationYDeg": 20,
+      "role": "prop"
+    },
+    {
+      "id": "lamp_south_w",
+      "semanticId": "lamp_post",
+      "position": [-7, 0, 12],
+      "role": "prop"
+    },
+    {
+      "id": "lamp_south_e",
+      "semanticId": "lamp_post",
+      "position": [7, 0, 19],
+      "role": "prop"
+    },
+    {
+      "id": "shrub_south_w",
+      "semanticId": "shrub_round",
+      "position": [-8, 0, 20],
+      "role": "foliage"
+    },
+    {
+      "id": "flowers_south_e",
+      "semanticId": "wildflower_cluster",
+      "position": [8, 0, 13],
+      "role": "foliage"
+    }
+  ],
+  "requestedAssets": [
+    {
+      "semanticId": "custom_brass_sight_ring",
+      "name": "Fixed Brass Sight-Ring Aperture",
+      "category": "landmark",
+      "approxSizeM": [2.8, 3.0, 0.4],
+      "purpose": "固定观景站黄铜透视取景环，内嵌准星与目标拱券轮廓标线，引导玩家推演对齐角度并可在锁定后穿行",
+      "styleNotes": "奶油石灰岩双柱基座 + 复古做旧黄铜大圆环 + 发光金丝刻度准星",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_perspective_turntable",
+      "name": "Grounded Stone Perspective Turntable",
+      "category": "arch",
+      "approxSizeM": [4.8, 4.5, 4.8],
+      "purpose": "坐落于海池底部的石砌阶梯转盘基座，承载可按 45° 步进旋转的悬浮建筑雕塑与黄铜齿环",
+      "styleNotes": "层叠奶油灰岩鼓座 + 底部潮汐浸润基脚 + 顶面黄铜 8 等分罗盘刻度环",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_anamorphic_arch_fragment",
+      "name": "Suspended Anamorphic Arch & Stair Fragments",
+      "category": "arch",
+      "approxSizeM": [3.6, 1.6, 8.0],
+      "purpose": "架设于转盘黄铜悬臂上的分离石拱、折梯与双环过梁残片，对齐观景站视线后无缝锁合为可行走石桥",
+      "styleNotes": "暖白石灰岩切块 + 赤陶嵌边 + 对齐时点亮的暖金镶嵌光缝",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_viewing_station_pedestal",
+      "name": "Inscribed Viewing Station Dial Pedestal",
+      "category": "interactable",
+      "approxSizeM": [1.1, 1.25, 1.1],
+      "purpose": "观景站交互石座，顶面铭刻目标建筑剪影参考图与可旋转黄铜手轮，驱动对应转盘步进旋转",
+      "styleNotes": "切角奶油石墩 + 镶铜剪影铭牌 + 8 齿黄铜舵轮 + 对齐进度发光指示环",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_belvedere_sundial_bell",
+      "name": "Belvedere Pavilion Sundial Solar Bell",
+      "category": "interactable",
+      "approxSizeM": [1.6, 2.8, 1.6],
+      "purpose": "海滨观景亭穹顶中央的日晷青铜钟，通关敲响后点亮全庭三道金色透视光线并触发合鸣演出",
+      "styleNotes": "阶梯石座日晷盘 + 拱形黄铜钟架 + 暖金吊钟与太阳光晕粒子",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    }
+  ]
+}
