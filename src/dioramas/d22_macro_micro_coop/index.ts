@@ -7,6 +7,8 @@ import {
 } from '../../engine/coop-mechanics';
 import { disposeObjectTree } from '../../engine/palette';
 import type {
+  ActiveToolUseInfo,
+  CommandTargetSpec,
   CompanionCommandInfo,
   CustomActionButton,
   DioramaContext,
@@ -25,6 +27,19 @@ const SKIP_BLUEPRINT_IDS = [
   'd22_outer_ring_console',
   'd22_louver_brake_lever'
 ];
+
+const NON_BLOCKING_MICRO_PROP_IDS = [
+  'd22_micro_brass_globe',
+  'd22_micro_ship_in_bottle',
+  'd22_micro_lighthouse_snowglobe',
+  'd22_micro_vintage_books',
+  'd22_micro_open_notebook',
+  'd22_micro_ceramic_mug'
+];
+
+const CMD_TARGET_DRAWER_PORTAL = 'd22_cmd_drawer_portal';
+const CMD_TARGET_INTERNAL_LATCH = 'd22_cmd_internal_latch';
+const CMD_TARGET_INNER_PROJECTOR = 'd22_cmd_inner_projector';
 
 const PUZZLE_FLOOR_Y = 0.35;
 const OUTER_RING_INITIAL_ANGLE = Math.PI / 2; // 90 deg (misaligned)
@@ -54,7 +69,8 @@ export interface D22DebugHandle {
   toggleLouver: (open?: boolean) => void;
   rotateInnerRingByDeg: (deg: number) => void;
   toggleChute: (tilted?: boolean) => void;
-  triggerCompanionCommand: () => void;
+  triggerCompanionCommand: (info?: CompanionCommandInfo) => void;
+  triggerInspectionPulse: () => void;
   getOuterDrawerAlignment: () => PortalAlignmentResult;
   getDrawerInnerAlignment: () => PortalAlignmentResult;
   getCompanionLocalPosition: () => THREE.Vector3;
@@ -93,7 +109,9 @@ export const d22MacroMicroCoop: DioramaModule = {
     const atmosphere = ctx.applyAtmosphere?.('coastal', {
       shadowFrustumExtent: 38,
       practicalLights: [
-        { position: [0, 4.4, 0], color: 0xffdf9a, intensity: 1.8, distance: 14 }
+        { position: [0, 4.4, 0], color: 0xffdf9a, intensity: 1.8, distance: 14 },
+        { position: [-11.5, 3.6, 11.5], color: 0xffcb82, intensity: 1.4, distance: 12 },
+        { position: [11.5, 3.6, -8.5], color: 0xffcb82, intensity: 1.4, distance: 12 }
       ]
     });
 
@@ -105,8 +123,10 @@ export const d22MacroMicroCoop: DioramaModule = {
       autoCollide: true,
       excludeCollisionIds: [
         ...SKIP_BLUEPRINT_IDS,
+        ...NON_BLOCKING_MICRO_PROP_IDS,
         'd22_east_watchmaker_desk',
-        'd22_south_maquette_box'
+        'd22_south_maquette_box',
+        'd22_citrus_trellis_south'
       ]
     });
 
@@ -350,6 +370,29 @@ export const d22MacroMicroCoop: DioramaModule = {
       constellationHalo.add(star);
     }
 
+    // Active Inspection Pulse visuals (expanding macro-ping ring + companion locator beacon)
+    const pulseRingMat = ctx.materials.glow(0x6be0d8, 1.45);
+    pulseRingMat.transparent = true;
+    pulseRingMat.opacity = 0;
+    pulseRingMat.side = THREE.DoubleSide;
+    const pulseRingMesh = new THREE.Mesh(new THREE.RingGeometry(0.65, 0.92, 48), pulseRingMat);
+    pulseRingMesh.rotation.x = -Math.PI / 2;
+    pulseRingMesh.position.set(0, PUZZLE_FLOOR_Y + 0.08, 0);
+    pulseRingMesh.visible = false;
+    root.add(pulseRingMesh);
+
+    const companionBeaconMat = ctx.materials.glow(0xffd275, 1.35);
+    companionBeaconMat.transparent = true;
+    companionBeaconMat.opacity = 0;
+    companionBeaconMat.side = THREE.DoubleSide;
+    const companionBeaconMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.34, 3.0, 16, 1, true),
+      companionBeaconMat
+    );
+    companionBeaconMesh.position.set(0, PUZZLE_FLOOR_Y + 1.5, 0);
+    companionBeaconMesh.visible = false;
+    root.add(companionBeaconMesh);
+
     // === Exterior Control Consoles (Interactable Targets) ===
     const outerConsoleObj = new THREE.Group();
     outerConsoleObj.position.set(0, 0, 6);
@@ -507,7 +550,16 @@ export const d22MacroMicroCoop: DioramaModule = {
     let domeUnlocked = false;
     let domeOpenAmount = 0;
     let companionCmdCount = 0;
+    let inspectionPulseCount = 0;
+    let pulseTimer = 0;
+    const PULSE_DURATION_SEC = 1.15;
+    let pulseAligned = false;
     let lastHandoff: FrameHandoffResult | null = null;
+
+    const scratchDrawerPortalWorld = new THREE.Vector3();
+    const scratchLatchWorld = new THREE.Vector3();
+    const scratchProjectorWorld = new THREE.Vector3();
+    const scratchCompanionWorld = new THREE.Vector3();
 
     const getOuterDrawerAlignment = () =>
       frameGraph.arePortalsAligned('outer_east', 'drawer_west', {
@@ -521,7 +573,85 @@ export const d22MacroMicroCoop: DioramaModule = {
         minFacingDot: 0.75
       });
 
+    const getFrameDisplayName = (frameId: string | null): string => {
+      if (frameId === 'ring_outer') return '外环';
+      if (frameId === 'drawer_atelier') return '抽屉工坊';
+      if (frameId === 'ring_inner') return '内环';
+      return '庭院';
+    };
+
+    const getActiveBeatAndAlignment = (): {
+      beatNum: number;
+      frameName: string;
+      aligned: boolean;
+      statusText: string;
+      toastText: string;
+    } => {
+      const frameId = frameGraph.getCompanionFrameId();
+      const frameName = getFrameDisplayName(frameId);
+      const outerDrawerAlign = getOuterDrawerAlignment();
+      const drawerInnerAlign = getDrawerInnerAlignment();
+
+      if (domeUnlocked) {
+        return {
+          beatNum: 4,
+          frameName,
+          aligned: true,
+          statusText: '星穹已启',
+          toastText: '✨ 宏观探测脉冲：6m 天文穹顶已全频共振启幕！'
+        };
+      }
+      if (!outerAligned) {
+        return {
+          beatNum: 1,
+          frameName,
+          aligned: false,
+          statusText: '东门未对齐',
+          toastText: `📡 探测脉冲：同伴位于${frameName} · 外环东门未对齐（请旋转南侧外环摇柄）`
+        };
+      }
+      if (!companionInDrawer) {
+        return {
+          beatNum: 2,
+          frameName,
+          aligned: outerDrawerAlign.aligned,
+          statusText: outerDrawerAlign.aligned ? '东门已对齐' : '抽屉待拉出',
+          toastText: outerDrawerAlign.aligned
+            ? `📡 探测脉冲：同伴位于${frameName} · 外环↔抽屉门洞已对齐，按 [F] 跨帧进入！`
+            : `📡 探测脉冲：同伴位于${frameName} · 外环已就位，请拉出东侧 2m 抽屉对齐门洞`
+        };
+      }
+      if (!innerRingAligned) {
+        const ready = louverOpen && internalLatchHeld;
+        return {
+          beatNum: 3,
+          frameName,
+          aligned: ready,
+          statusText: ready ? '内卡扣已按住' : louverOpen ? '待按住内卡扣' : '待开天窗引光',
+          toastText: ready
+            ? `📡 探测脉冲：同伴位于${frameName} · 内卡扣已按住，可从外部旋转内环！`
+            : louverOpen
+              ? `📡 探测脉冲：同伴位于${frameName} · 天窗已开，瞄准抽屉内卡扣按 [F] 按住！`
+              : `📡 探测脉冲：同伴位于${frameName} · 请拨开西侧屋顶天窗照亮内部卡扣`
+        };
+      }
+      const readyForFinale = starCoreDelivered && drawerInnerAlign.aligned;
+      return {
+        beatNum: 4,
+        frameName,
+        aligned: readyForFinale,
+        statusText: readyForFinale ? '内环通道对齐' : starCoreDelivered ? '内环门待对齐' : '星核待送入',
+        toastText: readyForFinale
+          ? `📡 探测脉冲：同伴位于${frameName} · 星核已入内环，按 [F] 瞄准星象投影仪启幕！`
+          : `📡 探测脉冲：同伴位于${frameName} · 内环门已对齐，请倾斜北侧重力滑槽送入星核`
+      };
+    };
+
     const syncHud = () => {
+      const beatInfo = getActiveBeatAndAlignment();
+      const beatLabel = domeUnlocked ? '已完成 4/4' : `Beat ${beatInfo.beatNum}/4`;
+      ctx.hud.setStatusBadge(`${beatLabel} · 同伴:${beatInfo.frameName} · ${beatInfo.statusText}`);
+
       ctx.hud.setObjectives([
         { id: 'beat1', label: '① 旋转外环对齐东侧刻度（带盒内同伴平滑随行）', done: outerAligned },
         { id: 'beat2', label: '② 拉出 2m 抽屉并按 [F] 送同伴跨帧进入工坊', done: companionInDrawer },
@@ -627,12 +757,116 @@ export const d22MacroMicroCoop: DioramaModule = {
       syncHud();
     };
 
-    const handleCompanionCommand = (_info?: CompanionCommandInfo) => {
+    const triggerInspectionPulse = () => {
+      inspectionPulseCount++;
+      const beatInfo = getActiveBeatAndAlignment();
+      pulseAligned = beatInfo.aligned;
+      pulseTimer = PULSE_DURATION_SEC;
+
+      const tintHex = pulseAligned ? 0x6be0d8 : 0xff9a5a;
+      pulseRingMat.color.setHex(tintHex);
+      pulseRingMat.emissive.setHex(tintHex);
+      pulseRingMat.opacity = 0.85;
+      pulseRingMesh.scale.setScalar(0.5);
+      pulseRingMesh.visible = true;
+
+      if (companion.getWorldPosition) {
+        companion.getWorldPosition(scratchCompanionWorld);
+      } else {
+        companion.root.getWorldPosition(scratchCompanionWorld);
+      }
+      companionBeaconMat.color.setHex(pulseAligned ? 0xffd275 : 0xff9a5a);
+      companionBeaconMat.emissive.setHex(pulseAligned ? 0xffd275 : 0xff9a5a);
+      companionBeaconMat.opacity = 0.72;
+      companionBeaconMesh.position.set(
+        scratchCompanionWorld.x,
+        Math.max(PUZZLE_FLOOR_Y, scratchCompanionWorld.y) + 1.5,
+        scratchCompanionWorld.z
+      );
+      companionBeaconMesh.visible = true;
+
+      ctx.audio.playChime(pulseAligned ? 2 : 0);
+      ctx.hud.showToast(beatInfo.toastText, 2600);
+      syncHud();
+    };
+
+    const syncCommandTargets = () => {
+      if (typeof ctx.registerCommandTarget !== 'function') return;
+
+      drawerGroup.updateMatrixWorld();
+      innerRingGroup.updateMatrixWorld();
+
+      scratchDrawerPortalWorld.copy(DRAWER_ENTRY_LOCAL);
+      drawerGroup.localToWorld(scratchDrawerPortalWorld);
+
+      scratchLatchWorld.copy(DRAWER_LATCH_LOCAL);
+      drawerGroup.localToWorld(scratchLatchWorld);
+
+      scratchProjectorWorld.copy(INNER_PROJECTOR_LOCAL);
+      innerRingGroup.localToWorld(scratchProjectorWorld);
+
+      const currentFrame = frameGraph.getCompanionFrameId();
+      const outerDrawerAlign = getOuterDrawerAlignment();
+
+      const specs: CommandTargetSpec[] = [
+        {
+          id: CMD_TARGET_DRAWER_PORTAL,
+          label: '抽屉工坊门洞',
+          actionVerb: outerDrawerAlign.aligned
+            ? '送同伴跨帧进入抽屉工坊'
+            : '先对齐外环与抽屉门洞再派入',
+          object: drawerFloor,
+          position: scratchDrawerPortalWorld.clone().add(new THREE.Vector3(0, 0.75, 0)),
+          ringPosition: scratchDrawerPortalWorld.clone(),
+          radius: 1.8,
+          ringRadius: 0.75,
+          enabled: currentFrame === 'ring_outer' && !domeUnlocked
+        },
+        {
+          id: CMD_TARGET_INTERNAL_LATCH,
+          label: '抽屉内部黄铜卡扣',
+          actionVerb: louverOpen ? '让同伴按住内部卡扣解锁内环' : '先开屋顶天窗照亮内卡扣再按住',
+          object: latchPin,
+          position: scratchLatchWorld.clone().add(new THREE.Vector3(0, 0.55, 0)),
+          ringPosition: scratchLatchWorld.clone(),
+          radius: 1.6,
+          ringRadius: 0.65,
+          enabled: currentFrame === 'drawer_atelier' && !innerRingAligned && !domeUnlocked
+        },
+        {
+          id: CMD_TARGET_INNER_PROJECTOR,
+          label: '内环机械星象投影仪',
+          actionVerb: starCoreDelivered
+            ? '派同伴进内环装入星核点亮穹顶'
+            : '先倾斜滑槽送入星核再派入内环',
+          object: projectorSphere,
+          position: scratchProjectorWorld.clone().add(new THREE.Vector3(0, 1.0, 0)),
+          ringPosition: scratchProjectorWorld.clone(),
+          radius: 1.9,
+          ringRadius: 0.85,
+          enabled:
+            ((currentFrame === 'drawer_atelier' && innerRingAligned) || currentFrame === 'ring_inner') &&
+            !domeUnlocked
+        }
+      ];
+
+      for (const spec of specs) {
+        ctx.registerCommandTarget(spec);
+      }
+    };
+
+    const handleCompanionCommand = (info?: CompanionCommandInfo) => {
       companionCmdCount++;
       const currentFrame = frameGraph.getCompanionFrameId();
+      const targetId = info?.targetId ?? null;
 
       // Step 1: Companion in ring_outer -> cross into drawer_atelier once portals align
-      if (currentFrame === 'ring_outer') {
+      if (targetId === CMD_TARGET_DRAWER_PORTAL || (!targetId && currentFrame === 'ring_outer')) {
+        if (currentFrame !== 'ring_outer') {
+          ctx.audio.playInteract();
+          companion.say('我已经离开外环啦！', 2.4);
+          return;
+        }
         const res = frameGraph.handoffCompanion(companion, 'drawer_atelier', {
           viaPortals: ['outer_east', 'drawer_west'],
           portalOptions: { maxDistanceM: 0.85, minFacingDot: 0.75 },
@@ -653,48 +887,66 @@ export const d22MacroMicroCoop: DioramaModule = {
         return;
       }
 
-      // Step 2: Companion in drawer_atelier -> hold internal latch (Beat 3) OR cross into ring_inner (Beat 4)
-      if (currentFrame === 'drawer_atelier') {
-        if (!innerRingAligned) {
-          companion.commandHold?.(
-            DRAWER_LATCH_LOCAL,
-            louverOpen
-              ? '我按住内部卡扣了！现在从外面旋转内环吧！'
-              : '我先站到卡扣旁，帮我拨开屋顶天窗照亮棘爪！',
-            'local'
-          );
+      // Step 2: Companion in drawer_atelier -> hold internal latch (Beat 3)
+      if (
+        targetId === CMD_TARGET_INTERNAL_LATCH ||
+        (!targetId && currentFrame === 'drawer_atelier' && !innerRingAligned)
+      ) {
+        if (currentFrame !== 'drawer_atelier') {
           ctx.audio.playInteract();
-          syncHud();
+          companion.say('先让我跨进抽屉工坊才能按住内部卡扣！', 2.8);
           return;
         }
-
-        if (!starCoreDelivered) {
-          companion.say('内环门开了，但星核还没滚下来！先倾斜北侧重力滑槽吧！', 3.4);
-          ctx.audio.playInteract();
-          return;
-        }
-
-        const res = frameGraph.handoffCompanion(companion, 'ring_inner', {
-          viaPortals: ['drawer_west', 'inner_entry'],
-          portalOptions: { maxDistanceM: 1.5, minFacingDot: 0.75 },
-          targetLocalPos: INNER_PROJECTOR_LOCAL,
-          speech: '我进到内环了！马上把星核装进天文投影仪！'
-        });
-        lastHandoff = res;
-        if (res.ok) {
-          companionInInnerRing = true;
-          ctx.audio.playChime(3);
-        } else {
-          companion.say('内环门洞还没对齐，请再转一下内环！', 3.0);
-        }
+        companion.commandHold?.(
+          DRAWER_LATCH_LOCAL,
+          louverOpen
+            ? '我按住内部卡扣了！现在从外面旋转内环吧！'
+            : '我先站到卡扣旁，帮我拨开屋顶天窗照亮棘爪！',
+          'local'
+        );
+        ctx.audio.playInteract();
         syncHud();
         return;
       }
 
-      // Step 3: Companion in ring_inner -> socket star core
-      if (currentFrame === 'ring_inner' && !domeUnlocked) {
-        companion.commandHold?.(INNER_PROJECTOR_LOCAL, '星核就位，准备开启天文穹顶！', 'local');
-        ctx.audio.playInteract();
+      // Step 3: Companion in drawer_atelier (inner aligned) -> cross into ring_inner, or in ring_inner -> socket star core
+      if (
+        targetId === CMD_TARGET_INNER_PROJECTOR ||
+        (!targetId && (currentFrame === 'drawer_atelier' || currentFrame === 'ring_inner'))
+      ) {
+        if (currentFrame === 'drawer_atelier') {
+          if (!innerRingAligned) {
+            companion.say('内环还没对齐呢！先开天窗按住卡扣并旋转内环！', 3.2);
+            ctx.audio.playInteract();
+            return;
+          }
+          if (!starCoreDelivered) {
+            companion.say('内环门开了，但星核还没滚下来！先倾斜北侧重力滑槽吧！', 3.4);
+            ctx.audio.playInteract();
+            return;
+          }
+
+          const res = frameGraph.handoffCompanion(companion, 'ring_inner', {
+            viaPortals: ['drawer_west', 'inner_entry'],
+            portalOptions: { maxDistanceM: 1.5, minFacingDot: 0.75 },
+            targetLocalPos: INNER_PROJECTOR_LOCAL,
+            speech: '我进到内环了！马上把星核装进天文投影仪！'
+          });
+          lastHandoff = res;
+          if (res.ok) {
+            companionInInnerRing = true;
+            ctx.audio.playChime(3);
+          } else {
+            companion.say('内环门洞还没对齐，请再转一下内环！', 3.0);
+          }
+          syncHud();
+          return;
+        }
+
+        if (currentFrame === 'ring_inner' && !domeUnlocked) {
+          companion.commandHold?.(INNER_PROJECTOR_LOCAL, '星核就位，准备开启天文穹顶！', 'local');
+          ctx.audio.playInteract();
+        }
       }
     };
 
@@ -744,11 +996,16 @@ export const d22MacroMicroCoop: DioramaModule = {
       onInteract: () => toggleChute()
     });
 
+    const unsubTool = ctx.onActiveToolUse?.((_info: ActiveToolUseInfo) => {
+      triggerInspectionPulse();
+    });
+
     const unsubCompanion = ctx.onCompanionCommand?.((info) => {
       handleCompanionCommand(info);
     });
 
-    ctx.hud.setHint('绕机关盒操作 [E] 摇柄重构空间 · 按 [F] 指挥盒内同伴跨帧穿行与按住内卡扣');
+    ctx.hud.setHint('按 [Q]/左键 发射宏观探测脉冲 · 绕机关盒操作 [E] 摇柄 · 瞄准门洞按 [F] 指挥盒内同伴');
+    syncCommandTargets();
     syncHud();
 
     // === Core Simulation Step ===
@@ -759,14 +1016,45 @@ export const d22MacroMicroCoop: DioramaModule = {
       frameGraph.step(safeDt);
 
       // Beat 1 & 2 alignment checks
+      const prevOuterAligned = outerAligned;
+      const prevDrawerExtended = drawerExtended;
       outerAligned = isAngleNear(frameGraph.getRingAngle('ring_outer'), 0);
       drawerExtended = frameGraph.getDrawerOffset('drawer_atelier') >= DRAWER_MAX_SLIDE_M - 0.08;
+      if (outerAligned !== prevOuterAligned || drawerExtended !== prevDrawerExtended) {
+        syncHud();
+      }
+
+      // Update active inspection pulse animation
+      let pulseBoost = 0;
+      if (pulseTimer > 0) {
+        pulseTimer = Math.max(0, pulseTimer - safeDt);
+        const progress = 1 - pulseTimer / PULSE_DURATION_SEC;
+        pulseBoost = Math.sin(progress * Math.PI) * 1.4;
+        pulseRingMesh.scale.setScalar(THREE.MathUtils.lerp(0.5, 4.2, progress));
+        pulseRingMat.opacity = (1 - progress) * 0.85;
+        companionBeaconMat.opacity = (1 - progress) * 0.72;
+        if (companion.getWorldPosition) {
+          companion.getWorldPosition(scratchCompanionWorld);
+        } else {
+          companion.root.getWorldPosition(scratchCompanionWorld);
+        }
+        companionBeaconMesh.position.set(
+          scratchCompanionWorld.x,
+          Math.max(PUZZLE_FLOOR_Y, scratchCompanionWorld.y) + 1.5,
+          scratchCompanionWorld.z
+        );
+        if (pulseTimer <= 0) {
+          pulseRingMesh.visible = false;
+          companionBeaconMesh.visible = false;
+        }
+      }
 
       // Update visual feedback for portals & skylight louver
       const outerDrawerAlign = getOuterDrawerAlignment();
-      (outerPortalBeacon.material as THREE.MeshStandardMaterial).emissiveIntensity = outerDrawerAlign.aligned
-        ? 1.8
-        : 0.45;
+      (outerPortalBeacon.material as THREE.MeshStandardMaterial).emissiveIntensity =
+        (outerDrawerAlign.aligned ? 1.8 : 0.45) + pulseBoost;
+      (innerPortalArch.material as THREE.MeshStandardMaterial).emissiveIntensity =
+        (innerRingAligned ? 1.65 : 0.65) + pulseBoost * 0.85;
 
       const louverAngle = frameGraph.getLouverAngle('louver_roof');
       sunbeamShaft.visible = louverAngle > THREE.MathUtils.degToRad(20);
@@ -787,7 +1075,7 @@ export const d22MacroMicroCoop: DioramaModule = {
         internalLatchHeld = false;
       }
 
-      latchPinMat.emissiveIntensity = internalLatchHeld && louverOpen ? 1.8 : 0.45;
+      latchPinMat.emissiveIntensity = (internalLatchHeld && louverOpen ? 1.8 : 0.45) + pulseBoost * 0.9;
       latchPin.position.y = internalLatchHeld ? 0.24 : 0.42;
 
       const innerNowAligned = isAngleNear(frameGraph.getRingAngle('ring_inner'), Math.PI);
@@ -843,6 +1131,7 @@ export const d22MacroMicroCoop: DioramaModule = {
 
       outerConsoleWheel.rotation.z = frameGraph.getRingAngle('ring_outer');
       innerGear.rotation.z = frameGraph.getRingAngle('ring_inner');
+      syncCommandTargets();
     };
 
     const debugHandle: D22DebugHandle = {
@@ -851,7 +1140,8 @@ export const d22MacroMicroCoop: DioramaModule = {
       toggleLouver,
       rotateInnerRingByDeg,
       toggleChute,
-      triggerCompanionCommand: () => handleCompanionCommand(),
+      triggerCompanionCommand: (info?: CompanionCommandInfo) => handleCompanionCommand(info),
+      triggerInspectionPulse,
       getOuterDrawerAlignment,
       getDrawerInnerAlignment,
       getCompanionLocalPosition: () => companion.root.position.clone(),
@@ -900,6 +1190,7 @@ export const d22MacroMicroCoop: DioramaModule = {
           companionInInnerRing,
           domeUnlocked,
           companionCmdCount,
+          inspectionPulseCount,
           companionState: companion.getState(),
           _debug: debugHandle
         };
@@ -994,7 +1285,11 @@ export const d22MacroMicroCoop: DioramaModule = {
       },
 
       dispose() {
+        unsubTool?.();
         unsubCompanion?.();
+        ctx.unregisterCommandTarget?.(CMD_TARGET_DRAWER_PORTAL);
+        ctx.unregisterCommandTarget?.(CMD_TARGET_INTERNAL_LATCH);
+        ctx.unregisterCommandTarget?.(CMD_TARGET_INNER_PROJECTOR);
         companion.detachFromFrame?.(ctx.scene);
         ctx.hud.setCustomActions([]);
         atmosphere?.dispose();
