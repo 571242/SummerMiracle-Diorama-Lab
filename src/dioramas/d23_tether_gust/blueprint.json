@@ -1,0 +1,415 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d23_tether_gust",
+  "title": "D23 · 牵引风筝与海崖气流（Tether & Gust Co-op）",
+  "archetype": "dual_tier_peninsula",
+  "scaleNote": "1 unit = 1 meter, Y-up, North = -Z. Aligned with local Godot 4.8 expansion footprints (kit_g2_beach_station_summer, kit_g2_stargazing_camp, kit_exp_mechanisms_world, kit_terrain_coastal_macro). Grounded placements use default groundSnap (position[1] = 0 offset above terrainHeight). All main paths >= 2.0m wide.",
+  "boundsRadius": 44,
+  "placements": [
+    {
+      "id": "d23_station_canopy",
+      "semanticId": "summer_rail_platform_canopy",
+      "role": "walkable",
+      "position": [8.5, 0.0, 19.5],
+      "rotationYDeg": 0,
+      "notes": "海滨车站遮阳棚（Tier 1 东侧起航站台）"
+    },
+    {
+      "id": "d23_shaved_ice_hut",
+      "semanticId": "summer_shaved_ice_hut_mini",
+      "role": "prop",
+      "position": [13.2, 0.0, 14.5],
+      "rotationYDeg": -90,
+      "notes": "夏日刨冰小屋"
+    },
+    {
+      "id": "d23_cycle_rental",
+      "semanticId": "summer_cycle_rental_stand",
+      "role": "prop",
+      "position": [-12.5, 0.0, 21.0],
+      "rotationYDeg": 90,
+      "notes": "海滨单车租借架"
+    },
+    {
+      "id": "d23_parasol_west",
+      "semanticId": "summer_beach_parasol_loungers",
+      "role": "prop",
+      "position": [-13.5, 0.0, 16.5],
+      "rotationYDeg": 15,
+      "notes": "海岸遮阳伞躺椅组（西侧视觉提示伞降滑翔）"
+    },
+    {
+      "id": "d23_parasol_east",
+      "semanticId": "summer_beach_parasol_loungers",
+      "role": "prop",
+      "position": [5.5, 0.0, 14.5],
+      "rotationYDeg": -15,
+      "notes": "海岸遮阳伞躺椅组（东侧海滩区）"
+    },
+    {
+      "id": "d23_bench_planter_w",
+      "semanticId": "summer_coastal_bench_planter",
+      "role": "prop",
+      "position": [-6.0, 0.0, 22.5],
+      "rotationYDeg": 0,
+      "notes": "海滨花池长椅（西南）"
+    },
+    {
+      "id": "d23_bench_planter_e",
+      "semanticId": "summer_coastal_bench_planter",
+      "role": "prop",
+      "position": [6.0, 0.0, 22.8],
+      "rotationYDeg": 0,
+      "notes": "海滨花池长椅（东南）"
+    },
+    {
+      "id": "d23_kayak_rack",
+      "semanticId": "summer_kayak_paddle_rack",
+      "role": "prop",
+      "position": [11.8, 0.0, 9.2],
+      "rotationYDeg": 0,
+      "notes": "海滨皮划艇桨架"
+    },
+    {
+      "id": "d23_signpost_station",
+      "semanticId": "summer_wooden_signpost_arrows",
+      "role": "prop",
+      "position": [1.8, 0.0, 18.2],
+      "rotationYDeg": -20,
+      "notes": "木质海崖路牌"
+    },
+    {
+      "id": "d23_bollard_row_w",
+      "semanticId": "summer_stone_pier_bollard_row",
+      "role": "prop",
+      "position": [-13.2, 0.0, 8.2],
+      "rotationYDeg": 0,
+      "notes": "西侧石砌防波柱列"
+    },
+    {
+      "id": "d23_bollard_row_e",
+      "semanticId": "summer_stone_pier_bollard_row",
+      "role": "prop",
+      "position": [4.5, 0.0, 8.6],
+      "rotationYDeg": 0,
+      "notes": "东侧石砌防波柱列"
+    },
+    {
+      "id": "d23_coin_telescope",
+      "semanticId": "summer_telescope_coin_viewer",
+      "role": "prop",
+      "position": [-1.2, 0.0, 9.5],
+      "rotationYDeg": 0,
+      "notes": "投币观海望远镜"
+    },
+    {
+      "id": "d23_beach_shower",
+      "semanticId": "summer_wooden_beach_shower",
+      "role": "prop",
+      "position": [13.5, 0.0, 20.5],
+      "rotationYDeg": -90,
+      "notes": "木质海滩冲淋柱"
+    },
+    {
+      "id": "d23_kite_reel_rack",
+      "semanticId": "camp_coastal_kite_reel_rack",
+      "role": "prop",
+      "position": [-9.6, 0.0, 12.2],
+      "rotationYDeg": 15,
+      "notes": "海岸风筝线轮架（起段风筝牵引地标）"
+    },
+    {
+      "id": "d23_driftwood_bench_t1",
+      "semanticId": "camp_driftwood_log_bench",
+      "role": "prop",
+      "position": [-4.0, 0.0, 17.5],
+      "rotationYDeg": 10,
+      "notes": "浮木海崖长椅"
+    },
+    {
+      "id": "d23_lantern_t1_w",
+      "semanticId": "camp_hurricane_lantern_pole",
+      "role": "prop",
+      "position": [-8.2, 0.0, 16.5],
+      "rotationYDeg": 0,
+      "notes": "防风马灯立杆（西）"
+    },
+    {
+      "id": "d23_lantern_t1_e",
+      "semanticId": "camp_hurricane_lantern_pole",
+      "role": "prop",
+      "position": [9.2, 0.0, 16.5],
+      "rotationYDeg": 0,
+      "notes": "防风马灯立杆（东）"
+    },
+    {
+      "id": "d23_beat1_tether_anchor",
+      "semanticId": "custom_tether_pulley_anchor",
+      "role": "interactable",
+      "position": [-6.0, 0.0, 10.2],
+      "rotationYDeg": 0,
+      "sizeOverride": [1.4, 1.9, 1.4],
+      "notes": "【起】风筝绞盘牵引锚座，拉动激活第一段上升气流"
+    },
+    {
+      "id": "d23_beat1_updraft",
+      "semanticId": "custom_updraft_ribbon_column",
+      "role": "effect",
+      "floating": true,
+      "groundSnap": false,
+      "position": [-6.0, 0.0, 5.2],
+      "rotationYDeg": 0,
+      "sizeOverride": [3.2, 5.6, 3.2],
+      "notes": "【起】第一段海崖上升气流柱"
+    },
+    {
+      "id": "d23_west_gazebo",
+      "semanticId": "exp_cliff_terrace_gazebo",
+      "role": "walkable",
+      "position": [-11.0, 0.0, -7.0],
+      "rotationYDeg": 0,
+      "notes": "Tier 2 西岬观海凉亭"
+    },
+    {
+      "id": "d23_west_chairs",
+      "semanticId": "camp_folding_canvas_chairs_2x",
+      "role": "prop",
+      "position": [-11.5, 0.0, 0.0],
+      "rotationYDeg": 35,
+      "notes": "Tier 2 西岬帆布折椅"
+    },
+    {
+      "id": "d23_beat2_counterweight_anchor",
+      "semanticId": "custom_tether_pulley_anchor",
+      "role": "interactable",
+      "position": [-4.2, 0.0, -3.5],
+      "rotationYDeg": 90,
+      "sizeOverride": [1.4, 1.9, 1.4],
+      "notes": "【承】滑轮配重牵引锚座，长按拉住升起挡风闸板维持跨谷气流"
+    },
+    {
+      "id": "d23_beat3_vane_west",
+      "semanticId": "custom_wind_deflector_vane",
+      "role": "interactable",
+      "position": [-4.5, 0.0, -8.5],
+      "rotationYDeg": 0,
+      "sizeOverride": [2.2, 3.4, 0.9],
+      "notes": "【转】西侧可偏转海风导流风帆"
+    },
+    {
+      "id": "d23_beat2_updraft",
+      "semanticId": "custom_updraft_ribbon_column",
+      "role": "effect",
+      "floating": true,
+      "groundSnap": false,
+      "position": [1.0, 2.2, -4.0],
+      "rotationYDeg": 0,
+      "sizeOverride": [3.4, 5.4, 3.4],
+      "notes": "【承】跨裂谷热流滑翔柱"
+    },
+    {
+      "id": "d23_pylon_lower",
+      "semanticId": "exp_cableway_pylon_tower",
+      "role": "prop",
+      "position": [13.2, 0.0, -10.2],
+      "rotationYDeg": 0,
+      "notes": "Tier 2 东侧索道下站塔架"
+    },
+    {
+      "id": "d23_gondola_cabin",
+      "semanticId": "exp_cableway_gondola_cabin",
+      "role": "interactable",
+      "position": [9.5, 0.0, -7.2],
+      "rotationYDeg": 0,
+      "notes": "海崖观光缆车吊厢（解锁后支持 attachToVehicle 登乘）"
+    },
+    {
+      "id": "d23_east_cooler",
+      "semanticId": "camp_retro_cooler_melon_tray",
+      "role": "prop",
+      "position": [12.0, 0.0, -0.5],
+      "rotationYDeg": -20,
+      "notes": "东崖露台冰镇西瓜保温箱"
+    },
+    {
+      "id": "d23_east_lantern",
+      "semanticId": "camp_hurricane_lantern_pole",
+      "role": "prop",
+      "position": [12.8, 0.0, -4.5],
+      "rotationYDeg": 0,
+      "notes": "东崖马灯立杆"
+    },
+    {
+      "id": "d23_beat3_vane_east",
+      "semanticId": "custom_wind_deflector_vane",
+      "role": "interactable",
+      "position": [5.2, 0.0, -9.2],
+      "rotationYDeg": 0,
+      "sizeOverride": [2.2, 3.4, 0.9],
+      "notes": "【转】东侧可偏转海风导流风帆"
+    },
+    {
+      "id": "d23_beat3_updraft_a",
+      "semanticId": "custom_updraft_ribbon_column",
+      "role": "effect",
+      "floating": true,
+      "groundSnap": false,
+      "position": [0.0, 2.4, -11.5],
+      "rotationYDeg": 0,
+      "sizeOverride": [3.4, 6.2, 3.4],
+      "notes": "【转】中继上升气流柱 A"
+    },
+    {
+      "id": "d23_beat3_updraft_b",
+      "semanticId": "custom_updraft_ribbon_column",
+      "role": "effect",
+      "floating": true,
+      "groundSnap": false,
+      "position": [0.0, 4.2, -15.5],
+      "rotationYDeg": 0,
+      "sizeOverride": [3.4, 5.8, 3.4],
+      "notes": "【转】中继上升气流柱 B"
+    },
+    {
+      "id": "d23_pylon_summit",
+      "semanticId": "exp_cableway_pylon_tower",
+      "role": "prop",
+      "position": [12.8, 0.0, -21.0],
+      "rotationYDeg": 0,
+      "notes": "Tier 3 观星山顶索道上站塔架"
+    },
+    {
+      "id": "d23_summit_bell_tent",
+      "semanticId": "camp_canvas_bell_tent_4m",
+      "role": "prop",
+      "position": [-11.0, 0.0, -24.5],
+      "rotationYDeg": 25,
+      "notes": "山顶观星帆布圆顶帐篷"
+    },
+    {
+      "id": "d23_summit_dome_pier",
+      "semanticId": "camp_astronomical_dome_pier",
+      "role": "prop",
+      "position": [0.0, 0.0, -27.2],
+      "rotationYDeg": 0,
+      "notes": "山顶天文观星穹顶墩台"
+    },
+    {
+      "id": "d23_summit_overlook_deck",
+      "semanticId": "camp_timber_overlook_deck_6m",
+      "role": "walkable",
+      "position": [0.0, 0.0, -20.5],
+      "rotationYDeg": 0,
+      "notes": "山顶木质观海展望甲板"
+    },
+    {
+      "id": "d23_summit_firepit",
+      "semanticId": "camp_tripod_kettle_firepit",
+      "role": "prop",
+      "position": [-5.2, 0.0, -24.5],
+      "rotationYDeg": 0,
+      "notes": "观星营地三脚架篝火壶"
+    },
+    {
+      "id": "d23_summit_hammock",
+      "semanticId": "camp_white_post_hammock",
+      "role": "prop",
+      "position": [11.5, 0.0, -26.5],
+      "rotationYDeg": -15,
+      "notes": "山顶白木柱吊床"
+    },
+    {
+      "id": "d23_summit_picnic",
+      "semanticId": "camp_woven_picnic_blanket_set",
+      "role": "prop",
+      "position": [-5.5, 0.0, -19.8],
+      "rotationYDeg": 12,
+      "notes": "山顶编织野餐垫"
+    },
+    {
+      "id": "d23_summit_meteor_board",
+      "semanticId": "camp_meteor_signpost_board",
+      "role": "prop",
+      "position": [5.5, 0.0, -22.5],
+      "rotationYDeg": -18,
+      "notes": "山顶流星雨星图告示牌"
+    },
+    {
+      "id": "d23_summit_kite_rack",
+      "semanticId": "camp_coastal_kite_reel_rack",
+      "role": "prop",
+      "position": [-10.5, 0.0, -19.2],
+      "rotationYDeg": 45,
+      "notes": "山顶庆典风筝架"
+    },
+    {
+      "id": "d23_summit_tether_beacon",
+      "semanticId": "custom_tether_pulley_anchor",
+      "role": "interactable",
+      "position": [0.0, 0.0, -22.8],
+      "rotationYDeg": 0,
+      "sizeOverride": [1.4, 1.9, 1.4],
+      "notes": "【合】山顶风筝唤醒信标牵引座"
+    },
+    {
+      "id": "d23_reef_west",
+      "semanticId": "terrain_reef_outcrop_cluster_lg",
+      "role": "prop",
+      "position": [-19.5, 0.0, 5.0],
+      "rotationYDeg": 20,
+      "notes": "西侧离岸礁石群"
+    },
+    {
+      "id": "d23_reef_east",
+      "semanticId": "terrain_reef_outcrop_cluster_lg",
+      "role": "prop",
+      "position": [19.5, 0.0, 3.5],
+      "rotationYDeg": -35,
+      "notes": "东侧离岸礁石群"
+    },
+    {
+      "id": "d23_breakwater_south",
+      "semanticId": "terrain_tetrapod_breakwater_row",
+      "role": "prop",
+      "position": [-20.5, 0.0, 17.5],
+      "rotationYDeg": 90,
+      "notes": "海滩西缘消波块防波堤"
+    },
+    {
+      "id": "d23_windbreak_north_w",
+      "semanticId": "terrain_windbreak_pine_belt",
+      "role": "prop",
+      "position": [-10.5, 0.0, -33.0],
+      "rotationYDeg": 0,
+      "notes": "山顶北缘防风松林（西）"
+    },
+    {
+      "id": "d23_windbreak_north_e",
+      "semanticId": "terrain_windbreak_pine_belt",
+      "role": "prop",
+      "position": [10.5, 0.0, -34.5],
+      "rotationYDeg": 0,
+      "notes": "山顶北缘防风松林（东）"
+    }
+  ],
+  "requestedAssets": [
+    {
+      "semanticId": "custom_tether_pulley_anchor",
+      "category": "interactable",
+      "size": [1.4, 1.9, 1.4],
+      "purpose": "海崖风筝绞盘与配重滑轮双用牵引锚座，供玩家用牵引钩索拉动并维持上升气流"
+    },
+    {
+      "semanticId": "custom_wind_deflector_vane",
+      "category": "interactable",
+      "size": [2.2, 3.4, 0.9],
+      "purpose": "可用牵引钩索步进偏转角度的海崖导流风帆，对齐风道后串联空中热流接力"
+    },
+    {
+      "semanticId": "custom_updraft_ribbon_column",
+      "category": "effect",
+      "size": [3.2, 6.0, 3.2],
+      "purpose": "半透明螺旋上升风带与浮光粒子柱，静音直观呈现滑翔升力范围"
+    }
+  ]
+}
