@@ -227,19 +227,42 @@ export interface AudioBridge {
   stopAmbience: () => void;
 }
 
+export interface CompanionFrameAttachOptions {
+  /** Preserve current world-space position & yaw during handoff via Object3D.attach (default true). */
+  preserveWorldPose?: boolean;
+  /** Optional explicit frame-local spawn/handoff position (overrides preserveWorldPose position). */
+  localPosition?: THREE.Vector3;
+  /** Optional frame-local floor Y height (constant or sampler) for zero-drift riding on moving frames. */
+  localFloorY?: number | ((localX: number, localZ: number, currentLocalY: number) => number);
+  /** Optional frame-local obstacle resolver so the companion steers cleanly inside moving rooms. */
+  resolveLocalObstacle?: (
+    prevLocalX: number,
+    prevLocalZ: number,
+    nextLocalX: number,
+    nextLocalZ: number,
+    localFeetY: number
+  ) => { x: number; z: number; collided: boolean };
+  /** Skip static world-space obstacle checks while attached to an interior moving frame (default false). */
+  ignoreWorldObstacles?: boolean;
+}
+
 export interface CompanionController {
   root: THREE.Group;
   setState: (state: CompanionState) => void;
-  setTarget: (target: THREE.Vector3 | null) => void;
+  setTarget: (target: THREE.Vector3 | null, space?: 'world' | 'local') => void;
   say: (line: string, durationSec?: number) => void;
   update: (dt: number, runtime: RuntimeState) => void;
   getState: () => string;
   dispose: () => void;
-  commandHold?: (target: THREE.Vector3, speechLine?: string) => void;
+  commandHold?: (target: THREE.Vector3, speechLine?: string, space?: 'world' | 'local') => void;
   commandWait?: (speechLine?: string) => void;
   release?: (nextState?: CompanionState, speechLine?: string) => void;
   isAtTarget?: (toleranceM?: number) => boolean;
   getTarget?: () => THREE.Vector3 | null;
+  attachToFrame?: (frame: THREE.Object3D, options?: CompanionFrameAttachOptions) => void;
+  detachFromFrame?: (worldParent?: THREE.Object3D) => void;
+  getAttachedFrame?: () => THREE.Object3D | null;
+  getWorldPosition?: (target?: THREE.Vector3) => THREE.Vector3;
 }
 
 export interface AssetCatalogEntry {
