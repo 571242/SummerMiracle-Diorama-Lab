@@ -110,6 +110,258 @@
       "role": "prop",
       "groundSnap": true,
       "notes": "Miniature dollhouse puzzle-box maquette at the arrival promenade"
+    },
+    {
+      "id": "d22_seawall_north_west",
+      "semanticId": "terrain_seawall_straight_8m",
+      "position": [-16, 0, -16],
+      "rotationYDeg": 0,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Northwest coastal seawall framing the observatory courtyard"
+    },
+    {
+      "id": "d22_seawall_north_east",
+      "semanticId": "terrain_seawall_straight_8m",
+      "position": [16, 0, -16],
+      "rotationYDeg": 0,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Northeast coastal seawall framing the observatory courtyard"
+    },
+    {
+      "id": "d22_seawall_west_steps",
+      "semanticId": "terrain_seawall_corner_steps",
+      "position": [-18, 0, 8],
+      "rotationYDeg": 90,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "West coastal seawall corner steps descending toward the sea"
+    },
+    {
+      "id": "d22_seawall_east_steps",
+      "semanticId": "terrain_seawall_corner_steps",
+      "position": [18, 0, 8],
+      "rotationYDeg": -90,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "East coastal seawall corner steps descending toward the sea"
+    },
+    {
+      "id": "d22_retaining_wall_north",
+      "semanticId": "terrain_stone_retaining_wall_6m",
+      "position": [0, 0, -18],
+      "rotationYDeg": 0,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "North stone retaining wall behind the brass refractor terrace"
+    },
+    {
+      "id": "d22_reef_outcrop_nw",
+      "semanticId": "terrain_reef_outcrop_cluster_lg",
+      "position": [-26, 0, -24],
+      "rotationYDeg": 25,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Northwest offshore reef outcrop cluster"
+    },
+    {
+      "id": "d22_reef_outcrop_ne",
+      "semanticId": "terrain_reef_outcrop_cluster_lg",
+      "position": [26, 0, -24],
+      "rotationYDeg": -35,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Northeast offshore reef outcrop cluster"
+    },
+    {
+      "id": "d22_breakwater_south",
+      "semanticId": "terrain_tetrapod_breakwater_row",
+      "position": [-24, 0, 20],
+      "rotationYDeg": 30,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Southwest coastal tetrapod breakwater row"
+    },
+    {
+      "id": "d22_cypress_nw",
+      "semanticId": "bot_coastal_cypress_trio",
+      "position": [-11.5, 0, -11.5],
+      "rotationYDeg": 15,
+      "role": "foliage",
+      "groundSnap": true,
+      "notes": "Northwest courtyard coastal cypress trio"
+    },
+    {
+      "id": "d22_cypress_ne",
+      "semanticId": "bot_coastal_cypress_trio",
+      "position": [11.5, 0, -11.5],
+      "rotationYDeg": -20,
+      "role": "foliage",
+      "groundSnap": true,
+      "notes": "Northeast courtyard coastal cypress trio"
+    },
+    {
+      "id": "d22_lemon_tree_sw",
+      "semanticId": "bot_lemon_tree_courtyard",
+      "position": [-11.5, 0, 8.5],
+      "rotationYDeg": 40,
+      "role": "foliage",
+      "groundSnap": true,
+      "notes": "Southwest courtyard lemon tree beside the pottery corner"
+    },
+    {
+      "id": "d22_lemon_tree_se",
+      "semanticId": "bot_lemon_tree_courtyard",
+      "position": [11.5, 0, 8.5],
+      "rotationYDeg": -35,
+      "role": "foliage",
+      "groundSnap": true,
+      "notes": "Southeast courtyard lemon tree beside the watchmaker corner"
+    },
+    {
+      "id": "d22_pampas_grass_nw",
+      "semanticId": "bot_coastal_pampas_grass_bed",
+      "position": [-9, 0, -12],
+      "rotationYDeg": 10,
+      "role": "foliage",
+      "groundSnap": true,
+      "notes": "Northwest coastal pampas grass bed"
+    },
+    {
+      "id": "d22_pampas_grass_ne",
+      "semanticId": "bot_coastal_pampas_grass_bed",
+      "position": [9, 0, -12],
+      "rotationYDeg": -10,
+      "role": "foliage",
+      "groundSnap": true,
+      "notes": "Northeast coastal pampas grass bed"
+    },
+    {
+      "id": "d22_harbor_lamp_sw",
+      "semanticId": "light_harbor_iron_lamp_curved",
+      "position": [-11.5, 0, 11.5],
+      "rotationYDeg": 45,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Southwest curved harbor iron lamp warming the courtyard entrance"
+    },
+    {
+      "id": "d22_harbor_lamp_ne",
+      "semanticId": "light_harbor_iron_lamp_curved",
+      "position": [11.5, 0, -8.5],
+      "rotationYDeg": -135,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Northeast curved harbor iron lamp illuminating the chart table terrace"
+    },
+    {
+      "id": "d22_garden_bollards_south",
+      "semanticId": "light_garden_bollards_trio",
+      "position": [-4.5, 0, 11.5],
+      "rotationYDeg": 15,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Warm low garden bollards guiding the south arrival walkway"
+    },
+    {
+      "id": "d22_ivy_wall_north_west",
+      "semanticId": "garden_ivy_stone_wall_6m",
+      "position": [-13, 0, -12],
+      "rotationYDeg": 0,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Northwest ivy-draped stone courtyard perimeter wall"
+    },
+    {
+      "id": "d22_citrus_trellis_south",
+      "semanticId": "garden_citrus_trellis_arch",
+      "position": [0, 0, 13],
+      "rotationYDeg": 0,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "South entrance citrus trellis archway framing the 6m puzzle box"
+    },
+    {
+      "id": "d22_white_swing_bench_se",
+      "semanticId": "garden_white_swing_bench",
+      "position": [11.5, 0, 11.5],
+      "rotationYDeg": -45,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Southeast courtyard white swing bench overlooking the puzzle box"
+    },
+    {
+      "id": "d22_chart_table_ne",
+      "semanticId": "obs_stone_chart_table_round",
+      "position": [6, 0, -10],
+      "rotationYDeg": -20,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Northeast observatory stone star-chart table"
+    },
+    {
+      "id": "d22_star_bookshelf_nw",
+      "semanticId": "obs_star_catalog_bookshelf",
+      "position": [-6, 0, -10],
+      "rotationYDeg": 20,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Northwest observatory star catalog bookshelf"
+    },
+    {
+      "id": "d22_micro_brass_globe",
+      "semanticId": "exp_desk_table_globe_brass",
+      "position": [7.2, 0, 7.6],
+      "rotationYDeg": -30,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Miniature brass table globe beside the watchmaker bench"
+    },
+    {
+      "id": "d22_micro_ship_in_bottle",
+      "semanticId": "exp_desk_ship_in_bottle",
+      "position": [8.7, 0, 8.5],
+      "rotationYDeg": 20,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Coastal ship-in-a-bottle curio by the watchmaker workshop"
+    },
+    {
+      "id": "d22_micro_lighthouse_snowglobe",
+      "semanticId": "exp_desk_snowglobe_lighthouse",
+      "position": [4.6, 0, 9.6],
+      "rotationYDeg": -15,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Miniature lighthouse snowglobe beside the maquette box"
+    },
+    {
+      "id": "d22_micro_vintage_books",
+      "semanticId": "exp_desk_stack_vintage_books",
+      "position": [-7.3, 0, 8.5],
+      "rotationYDeg": 35,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Stack of vintage observatory notebooks near the west pottery corner"
+    },
+    {
+      "id": "d22_micro_open_notebook",
+      "semanticId": "clutter_open_notebook_pen_cup",
+      "position": [6.3, 0, -8.9],
+      "rotationYDeg": -10,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Open field notebook and pen cup beside the star-chart table"
+    },
+    {
+      "id": "d22_micro_ceramic_mug",
+      "semanticId": "clutter_ceramic_mug_teabag_saucer",
+      "position": [-6.2, 0, -8.9],
+      "rotationYDeg": 15,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Warm ceramic tea mug beside the star catalog bookshelf"
     }
   ],
   "requestedAssets": []
