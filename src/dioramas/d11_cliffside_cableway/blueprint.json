@@ -1,0 +1,217 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d11_cliffside_cableway",
+  "title": "D11 · 悬崖叠城与空中索道网（Cliffside Cableway Co-op）",
+  "archetype": "dual_tier_peninsula",
+  "gridM": 2,
+  "minPassageClearanceM": 2,
+  "boundsRadiusM": 68,
+  "placements": [
+    {
+      "id": "d11_ferry_ticket_arch",
+      "semanticId": "exp_mh_wooden_ferry_ticket_arch",
+      "position": [0, 0, 30],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Harbor ferry ticket arch welcoming players at Tier 0 pier"
+    },
+    {
+      "id": "d11_pylon_tier0",
+      "semanticId": "exp_cableway_pylon_tower",
+      "position": [8, 0, 26],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Segment 1 lower cableway pylon tower on Harbor Pier"
+    },
+    {
+      "id": "d11_row_dock",
+      "semanticId": "exp_town_wooden_row_dock",
+      "position": [-10, 0, 34],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "Harbor wooden row dock at sea level"
+    },
+    {
+      "id": "d11_seawall_west",
+      "semanticId": "terrain_seawall_straight_8m",
+      "position": [-14, 0, 28],
+      "rotationYDeg": 90,
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "Coastal seawall lining the harbor pier"
+    },
+    {
+      "id": "d11_breakwater",
+      "semanticId": "terrain_tetrapod_breakwater_row",
+      "position": [16, 0, 34],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Tetrapod coastal breakwater protecting the harbor"
+    },
+    {
+      "id": "d11_post_kiosk",
+      "semanticId": "exp_mh_seaside_post_kiosk",
+      "position": [-8, 0, 26],
+      "rotationYDeg": 20,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Seaside harbor post kiosk"
+    },
+    {
+      "id": "d11_gondola_seg1",
+      "semanticId": "exp_cableway_gondola_cabin",
+      "position": [4, 6, 16],
+      "floating": true,
+      "role": "interactable",
+      "notes": "Segment 1 suspended cableway gondola (hero animated override)"
+    },
+    {
+      "id": "d11_pylon_tier1",
+      "semanticId": "exp_cableway_pylon_tower",
+      "position": [-8, 0, 4],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Segment 1/2 mid-cliff transfer pylon tower on Tier 1 Market (Y=6)"
+    },
+    {
+      "id": "d11_bell_buoy",
+      "semanticId": "exp_mh_harbor_bell_buoy",
+      "position": [8, 0, 6],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 2 harbor bell counterweight on Cliff Market Terrace"
+    },
+    {
+      "id": "d11_market_bakery",
+      "semanticId": "exp_town_bakery_rack",
+      "position": [-12, 0, 8],
+      "rotationYDeg": 90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Cliffside bakery stall"
+    },
+    {
+      "id": "d11_market_bistro",
+      "semanticId": "exp_town_bistro_table_set",
+      "position": [4, 0, 8],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Cliffside overlook bistro table"
+    },
+    {
+      "id": "d11_market_gelato",
+      "semanticId": "exp_town_gelato_display",
+      "position": [12, 0, 2],
+      "rotationYDeg": -90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Cliffside gelato cart"
+    },
+    {
+      "id": "d11_market_scooter",
+      "semanticId": "exp_town_vintage_scooter",
+      "position": [-4, 0, 10],
+      "rotationYDeg": 45,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Vintage cliffside scooter parked near market stairs"
+    },
+    {
+      "id": "d11_cliff_corner_east",
+      "semanticId": "terrain_cliff_corner_8m",
+      "position": [14, 0, 8],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "Coastal macro cliff corner buttress"
+    },
+    {
+      "id": "d11_gondola_seg2",
+      "semanticId": "exp_cableway_gondola_cabin",
+      "position": [0, 13, -10],
+      "floating": true,
+      "role": "interactable",
+      "notes": "Segment 2 suspended cableway gondola (hero animated override)"
+    },
+    {
+      "id": "d11_pylon_tier2",
+      "semanticId": "exp_cableway_pylon_tower",
+      "position": [8, 0, -22],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Segment 2/3 upper transfer pylon tower on Music Harbor Bandstand (Y=12)"
+    },
+    {
+      "id": "d11_street_bandstand",
+      "semanticId": "exp_mh_street_bandstand",
+      "position": [-6, 0, -22],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "Music Harbor open-air street bandstand on Tier 2"
+    },
+    {
+      "id": "d11_clock_pillar",
+      "semanticId": "exp_mh_antique_clock_pillar",
+      "position": [4, 0, -26],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 3 antique clock pillar relay for Summit Express Cableway"
+    },
+    {
+      "id": "d11_cello_stand",
+      "semanticId": "exp_mh_cello_music_stand",
+      "position": [-10, 0, -18],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Bandstand cello music stand"
+    },
+    {
+      "id": "d11_drinking_post",
+      "semanticId": "exp_mh_fountain_drinking_post",
+      "position": [10, 0, -16],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Harbor drinking fountain post"
+    },
+    {
+      "id": "d11_string_lights",
+      "semanticId": "exp_mh_string_light_poles",
+      "position": [0, 0, -16],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Festive harbor string light poles"
+    },
+    {
+      "id": "d11_gondola_seg3",
+      "semanticId": "exp_cableway_gondola_cabin",
+      "position": [4, 19, -35],
+      "floating": true,
+      "role": "interactable",
+      "notes": "Segment 3 summit express gondola (hero animated override)"
+    },
+    {
+      "id": "d11_pylon_summit",
+      "semanticId": "exp_cableway_pylon_tower",
+      "position": [0, 0, -48],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Summit cableway pylon tower at Y=18m (peak > 25m)"
+    },
+    {
+      "id": "d11_summit_gazebo",
+      "semanticId": "exp_cliff_terrace_gazebo",
+      "position": [-8, 0, -46],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "Summit cliffside terrace gazebo overlooking the entire cableway network"
+    },
+    {
+      "id": "d11_hillside_terrace",
+      "semanticId": "terrain_tiered_hillside_terrace",
+      "position": [10, 0, -46],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "Tiered hillside coastal lookout terrace"
+    }
+  ],
+  "requestedAssets": []
+}

@@ -1,0 +1,221 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d07_seaside_photo_town",
+  "title": "D07 · 取景框海边小镇（Seaside Photo Town Co-op）",
+  "archetype": "dual_tier_peninsula",
+  "gridM": 2,
+  "minPassageClearanceM": 2,
+  "boundsRadiusM": 48,
+  "placements": [
+    {
+      "id": "d07_bakery_rack",
+      "semanticId": "exp_town_bakery_rack",
+      "position": [-6, 0, 16],
+      "rotationYDeg": 20,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Seaside town bakery display rack on Tier 1 promenade"
+    },
+    {
+      "id": "d07_bistro_table",
+      "semanticId": "exp_town_bistro_table_set",
+      "position": [6, 0, 16],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Coastal bistro table set for date props"
+    },
+    {
+      "id": "d07_chalkboard_menu",
+      "semanticId": "exp_town_chalkboard_menu_stand",
+      "position": [-4, 0, 12],
+      "rotationYDeg": 15,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Chalkboard menu stand near Vantage Point 1"
+    },
+    {
+      "id": "d07_gelato_display",
+      "semanticId": "exp_town_gelato_display",
+      "position": [-10, 0, 14],
+      "rotationYDeg": 90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Summer gelato display cart"
+    },
+    {
+      "id": "d07_vintage_scooter",
+      "semanticId": "exp_town_vintage_scooter",
+      "position": [10, 0, 14],
+      "rotationYDeg": -45,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Parked seaside vintage scooter"
+    },
+    {
+      "id": "d07_birdbath_fountain",
+      "semanticId": "exp_town_birdbath_fountain",
+      "position": [4, 0, 10],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Town square birdbath fountain"
+    },
+    {
+      "id": "d07_date_camera_strap",
+      "semanticId": "date_instant_camera_strap",
+      "position": [6, 0, 14],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Instant camera resting on seaside promenade display"
+    },
+    {
+      "id": "d07_date_polaroid_album",
+      "semanticId": "date_polaroid_album_open",
+      "position": [8, 0, 16],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Open Polaroid photo album"
+    },
+    {
+      "id": "d07_date_melon_soda",
+      "semanticId": "date_iced_melon_soda_pair",
+      "position": [6, 0, 18],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Pair of iced melon sodas for summer co-op date mood"
+    },
+    {
+      "id": "d07_date_picnic_bento",
+      "semanticId": "date_picnic_bento_two_tier",
+      "position": [-6, 0, 18],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Two-tier seaside picnic bento"
+    },
+    {
+      "id": "d07_date_sea_glass",
+      "semanticId": "date_sea_glass_jar_collection",
+      "position": [-8, 0, 10],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Collected sea glass jars"
+    },
+    {
+      "id": "d07_clutter_apple_crates",
+      "semanticId": "clutter_wooden_apple_crates",
+      "position": [-10, 0, 18],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Wooden market crates lining the town alley"
+    },
+    {
+      "id": "d07_clutter_potted_herbs",
+      "semanticId": "clutter_potted_herbs_clutter",
+      "position": [10, 0, 18],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Potted coastal herbs beside cafe edge"
+    },
+    {
+      "id": "d07_clutter_umbrella_bucket",
+      "semanticId": "clutter_umbrella_bucket_entry",
+      "position": [-8, 0, 16],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Entry umbrella bucket"
+    },
+    {
+      "id": "d07_clutter_takeaway_cups",
+      "semanticId": "clutter_takeaway_cups_tray",
+      "position": [4, 0, 18],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Takeaway coffee cups tray"
+    },
+    {
+      "id": "d07_photo_posing_stool",
+      "semanticId": "photo_pastel_posing_stool",
+      "position": [-2, 0, 10],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 1 companion pose spot beside the tidal inlet frame"
+    },
+    {
+      "id": "d07_photo_clapperboard",
+      "semanticId": "photo_cinema_clapperboard_summer",
+      "position": [2, 0, 12],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Summer photo clapperboard marking Vantage Point 1"
+    },
+    {
+      "id": "d07_photo_reflector_umbrella",
+      "semanticId": "photo_studio_reflector_umbrella",
+      "position": [-6, 0, -6],
+      "rotationYDeg": 35,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 2 companion studio reflector umbrella on Harbor Plaza"
+    },
+    {
+      "id": "d07_photo_tripod_lamp",
+      "semanticId": "photo_vintage_tripod_lamp",
+      "position": [6, 0, -6],
+      "rotationYDeg": -35,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Vintage studio tripod lamp illuminating the harbor plaza"
+    },
+    {
+      "id": "d07_photo_polaroid_string",
+      "semanticId": "photo_polaroid_drying_string",
+      "position": [-10, 0, -8],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Drying Polaroid prints string on harbor wall"
+    },
+    {
+      "id": "d07_surfboard_rack",
+      "semanticId": "exp_town_surfboard_rack",
+      "position": [10, 0, -10],
+      "rotationYDeg": -90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Harbor surfboard rack"
+    },
+    {
+      "id": "d07_lifeguard_chair",
+      "semanticId": "exp_town_lifeguard_chair",
+      "position": [-6, 0, -24],
+      "rotationYDeg": 15,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Elevated coastal lifeguard lookout chair on Tier 2 Overlook"
+    },
+    {
+      "id": "d07_wooden_row_dock",
+      "semanticId": "exp_town_wooden_row_dock",
+      "position": [12, 0, -4],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "Beat 3 wooden seaside row dock for summoning the boat"
+    },
+    {
+      "id": "d07_vista_lighthouse",
+      "semanticId": "vista_island_lighthouse_silhouette",
+      "position": [0, 0, -42],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Distant island lighthouse silhouette aligned in Vantage Point 1 viewfinder"
+    },
+    {
+      "id": "d07_vista_sailing_yacht",
+      "semanticId": "vista_classic_sailing_yacht",
+      "position": [24, 0, -6],
+      "rotationYDeg": -90,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Classic sailing yacht summoned toward the dock in Beat 3"
+    }
+  ],
+  "requestedAssets": []
+}
