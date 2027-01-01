@@ -156,6 +156,38 @@ export interface PointerDragInfo {
   locked: boolean;
 }
 
+export interface CompanionCommandInfo {
+  /** World-space camera origin when [F] was pressed. */
+  origin: THREE.Vector3;
+  /** Normalized world-space camera forward direction. */
+  direction: THREE.Vector3;
+  /** Nearest raycast intersection from the camera, or null if nothing was hit. */
+  hit: THREE.Intersection | null;
+  /** Full nearest-first raycast intersection list from RaycastHelper.raycastFromCamera. */
+  hits: THREE.Intersection[];
+  /** Convenience world-space target point (cloned hit.point if hit, otherwise null). */
+  hitPoint: THREE.Vector3 | null;
+  /** Convenience reference to hit.object if hit, otherwise null. */
+  hitObject: THREE.Object3D | null;
+  /** Active camera mode when the companion command was issued. */
+  cameraMode: CameraMode;
+}
+
+export type ActiveToolSource = 'key' | 'pointer-lock' | 'pointer-click';
+
+export interface ActiveToolUseInfo {
+  /** Input source that triggered the active tool. */
+  source: ActiveToolSource;
+  /** World-space camera origin when the tool was triggered. */
+  origin: THREE.Vector3;
+  /** Normalized world-space camera forward direction. */
+  direction: THREE.Vector3;
+  /** Active camera mode when the tool was triggered. */
+  cameraMode: CameraMode;
+  /** Whether pointer lock was active when the tool was triggered. */
+  locked: boolean;
+}
+
 export interface RuntimeState {
   elapsed: number;
   cameraMode: CameraMode;
@@ -168,6 +200,10 @@ export interface RuntimeState {
   readonly isInteractHeld?: boolean;
   readonly interactHoldSeconds?: number;
   readonly pointerDragDelta?: [number, number];
+  readonly isActiveToolHeld?: boolean;
+  readonly activeToolHoldSeconds?: number;
+  readonly activeToolTriggered?: boolean;
+  readonly companionCommandTriggered?: boolean;
 }
 
 export interface DioramaHudBridge {
@@ -348,6 +384,8 @@ export interface DioramaContext {
   ) => THREE.Intersection[];
   isKeyHeld?: (code: string) => boolean;
   onPointerDrag?: (handler: (info: PointerDragInfo) => void) => () => void;
+  onCompanionCommand?: (handler: (info: CompanionCommandInfo) => void) => () => void;
+  onActiveToolUse?: (handler: (info: ActiveToolUseInfo) => void) => () => void;
   setGlobalClippingPlanes?: (planes: THREE.Plane[]) => void;
 }
 

@@ -19,7 +19,7 @@ import {
   isSingleCharacterShortcutCode,
   shouldIgnoreShortcutEvent
 } from './controls';
-import { ContinuousInputState, RaycastHelper } from './input-hooks';
+import { ACTIVE_TOOL_CLICK_THRESHOLD_PX, ContinuousInputState, RaycastHelper } from './input-hooks';
 import {
   LOFI_SUMMER_PALETTE,
   applyAtmospherePreset,
@@ -31,8 +31,11 @@ import {
 
 export { shouldIgnoreShortcutEvent };
 import type {
+  ActiveToolSource,
+  ActiveToolUseInfo,
   AtmosphereHandle,
   CameraMode,
+  CompanionCommandInfo,
   CompanionController,
   DioramaContext,
   DioramaHudBridge,
@@ -115,6 +118,8 @@ export class DioramaRuntime {
   private keys = new Set<string>();
   private shortcutsEnabled = true;
   private isDragging = false;
+  private pointerDownActive = false;
+  private pointerDownTravel = 0;
   private lastPointerX = 0;
   private lastPointerY = 0;
   private raycastHelper = new RaycastHelper();
@@ -191,7 +196,11 @@ export class DioramaRuntime {
   public setCameraMode(mode: CameraMode): void {
     const prevMode = this.cameraMode;
     this.cameraMode = mode;
-    if ((mode !== 'first-person' || prevMode === 'photo') && document.pointerLockElement === this.renderer.domElement) {
+    if (mode === 'photo') {
+      this.resetPointerClickState();
+      this.continuousInput.resetActiveToolHold();
+    }
+    if ((mode !== 'first-person' || prevMode === 'photo') && this.isPointerLocked()) {
       document.exitPointerLock();
     }
     this.callbacks.onCameraModeChange(mode);
@@ -201,6 +210,7 @@ export class DioramaRuntime {
     this.shortcutsEnabled = enabled;
     if (!enabled) {
       this.clearHeldKeys();
+      this.resetPointerClickState();
       this.continuousInput.resetDragDelta();
     }
   }
@@ -225,6 +235,14 @@ export class DioramaRuntime {
 
   public onPointerDrag(handler: (info: PointerDragInfo) => void): () => void {
     return this.continuousInput.onPointerDrag(handler);
+  }
+
+  public onCompanionCommand(handler: (info: CompanionCommandInfo) => void): () => void {
+    return this.continuousInput.onCompanionCommand(handler);
+  }
+
+  public onActiveToolUse(handler: (info: ActiveToolUseInfo) => void): () => void {
+    return this.continuousInput.onActiveToolUse(handler);
   }
 
   public raycast(
@@ -559,6 +577,8 @@ export class DioramaRuntime {
       raycastFromCamera: (targets, maxDist) => this.raycastFromCamera(targets, maxDist),
       isKeyHeld: (code) => this.isKeyHeld(code),
       onPointerDrag: (handler) => this.onPointerDrag(handler),
+      onCompanionCommand: (handler) => this.onCompanionCommand(handler),
+      onActiveToolUse: (handler) => this.onActiveToolUse(handler),
       setGlobalClippingPlanes: (planes) => this.setGlobalClippingPlanes(planes)
     };
 
@@ -651,6 +671,7 @@ export class DioramaRuntime {
     this.continuousInput.clearAll();
     this.clearHeldKeys();
     this.isDragging = false;
+    this.resetPointerClickState();
     this.renderer.clippingPlanes = [];
     this.collision.clear();
     this.vehicleAttachment = null;
@@ -681,6 +702,7 @@ export class DioramaRuntime {
     window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('keyup', this.handleKeyUp);
     window.addEventListener('blur', this.handleWindowBlur);
+    document.addEventListener?.('pointerlockchange', this.handlePointerLockChange);
 
     const canvas = this.renderer.domElement;
     canvas.addEventListener('pointerdown', this.handlePointerDown);
@@ -690,11 +712,92 @@ export class DioramaRuntime {
     canvas.addEventListener('dblclick', this.handleDoubleClick);
   }
 
+  private isPointerLocked(): boolean {
+    return typeof document !== 'undefined' && document.pointerLockElement === this.renderer.domElement;
+  }
+
+  private resetPointerClickState(): void {
+    this.pointerDownActive = false;
+    this.pointerDownTravel = 0;
+  }
+
+  private dispatchCompanionCommand(): boolean {
+    const modalOpen = hasOpenModalDialog();
+    if (modalOpen || !this.shortcutsEnabled || this.cameraMode === 'photo') {
+      return false;
+    }
+
+    this.camera.updateMatrixWorld();
+    const origin = new THREE.Vector3();
+    const direction = new THREE.Vector3();
+    this.camera.getWorldPosition(origin);
+    this.camera.getWorldDirection(direction).normalize();
+
+    const hits = this.raycastFromCamera();
+    const hit = hits.length > 0 ? hits[0] : null;
+
+    return this.continuousInput.recordCompanionCommand(
+      {
+        origin,
+        direction,
+        hit,
+        hits,
+        hitPoint: hit ? hit.point.clone() : null,
+        hitObject: hit ? hit.object : null,
+        cameraMode: this.cameraMode
+      },
+      this.shortcutsEnabled,
+      false,
+      false
+    );
+  }
+
+  private dispatchActiveToolUse(source: ActiveToolSource, locked: boolean): boolean {
+    const modalOpen = hasOpenModalDialog();
+    if (modalOpen || !this.shortcutsEnabled || this.cameraMode === 'photo') {
+      return false;
+    }
+
+    this.camera.updateMatrixWorld();
+    const origin = new THREE.Vector3();
+    const direction = new THREE.Vector3();
+    this.camera.getWorldPosition(origin);
+    this.camera.getWorldDirection(direction).normalize();
+
+    return this.continuousInput.recordActiveToolUse(
+      {
+        source,
+        origin,
+        direction,
+        cameraMode: this.cameraMode,
+        locked
+      },
+      this.shortcutsEnabled,
+      false,
+      false
+    );
+  }
+
+  private handlePointerLockChange = (): void => {
+    this.onPointerLockChange();
+  };
+
+  private onPointerLockChange(): void {
+    if (!this.isPointerLocked()) {
+      this.continuousInput.setPointerToolHeld(false);
+    }
+  }
+
   private handleWindowBlur = (): void => {
+    this.onWindowBlur();
+  };
+
+  private onWindowBlur(): void {
     this.clearHeldKeys();
     this.isDragging = false;
+    this.resetPointerClickState();
     this.continuousInput.resetTransient();
-  };
+  }
 
   private handleResize = (): void => {
     const width = Math.max(this.container.clientWidth, 320);
@@ -705,6 +808,10 @@ export class DioramaRuntime {
   };
 
   private handleKeyDown = (e: KeyboardEvent): void => {
+    this.onKeyDown(e);
+  };
+
+  private onKeyDown(e: KeyboardEvent): void {
     if (hasOpenModalDialog()) {
       this.clearHeldKeys();
       return;
@@ -730,8 +837,18 @@ export class DioramaRuntime {
       this.toggleCameraMode();
     } else if (code === 'KeyP') {
       this.togglePhotoMode();
-    } else if (code === 'KeyF' && this.cameraMode === 'photo') {
-      this.takePhoto();
+    } else if (code === 'KeyF') {
+      if (!e.repeat) {
+        if (this.cameraMode === 'photo') {
+          this.takePhoto();
+        } else {
+          this.dispatchCompanionCommand();
+        }
+      }
+    } else if (code === 'KeyQ') {
+      if (!e.repeat && this.cameraMode !== 'photo') {
+        this.dispatchActiveToolUse('key', this.isPointerLocked());
+      }
     } else if (code === 'Space' && this.cameraMode !== 'orbit') {
       if (this.vehicleAttachment) {
         this.detachFromVehicle();
@@ -759,22 +876,44 @@ export class DioramaRuntime {
         this.adjustOrbitZoom(2.5);
       }
     }
-  };
+  }
 
   private handleKeyUp = (e: KeyboardEvent): void => {
-    this.keys.delete(e.code);
-    if (e.code === 'KeyE') {
-      this.continuousInput.resetHold();
-    }
+    this.onKeyUp(e);
   };
 
+  private onKeyUp(e: KeyboardEvent): void {
+    this.keys.delete(e.code);
+    if (e.code === 'KeyE') {
+      this.continuousInput.resetInteractHold();
+    } else if (e.code === 'KeyQ' && !this.continuousInput.isPointerToolHeld()) {
+      this.continuousInput.resetActiveToolHold();
+    }
+  }
+
   private handlePointerDown = (e: PointerEvent): void => {
+    this.onPointerDown(e);
+  };
+
+  private onPointerDown(e: PointerEvent): void {
     if (e.button !== 0) return;
     if (hasOpenModalDialog()) return;
+
+    const locked = this.isPointerLocked();
+    if (locked) {
+      if (this.shortcutsEnabled && this.cameraMode !== 'photo') {
+        this.continuousInput.setPointerToolHeld(true);
+        this.dispatchActiveToolUse('pointer-lock', true);
+      }
+      return;
+    }
+
     this.isDragging = true;
     this.lastPointerX = e.clientX;
     this.lastPointerY = e.clientY;
-  };
+    this.pointerDownActive = true;
+    this.pointerDownTravel = 0;
+  }
 
   private handleDoubleClick = (): void => {
     if (this.cameraMode !== 'orbit' && this.renderer.domElement.requestPointerLock) {
@@ -787,19 +926,29 @@ export class DioramaRuntime {
   };
 
   private handlePointerMove = (e: PointerEvent): void => {
+    this.onPointerMove(e);
+  };
+
+  private onPointerMove(e: PointerEvent): void {
     if (hasOpenModalDialog()) {
       this.isDragging = false;
+      this.resetPointerClickState();
       this.continuousInput.resetDragDelta();
+      this.continuousInput.setPointerToolHeld(false);
       return;
     }
 
-    const locked = document.pointerLockElement === this.renderer.domElement;
+    const locked = this.isPointerLocked();
     if (!locked && !this.isDragging) return;
 
     const dx = locked ? e.movementX : e.clientX - this.lastPointerX;
     const dy = locked ? e.movementY : e.clientY - this.lastPointerY;
     this.lastPointerX = e.clientX;
     this.lastPointerY = e.clientY;
+
+    if (!locked && this.pointerDownActive) {
+      this.pointerDownTravel += Math.hypot(dx, dy);
+    }
 
     this.continuousInput.recordPointerDrag(
       { dx, dy, clientX: e.clientX, clientY: e.clientY, locked },
@@ -813,11 +962,31 @@ export class DioramaRuntime {
       const sens = locked ? 0.0022 : 0.0042;
       this.adjustCameraLook(-dx * sens, -dy * sens);
     }
+  }
+
+  private handlePointerUp = (e?: PointerEvent): void => {
+    this.onPointerUp(e);
   };
 
-  private handlePointerUp = (): void => {
+  private onPointerUp(e?: PointerEvent): void {
+    if (e && typeof e.button === 'number' && e.button !== 0) return;
+
+    const wasPointerDown = this.pointerDownActive;
+    const travel = this.pointerDownTravel;
     this.isDragging = false;
-  };
+    this.resetPointerClickState();
+    this.continuousInput.setPointerToolHeld(false);
+
+    if (
+      wasPointerDown &&
+      travel <= ACTIVE_TOOL_CLICK_THRESHOLD_PX &&
+      !hasOpenModalDialog() &&
+      this.shortcutsEnabled &&
+      this.cameraMode !== 'photo'
+    ) {
+      this.dispatchActiveToolUse('pointer-click', false);
+    }
+  }
 
   private handleWheel = (e: WheelEvent): void => {
     if (this.cameraMode === 'orbit') {
@@ -1097,6 +1266,7 @@ export class DioramaRuntime {
     if (modalOpen) {
       this.clearHeldKeys();
       this.isDragging = false;
+      this.resetPointerClickState();
     }
 
     this.collision.updateMovingPlatforms();
@@ -1108,7 +1278,8 @@ export class DioramaRuntime {
       dt,
       this.keys,
       this.shortcutsEnabled,
-      modalOpen
+      modalOpen,
+      this.cameraMode === 'photo'
     );
 
     const state: RuntimeState = {
@@ -1122,7 +1293,11 @@ export class DioramaRuntime {
       isGrounded: this.isGrounded,
       isInteractHeld: inputSnapshot.isInteractHeld,
       interactHoldSeconds: inputSnapshot.interactHoldSeconds,
-      pointerDragDelta: inputSnapshot.pointerDragDelta
+      pointerDragDelta: inputSnapshot.pointerDragDelta,
+      isActiveToolHeld: inputSnapshot.isActiveToolHeld,
+      activeToolHoldSeconds: inputSnapshot.activeToolHoldSeconds,
+      activeToolTriggered: inputSnapshot.activeToolTriggered,
+      companionCommandTriggered: inputSnapshot.companionCommandTriggered
     };
 
     if (this.activeInstance) {
@@ -1153,6 +1328,7 @@ export class DioramaRuntime {
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);
     window.removeEventListener('blur', this.handleWindowBlur);
+    document.removeEventListener?.('pointerlockchange', this.handlePointerLockChange);
     window.removeEventListener('pointermove', this.handlePointerMove);
     window.removeEventListener('pointerup', this.handlePointerUp);
     this.renderer.dispose();
