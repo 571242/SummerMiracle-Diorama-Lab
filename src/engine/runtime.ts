@@ -58,6 +58,8 @@ const DEFAULT_GLIDE_CONFIG: GlideConfig = {
   updraftBoost: 1.0
 };
 
+export const DEFAULT_HUD_HINT = 'WASD 移动 · 拖拽/IJKL/视角按钮转视角 · [E] 交互';
+
 export interface RuntimeDiagnostics {
   fps: number;
   triangles: number;
@@ -592,6 +594,7 @@ export class DioramaRuntime {
     };
 
     // Reset HUD
+    this.hud.setHint(DEFAULT_HUD_HINT);
     this.hud.setCustomActions([]);
     this.hud.setObjectives([]);
     this.hud.setCompanionSpeech(null);
