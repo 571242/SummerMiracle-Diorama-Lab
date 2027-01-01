@@ -78,6 +78,31 @@ body {
   box-shadow: 0 4px 12px rgba(78, 66, 89, 0.06);
 }
 
+.hub-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.filter-pill {
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-size: 0.86rem;
+}
+
+.filter-pill[aria-pressed='true'] {
+  background: #534a78;
+  color: #ffffff;
+  border-color: var(--ink-main);
+  box-shadow: 0 4px 12px rgba(62, 52, 72, 0.22);
+}
+
+.filter-pill[aria-pressed='true']:hover {
+  background: #433b63;
+}
+
 .hub-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
@@ -151,6 +176,45 @@ body {
   border-radius: 8px;
   background: rgba(115, 107, 150, 0.11);
   color: var(--ink-main);
+}
+
+.verb-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.verb-badge {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: rgba(181, 66, 48, 0.12);
+  border: 1px solid rgba(181, 66, 48, 0.38);
+  color: #8c2e1f;
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag-pill {
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(111, 179, 224, 0.14);
+  border: 1px solid rgba(44, 98, 136, 0.22);
+  color: #1f4f73;
+}
+
+.tag-pill--coop {
+  background: rgba(43, 91, 54, 0.14);
+  border-color: rgba(43, 91, 54, 0.38);
+  color: #1f4d2a;
+  font-weight: 600;
 }
 
 .card-actions {
