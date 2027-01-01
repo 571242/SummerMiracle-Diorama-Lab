@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import type { CompanionController } from './types';
+import { LOFI_SUMMER_PALETTE, disposeObjectTree } from './palette';
+import type { CompanionController, DioramaHudBridge, MaterialToolkit } from './types';
 
 // ============================================================================
 // 1. Occluded Directional Cone Targeting (Chrono-Flashlight & Split-Beam Prism)
@@ -526,7 +527,353 @@ export class CompanionWaypointRouter {
 }
 
 // ============================================================================
-// 4. Macro-Micro Puzzle-Box Articulated Frame Graph & Portal Handoffs (D22+)
+// 4. Shared Crosshair Point-and-Command Controller ([F] Target Ring & Prompt)
+// ============================================================================
+
+export interface CrosshairCommandTarget {
+  id: string;
+  /** World-space position of the commandable target. */
+  position: THREE.Vector3;
+  /** Optional explicit ground ring position (defaults to `position`). */
+  ringPosition?: THREE.Vector3;
+  /** Semantic action verb shown in the `[F]` prompt (e.g., "hold switch", "lock bridge"). */
+  actionVerb: string;
+  /** Optional target display label paired with the verb when not already included. */
+  label?: string;
+  /** Optional Three.js object used for direct camera raycast matching before cone fallback. */
+  object?: THREE.Object3D;
+  /** Forgiving angular selection radius in meters (default 1.4m). */
+  radius?: number;
+  /** Optional ground ring scale radius in meters (default 0.68m). */
+  ringRadius?: number;
+  /** Optional enabled flag (default true). */
+  enabled?: boolean;
+  /** Optional companion speech line when dispatched via router/companion. */
+  speech?: string;
+  /** Optional waypoint sequence dispatched when using CompanionWaypointRouter. */
+  waypoints?: readonly CompanionWaypoint[];
+  /** Optional waypoint routing options. */
+  routeOptions?: WaypointRouteOptions;
+  /** Optional custom dispatch handler (overrides default router/companion dispatch). */
+  onDispatch?: () => void;
+}
+
+export interface CrosshairCommandControllerOptions {
+  /** Parent scene or group where the 3D aim-time ground target ring is mounted. */
+  parent: THREE.Object3D;
+  /** Material toolkit for lightweight shared toon/glow ring materials. */
+  materials: MaterialToolkit;
+  /** Optional HUD bridge for automatic semantic `[F]` hint updates. */
+  hud?: DioramaHudBridge;
+  /** Base HUD hint restored when no target is aimed (defaults to empty string). */
+  defaultHint?: string;
+  /** Custom semantic `[F]` prompt formatter. Defaults to `formatCrosshairCommandPrompt`. */
+  formatPrompt?: (target: CrosshairCommandTarget) => string;
+  /** Maximum targeting range in meters (default 28m). */
+  maxRange?: number;
+  /** Half-angle of angular cone fallback in radians (default 16°). */
+  coneHalfAngleRad?: number;
+  /** Optional raycast function (e.g. `ctx.raycast`) for direct camera raycast selection. */
+  raycast?: (
+    origin: THREE.Vector3,
+    dir: THREE.Vector3,
+    targets?: THREE.Object3D | THREE.Object3D[],
+    maxDist?: number
+  ) => THREE.Intersection[];
+  /** Ring accent color (default 0x7ef2c8 mint-cyan, distinct from companion holdRing). */
+  ringColor?: number;
+  /** Optional CompanionWaypointRouter used for default dispatch. */
+  router?: CompanionWaypointRouter;
+  /** Optional CompanionController used for default dispatch when no router is supplied. */
+  companion?: CompanionController;
+}
+
+/**
+ * Formats a concise semantic `[F]` action prompt for the currently aimed commandable target.
+ */
+export function formatCrosshairCommandPrompt(
+  target: Pick<CrosshairCommandTarget, 'actionVerb' | 'label'>
+): string {
+  const verb = target.actionVerb.trim();
+  const label = target.label?.trim();
+  if (label && !verb.includes(label)) {
+    return `[F] ${verb} · ${label}`;
+  }
+  return `[F] ${verb}`;
+}
+
+function isObjectDescendantOf(obj: THREE.Object3D, ancestor: THREE.Object3D): boolean {
+  let curr: THREE.Object3D | null = obj;
+  while (curr) {
+    if (curr === ancestor) return true;
+    curr = curr.parent;
+  }
+  return false;
+}
+
+const _crosshairDir = new THREE.Vector3();
+const _crosshairToTarget = new THREE.Vector3();
+
+/**
+ * Reusable aim-time `[F]` crosshair command controller:
+ * - Selects the best commandable target via camera raycast with angular-cone fallback.
+ * - Positions and animates a dedicated 3D ground target ring separate from `companion.ts`'s `holdRing`.
+ * - Updates `DioramaHudBridge.setHint` with semantic `[F]` prompts and restores `defaultHint` cleanly.
+ * - Dispatches cleanly to `target.onDispatch`, `CompanionWaypointRouter`, or `CompanionController.commandHold`.
+ */
+export class CrosshairCommandController {
+  private readonly parent: THREE.Object3D;
+  private readonly hud?: DioramaHudBridge;
+  private defaultHint: string;
+  private readonly formatPrompt: (target: CrosshairCommandTarget) => string;
+  private readonly maxRange: number;
+  private readonly coneHalfAngleRad: number;
+  private readonly raycastFn?: CrosshairCommandControllerOptions['raycast'];
+  private readonly router?: CompanionWaypointRouter;
+  private readonly companion?: CompanionController;
+
+  private readonly ringGroup: THREE.Group;
+  private readonly outerRing: THREE.Mesh;
+  private readonly innerRing: THREE.Mesh;
+
+  private hoveredTarget: CrosshairCommandTarget | null = null;
+  private activeHintText: string | null = null;
+  private animTime = 0;
+  private dispatchPulseTimer = 0;
+  private disposed = false;
+
+  constructor(options: CrosshairCommandControllerOptions) {
+    this.parent = options.parent;
+    this.hud = options.hud;
+    this.defaultHint = options.defaultHint ?? '';
+    this.formatPrompt = options.formatPrompt ?? formatCrosshairCommandPrompt;
+    this.maxRange = Math.max(1, options.maxRange ?? 28);
+    this.coneHalfAngleRad = THREE.MathUtils.clamp(
+      options.coneHalfAngleRad ?? THREE.MathUtils.degToRad(16),
+      0.03,
+      Math.PI / 2
+    );
+    this.raycastFn = options.raycast;
+    this.router = options.router;
+    this.companion = options.companion;
+
+    const ringColor = options.ringColor ?? 0x7ef2c8;
+    const outerMat = options.materials.glow(ringColor, 1.25);
+    outerMat.side = THREE.DoubleSide;
+    const innerMat = options.materials.toon(LOFI_SUMMER_PALETTE.sunGold, {
+      transparent: true,
+      opacity: 0.72
+    });
+    innerMat.side = THREE.DoubleSide;
+
+    this.ringGroup = new THREE.Group();
+    this.ringGroup.name = 'coop_crosshair_target_ring';
+    this.ringGroup.visible = false;
+
+    this.outerRing = new THREE.Mesh(new THREE.RingGeometry(0.52, 0.68, 24), outerMat);
+    this.outerRing.rotation.x = -Math.PI / 2;
+    this.outerRing.name = 'coop_crosshair_target_ring_outer';
+    this.ringGroup.add(this.outerRing);
+
+    this.innerRing = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.34, 20), innerMat);
+    this.innerRing.rotation.x = -Math.PI / 2;
+    this.innerRing.position.y = 0.01;
+    this.innerRing.name = 'coop_crosshair_target_ring_inner';
+    this.ringGroup.add(this.innerRing);
+
+    this.parent.add(this.ringGroup);
+  }
+
+  public setDefaultHint(hint: string): void {
+    this.defaultHint = hint;
+    if (!this.hoveredTarget && this.hud && this.activeHintText !== null && this.activeHintText !== hint) {
+      this.activeHintText = hint;
+      this.hud.setHint(hint);
+    }
+  }
+
+  public selectTarget(
+    origin: THREE.Vector3,
+    direction: THREE.Vector3,
+    targets: readonly CrosshairCommandTarget[]
+  ): CrosshairCommandTarget | null {
+    const enabledTargets = targets.filter((t) => t.enabled !== false);
+    if (enabledTargets.length === 0) return null;
+
+    _crosshairDir.copy(direction);
+    if (_crosshairDir.lengthSq() <= 1e-12) return null;
+    _crosshairDir.normalize();
+
+    // 1. Direct camera raycast matching against target objects
+    if (this.raycastFn) {
+      const rayTargets = enabledTargets.filter((t) => t.object !== undefined);
+      if (rayTargets.length > 0) {
+        const objects = rayTargets.map((t) => t.object!);
+        const hits = this.raycastFn(origin, _crosshairDir, objects, this.maxRange);
+        for (const hit of hits) {
+          if (!hit.object.visible) continue;
+          const matched = rayTargets.find((t) => t.object && isObjectDescendantOf(hit.object, t.object));
+          if (matched) {
+            return matched;
+          }
+        }
+      }
+    }
+
+    // 2. Angular cone fallback scored by crosshair alignment with distance tie-breaker
+    let bestTarget: CrosshairCommandTarget | null = null;
+    let bestScore = Number.POSITIVE_INFINITY;
+
+    for (const target of enabledTargets) {
+      _crosshairToTarget.subVectors(target.position, origin);
+      const dist = _crosshairToTarget.length();
+      const radius = Math.max(0.2, target.radius ?? 1.4);
+      if (dist - radius > this.maxRange) continue;
+
+      let angleRad = 0;
+      if (dist > 1e-5) {
+        const invDist = 1 / dist;
+        const dot = THREE.MathUtils.clamp(
+          (_crosshairToTarget.x * _crosshairDir.x +
+            _crosshairToTarget.y * _crosshairDir.y +
+            _crosshairToTarget.z * _crosshairDir.z) *
+            invDist,
+          -1,
+          1
+        );
+        angleRad = Math.acos(dot);
+        const angularAllowance = Math.atan2(radius, Math.max(0.5, dist));
+        if (angleRad > this.coneHalfAngleRad + angularAllowance) {
+          continue;
+        }
+      }
+
+      const score = angleRad + dist * 0.006;
+      if (score < bestScore) {
+        bestScore = score;
+        bestTarget = target;
+      }
+    }
+
+    return bestTarget;
+  }
+
+  public update(
+    dt: number,
+    origin: THREE.Vector3,
+    direction: THREE.Vector3,
+    targets: readonly CrosshairCommandTarget[]
+  ): CrosshairCommandTarget | null {
+    if (this.disposed) return null;
+    const safeDt = Math.max(0, dt);
+    this.animTime += safeDt;
+    if (this.dispatchPulseTimer > 0) {
+      this.dispatchPulseTimer = Math.max(0, this.dispatchPulseTimer - safeDt);
+    }
+
+    const selected = this.selectTarget(origin, direction, targets);
+    this.hoveredTarget = selected;
+
+    if (selected) {
+      const ringPos = selected.ringPosition ?? selected.position;
+      this.ringGroup.visible = true;
+      this.ringGroup.position.set(ringPos.x, ringPos.y + 0.06, ringPos.z);
+
+      const baseScale = (selected.ringRadius ?? 0.68) / 0.68;
+      const idlePulse = 1 + Math.sin(this.animTime * 4.5) * 0.08;
+      const dispatchBoost = this.dispatchPulseTimer > 0 ? 1 + (this.dispatchPulseTimer / 0.35) * 0.35 : 1;
+      const s = baseScale * idlePulse * dispatchBoost;
+      this.ringGroup.scale.set(s, 1, s);
+      this.outerRing.rotation.z = this.animTime * 0.9;
+      this.innerRing.rotation.z = -this.animTime * 1.4;
+
+      const prompt = this.formatPrompt(selected);
+      if (this.hud && this.activeHintText !== prompt) {
+        this.activeHintText = prompt;
+        this.hud.setHint(prompt);
+      }
+    } else {
+      this.ringGroup.visible = false;
+      if (this.hud && this.activeHintText !== null && this.activeHintText !== this.defaultHint) {
+        this.activeHintText = this.defaultHint;
+        this.hud.setHint(this.defaultHint);
+      }
+    }
+
+    return selected;
+  }
+
+  public clearHover(): void {
+    this.hoveredTarget = null;
+    this.ringGroup.visible = false;
+    if (this.hud && this.activeHintText !== null && this.activeHintText !== this.defaultHint) {
+      this.activeHintText = this.defaultHint;
+      this.hud.setHint(this.defaultHint);
+    }
+  }
+
+  public getHoveredTarget(): CrosshairCommandTarget | null {
+    return this.hoveredTarget;
+  }
+
+  public getTargetRing(): THREE.Group {
+    return this.ringGroup;
+  }
+
+  public dispatch(explicitTarget?: CrosshairCommandTarget | null): boolean {
+    const target = explicitTarget ?? this.hoveredTarget;
+    if (!target) return false;
+
+    this.dispatchPulseTimer = 0.35;
+
+    if (target.onDispatch) {
+      target.onDispatch();
+      return true;
+    }
+
+    if (this.router) {
+      if (target.waypoints && target.waypoints.length > 0) {
+        return this.router.setRoute(target.waypoints, target.routeOptions);
+      }
+      return this.router.setRoute(
+        [
+          {
+            id: target.id,
+            position: target.position.clone(),
+            speech: target.speech
+          }
+        ],
+        target.routeOptions ?? { holdAtEnd: true }
+      );
+    }
+
+    if (this.companion) {
+      if (this.companion.commandHold) {
+        this.companion.commandHold(target.position, target.speech);
+      } else {
+        this.companion.setState('hold');
+        this.companion.setTarget(target.position);
+        if (target.speech) this.companion.say(target.speech);
+      }
+      return true;
+    }
+
+    return false;
+  }
+
+  public dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.clearHover();
+    if (this.ringGroup.parent) {
+      this.ringGroup.parent.remove(this.ringGroup);
+    }
+    disposeObjectTree(this.ringGroup);
+  }
+}
+
+// ============================================================================
+// 5. Macro-Micro Puzzle-Box Articulated Frame Graph & Portal Handoffs (D22+)
 // ============================================================================
 
 export type PuzzleFrameKind = 'ring' | 'drawer' | 'louver' | 'chute' | 'static';

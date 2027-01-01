@@ -2,10 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import {
   CompanionWaypointRouter,
+  CrosshairCommandController,
   SonarWaveEmitter,
   createMeshOcclusionChecker,
   evaluateDirectionalCone,
-  evaluateMultiCone
+  evaluateMultiCone,
+  formatCrosshairCommandPrompt,
+  type CrosshairCommandTarget
 } from '../src/engine/coop-mechanics';
 import { createCompanionActor } from '../src/engine/companion';
 import { ContinuousInputState, RaycastHelper } from '../src/engine/input-hooks';
@@ -316,5 +319,99 @@ describe('Shared Co-op Mechanics Toolkit (src/engine/coop-mechanics.ts)', () => 
 
     runtime.loadDiorama(classicMod);
     expect(setHint).toHaveBeenLastCalledWith(DEFAULT_HUD_HINT);
+  });
+
+  it('selects aimed crosshair targets via raycast or cone fallback, animates the 3D ground ring, formats semantic [F] prompts, and dispatches cleanly', () => {
+    const scene = new THREE.Scene();
+    const mats = createMaterialToolkit();
+    const hud = createDummyHud();
+    const raycastHelper = new RaycastHelper();
+    const companion = createCompanionActor(mats, hud, () => 0, [0, 0, 4]);
+    const router = new CompanionWaypointRouter(companion);
+
+    const switchMesh = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.8, 1.2), mats.toon(0xe89b8b));
+    switchMesh.position.set(0, 0.9, -6);
+    scene.add(switchMesh);
+
+    const defaultHint = 'WASD 移动 · [F] 指派同伴';
+    const controller = new CrosshairCommandController({
+      parent: scene,
+      materials: mats,
+      hud,
+      defaultHint,
+      raycast: (origin, dir, targets, maxDist) => raycastHelper.raycast(origin, dir, targets ?? [], maxDist),
+      router
+    });
+
+    const targets: CrosshairCommandTarget[] = [
+      {
+        id: 'switch_a',
+        position: new THREE.Vector3(0, 0, -6),
+        actionVerb: 'hold switch',
+        label: 'North Lever',
+        object: switchMesh,
+        speech: 'Holding North Lever!'
+      },
+      {
+        id: 'bridge_b',
+        position: new THREE.Vector3(6, 0, -8),
+        actionVerb: 'lock bridge',
+        speech: 'Locking bridge!'
+      }
+    ];
+
+    expect(formatCrosshairCommandPrompt(targets[0])).toBe('[F] hold switch · North Lever');
+    expect(formatCrosshairCommandPrompt(targets[1])).toBe('[F] lock bridge');
+
+    // Aim directly at switchMesh -> raycast selects switch_a, shows ring, updates HUD hint
+    const origin = new THREE.Vector3(0, 1.65, 2);
+    const hovered1 = controller.update(0.1, origin, new THREE.Vector3(0, -0.1, -1).normalize(), targets);
+    expect(hovered1?.id).toBe('switch_a');
+    expect(controller.getTargetRing().visible).toBe(true);
+    expect(controller.getTargetRing().position.x).toBeCloseTo(0, 3);
+    expect(controller.getTargetRing().position.z).toBeCloseTo(-6, 3);
+    expect(controller.getTargetRing().position.y).toBeCloseTo(0.06, 3);
+    expect(hud.setHint).toHaveBeenLastCalledWith('[F] hold switch · North Lever');
+
+    // Dispatch to CompanionWaypointRouter
+    expect(controller.dispatch()).toBe(true);
+    expect(router.isRouting()).toBe(true);
+    expect(router.getCurrentTarget()?.z).toBeCloseTo(-6, 3);
+    expect(companion.getState()).toBe('hold');
+
+    // Aim toward bridge_b (no mesh object) -> angular cone fallback selects bridge_b
+    const dirToBridge = new THREE.Vector3(6, 0, -8).sub(origin).normalize();
+    const hovered2 = controller.update(0.1, origin, dirToBridge, targets);
+    expect(hovered2?.id).toBe('bridge_b');
+    expect(controller.getTargetRing().visible).toBe(true);
+    expect(controller.getTargetRing().position.x).toBeCloseTo(6, 3);
+    expect(hud.setHint).toHaveBeenLastCalledWith('[F] lock bridge');
+
+    // Look away -> hides target ring and restores defaultHint
+    const hoveredNone = controller.update(0.1, origin, new THREE.Vector3(0, 0, 1), targets);
+    expect(hoveredNone).toBeNull();
+    expect(controller.getTargetRing().visible).toBe(false);
+    expect(hud.setHint).toHaveBeenLastCalledWith(defaultHint);
+
+    controller.dispose();
+    expect(controller.getTargetRing().parent).toBeNull();
+
+    // Verify direct CompanionController.commandHold dispatch when no router is supplied
+    const directCompanion = createCompanionActor(mats, hud, () => 0, [0, 0, 2]);
+    const directController = new CrosshairCommandController({
+      parent: scene,
+      materials: mats,
+      hud,
+      defaultHint,
+      companion: directCompanion
+    });
+    directController.update(0.1, origin, dirToBridge, targets);
+    expect(directController.dispatch()).toBe(true);
+    expect(directCompanion.getState()).toBe('hold');
+    expect(directCompanion.getTarget?.()?.x).toBeCloseTo(6, 3);
+
+    directController.dispose();
+    companion.dispose();
+    directCompanion.dispose();
   });
 });
