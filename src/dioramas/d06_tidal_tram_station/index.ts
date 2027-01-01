@@ -324,16 +324,23 @@ const d06TidalTramStation: DioramaModule = {
     const stationAudio = new TidalStationAudio();
 
     // Apply blueprint modular Godot kit blocks (skip custom animated/interactive pieces built below)
-    const built = ctx.applyBlueprint(blueprintData as DioramaBlueprint, [
-      'tidal_rail_w2',
-      'tidal_rail_w1',
-      'tidal_rail_e1',
-      'tidal_rail_e2',
-      'ticket_punch_kiosk',
-      'station_sound_console',
-      'seaside_tram_car',
-      'acoustic_ripple_vfx'
-    ]);
+    const built = ctx.applyBlueprint(
+      blueprintData as DioramaBlueprint,
+      [
+        'tidal_rail_w2',
+        'tidal_rail_w1',
+        'tidal_rail_e1',
+        'tidal_rail_e2',
+        'ticket_punch_kiosk',
+        'station_sound_console',
+        'seaside_tram_car',
+        'acoustic_ripple_vfx'
+      ],
+      {
+        autoCollide: true,
+        excludeCollisionIds: ['seaside_tram_car']
+      }
+    );
 
     // Track lamp post glow meshes so they brighten dramatically when the tram awakens
     const stationLampGlows: THREE.MeshStandardMaterial[] = [];

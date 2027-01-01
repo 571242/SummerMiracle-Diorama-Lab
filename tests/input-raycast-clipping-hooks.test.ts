@@ -1,9 +1,21 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { CollisionWorld } from '../src/engine/collision';
-import { ContinuousInputState, RaycastHelper } from '../src/engine/input-hooks';
+import { createCompanionActor } from '../src/engine/companion';
+import {
+  ACTIVE_TOOL_CLICK_THRESHOLD_PX,
+  ContinuousInputState,
+  RaycastHelper
+} from '../src/engine/input-hooks';
+import { createMaterialToolkit } from '../src/engine/palette';
 import { DioramaRuntime } from '../src/engine/runtime';
-import type { DioramaContext, DioramaModule, PointerDragInfo } from '../src/engine/types';
+import type {
+  ActiveToolUseInfo,
+  CompanionCommandInfo,
+  DioramaContext,
+  DioramaModule,
+  PointerDragInfo
+} from '../src/engine/types';
 
 function createBoxMesh(name: string, x: number, y: number, z: number): THREE.Mesh {
   const mesh = new THREE.Mesh(
@@ -25,7 +37,10 @@ function createMockRuntimeInstance() {
       toneMappingExposure: number;
       domElement: Record<string, unknown>;
     };
-    audio: { stopAmbience: ReturnType<typeof vi.fn> };
+    audio: {
+      stopAmbience: ReturnType<typeof vi.fn>;
+      playShutter: ReturnType<typeof vi.fn>;
+    };
     hud: {
       setHint: ReturnType<typeof vi.fn>;
       showToast: ReturnType<typeof vi.fn>;
@@ -67,6 +82,10 @@ function createMockRuntimeInstance() {
     keys: Set<string>;
     shortcutsEnabled: boolean;
     isDragging: boolean;
+    pointerDownActive: boolean;
+    pointerDownTravel: number;
+    lastPointerX: number;
+    lastPointerY: number;
     raycastHelper: RaycastHelper;
     continuousInput: ContinuousInputState;
     focusedInteractable: unknown;
@@ -74,11 +93,22 @@ function createMockRuntimeInstance() {
     raycastFromCamera: DioramaRuntime['raycastFromCamera'];
     isKeyHeld: DioramaRuntime['isKeyHeld'];
     onPointerDrag: DioramaRuntime['onPointerDrag'];
+    onCompanionCommand: DioramaRuntime['onCompanionCommand'];
+    onActiveToolUse: DioramaRuntime['onActiveToolUse'];
     setGlobalClippingPlanes: DioramaRuntime['setGlobalClippingPlanes'];
+    setCameraMode: DioramaRuntime['setCameraMode'];
     setShortcutsEnabled: DioramaRuntime['setShortcutsEnabled'];
     clearHeldKeys: DioramaRuntime['clearHeldKeys'];
+    takePhoto: DioramaRuntime['takePhoto'];
     loadDiorama: DioramaRuntime['loadDiorama'];
     unloadCurrent: DioramaRuntime['unloadCurrent'];
+    onKeyDown: (e: Partial<KeyboardEvent>) => void;
+    onKeyUp: (e: Partial<KeyboardEvent>) => void;
+    onPointerDown: (e: Partial<PointerEvent>) => void;
+    onPointerMove: (e: Partial<PointerEvent>) => void;
+    onPointerUp: (e?: Partial<PointerEvent>) => void;
+    onWindowBlur: () => void;
+    onPointerLockChange: () => void;
   };
 
   runtime.scene = new THREE.Scene();
@@ -89,7 +119,7 @@ function createMockRuntimeInstance() {
     toneMappingExposure: 1.06,
     domElement: {}
   };
-  runtime.audio = { stopAmbience: vi.fn() };
+  runtime.audio = { stopAmbience: vi.fn(), playShutter: vi.fn() };
   runtime.hud = {
     setHint: vi.fn(),
     showToast: vi.fn(),
@@ -131,6 +161,10 @@ function createMockRuntimeInstance() {
   runtime.keys = new Set();
   runtime.shortcutsEnabled = true;
   runtime.isDragging = false;
+  runtime.pointerDownActive = false;
+  runtime.pointerDownTravel = 0;
+  runtime.lastPointerX = 0;
+  runtime.lastPointerY = 0;
   runtime.raycastHelper = new RaycastHelper();
   runtime.continuousInput = new ContinuousInputState();
   runtime.focusedInteractable = null;
@@ -388,5 +422,327 @@ describe('DioramaRuntime clipping planes, modal guard, and unloadCurrent() clean
     runtime.unloadCurrent();
     expect(disposeSpy).toHaveBeenCalledTimes(1);
     expect(runtime.renderer.clippingPlanes).toEqual([]);
+  });
+});
+
+describe('Co-op companion command ([F]) and active-tool ([Q] / left-click) hooks', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function stubDocument(opts: { modalOpen?: boolean; pointerLockElement?: unknown } = {}) {
+    vi.stubGlobal('document', {
+      pointerLockElement: opts.pointerLockElement ?? null,
+      exitPointerLock: vi.fn(),
+      activeElement: { tagName: 'CANVAS' },
+      querySelector: (selector: string) =>
+        opts.modalOpen && selector === 'dialog[open]' ? { tagName: 'DIALOG' } : null
+    });
+  }
+
+  it('tracks KeyQ active-tool hold duration, single-frame triggers, and modal/shortcut/photo guards in ContinuousInputState', () => {
+    const input = new ContinuousInputState();
+    const keys = new Set<string>(['KeyQ']);
+    const toolEvents: ActiveToolUseInfo[] = [];
+    const cmdEvents: CompanionCommandInfo[] = [];
+
+    const unsubTool = input.onActiveToolUse((info) => toolEvents.push(info));
+    const unsubCmd = input.onCompanionCommand((info) => cmdEvents.push(info));
+
+    const sampleTool: ActiveToolUseInfo = {
+      source: 'key',
+      origin: new THREE.Vector3(0, 1.65, 5),
+      direction: new THREE.Vector3(0, 0, -1),
+      cameraMode: 'first-person',
+      locked: false
+    };
+    const sampleCmd: CompanionCommandInfo = {
+      origin: new THREE.Vector3(0, 1.65, 5),
+      direction: new THREE.Vector3(0, 0, -1),
+      hit: null,
+      hits: [],
+      hitPoint: null,
+      hitObject: null,
+      cameraMode: 'first-person'
+    };
+
+    expect(input.recordActiveToolUse(sampleTool, true, false, false)).toBe(true);
+    expect(input.recordCompanionCommand(sampleCmd, true, false, false)).toBe(true);
+    expect(toolEvents).toHaveLength(1);
+    expect(cmdEvents).toHaveLength(1);
+
+    const f1 = input.stepFrame(0.05, keys, true, false, false);
+    expect(f1.isActiveToolHeld).toBe(true);
+    expect(f1.activeToolHoldSeconds).toBeCloseTo(0.05, 5);
+    expect(f1.activeToolTriggered).toBe(true);
+    expect(f1.companionCommandTriggered).toBe(true);
+
+    // Trigger flags clear after one frame while hold keeps accumulating
+    const f2 = input.stepFrame(0.1, keys, true, false, false);
+    expect(f2.isActiveToolHeld).toBe(true);
+    expect(f2.activeToolHoldSeconds).toBeCloseTo(0.15, 5);
+    expect(f2.activeToolTriggered).toBe(false);
+    expect(f2.companionCommandTriggered).toBe(false);
+
+    // Photo mode suppresses active-tool hold and triggers
+    expect(input.recordActiveToolUse(sampleTool, true, false, true)).toBe(false);
+    expect(input.recordCompanionCommand(sampleCmd, true, false, true)).toBe(false);
+    const fPhoto = input.stepFrame(0.05, keys, true, false, true);
+    expect(fPhoto.isActiveToolHeld).toBe(false);
+    expect(fPhoto.activeToolHoldSeconds).toBe(0);
+    expect(fPhoto.activeToolTriggered).toBe(false);
+    expect(fPhoto.companionCommandTriggered).toBe(false);
+
+    // Shortcuts disabled or modal open suppresses everything
+    expect(input.recordActiveToolUse(sampleTool, false, false, false)).toBe(false);
+    expect(input.recordCompanionCommand(sampleCmd, true, true, false)).toBe(false);
+    const fModal = input.stepFrame(0.05, keys, true, true, false);
+    expect(fModal.isActiveToolHeld).toBe(false);
+    expect(fModal.activeToolHoldSeconds).toBe(0);
+
+    // Unsubscribe works cleanly
+    unsubTool();
+    unsubCmd();
+    expect(input.getActiveToolHandlerCount()).toBe(0);
+    expect(input.getCompanionCommandHandlerCount()).toBe(0);
+  });
+
+  it('keeps KeyF bound to takePhoto() in photo mode and dispatches onCompanionCommand with raycast metadata in first-person and orbit modes', () => {
+    stubDocument();
+    const runtime = createMockRuntimeInstance();
+    runtime.camera.position.set(0, 1.65, 6);
+    runtime.camera.lookAt(0, 1.65, -4);
+
+    const switchMesh = createBoxMesh('coop_switch', 0, 1.65, -2);
+    runtime.scene.add(switchMesh);
+
+    const photoSpy = vi.fn();
+    runtime.photoHandlers.add(photoSpy);
+    const receivedCommands: CompanionCommandInfo[] = [];
+    runtime.onCompanionCommand((info) => receivedCommands.push(info));
+
+    // Photo mode: KeyF calls takePhoto() and never dispatches companion commands
+    runtime.cameraMode = 'photo';
+    runtime.onKeyDown({ code: 'KeyF', repeat: false, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    expect(photoSpy).toHaveBeenCalledTimes(1);
+    expect(runtime.audio.playShutter).toHaveBeenCalledTimes(1);
+    expect(runtime.callbacks.onPhotoFlash).toHaveBeenCalledTimes(1);
+    expect(receivedCommands).toHaveLength(0);
+
+    // Repeat KeyF in photo mode does not double-fire
+    runtime.onKeyDown({ code: 'KeyF', repeat: true, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    expect(photoSpy).toHaveBeenCalledTimes(1);
+
+    // First-person mode: KeyF dispatches companion command with camera raycast hit and does NOT call takePhoto()
+    runtime.cameraMode = 'first-person';
+    runtime.onKeyDown({ code: 'KeyF', repeat: false, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    expect(photoSpy).toHaveBeenCalledTimes(1);
+    expect(receivedCommands).toHaveLength(1);
+    const cmd = receivedCommands[0];
+    expect(cmd.cameraMode).toBe('first-person');
+    expect(cmd.origin.z).toBeCloseTo(6, 3);
+    expect(cmd.direction.z).toBeCloseTo(-1, 3);
+    expect(cmd.hitObject?.name).toBe('coop_switch');
+    expect(cmd.hitPoint).not.toBeNull();
+    expect(cmd.hits.length).toBeGreaterThanOrEqual(1);
+
+    // Verify one-call integration with CompanionController.commandHold
+    const companion = createCompanionActor(createMaterialToolkit(), runtime.hud, () => 0, [0, 0, 2]);
+    companion.commandHold?.(cmd.hitPoint!, '交给我！');
+    expect(companion.getState()).toBe('hold');
+    expect(companion.getTarget?.()?.z).toBeCloseTo(cmd.hitPoint!.z, 3);
+
+    // Single-frame companionCommandTriggered flag is set then cleared
+    const snap1 = runtime.continuousInput.stepFrame(0.016, runtime.keys, true, false, false);
+    expect(snap1.companionCommandTriggered).toBe(true);
+    const snap2 = runtime.continuousInput.stepFrame(0.016, runtime.keys, true, false, false);
+    expect(snap2.companionCommandTriggered).toBe(false);
+
+    // Repeat KeyF in first-person mode does not re-dispatch
+    runtime.onKeyDown({ code: 'KeyF', repeat: true, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    expect(receivedCommands).toHaveLength(1);
+
+    // Orbit mode also dispatches companion command without taking a photo
+    runtime.cameraMode = 'orbit';
+    runtime.onKeyDown({ code: 'KeyF', repeat: false, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    expect(photoSpy).toHaveBeenCalledTimes(1);
+    expect(receivedCommands).toHaveLength(2);
+    expect(receivedCommands[1].cameraMode).toBe('orbit');
+  });
+
+  it('tracks KeyQ hold duration, non-repeat trigger, and resets cleanly on keyup, blur, modal open, and unloadCurrent()', () => {
+    stubDocument();
+    const runtime = createMockRuntimeInstance();
+    const toolEvents: ActiveToolUseInfo[] = [];
+    runtime.onActiveToolUse((info) => toolEvents.push(info));
+
+    // Initial KeyQ press fires trigger once
+    runtime.onKeyDown({ code: 'KeyQ', repeat: false, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    runtime.onKeyDown({ code: 'KeyQ', repeat: true, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    expect(toolEvents).toHaveLength(1);
+    expect(toolEvents[0].source).toBe('key');
+    expect(toolEvents[0].locked).toBe(false);
+
+    const f1 = runtime.continuousInput.stepFrame(0.05, runtime.keys, runtime.shortcutsEnabled, false, false);
+    expect(f1.isActiveToolHeld).toBe(true);
+    expect(f1.activeToolHoldSeconds).toBeCloseTo(0.05, 5);
+    expect(f1.activeToolTriggered).toBe(true);
+
+    const f2 = runtime.continuousInput.stepFrame(0.1, runtime.keys, runtime.shortcutsEnabled, false, false);
+    expect(f2.isActiveToolHeld).toBe(true);
+    expect(f2.activeToolHoldSeconds).toBeCloseTo(0.15, 5);
+    expect(f2.activeToolTriggered).toBe(false);
+
+    // Releasing KeyQ resets hold cleanly
+    runtime.onKeyUp({ code: 'KeyQ' });
+    const fUp = runtime.continuousInput.stepFrame(0.05, runtime.keys, runtime.shortcutsEnabled, false, false);
+    expect(fUp.isActiveToolHeld).toBe(false);
+    expect(fUp.activeToolHoldSeconds).toBe(0);
+
+    // Holding KeyQ then blurring window resets cleanly
+    runtime.onKeyDown({ code: 'KeyQ', repeat: false, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    runtime.continuousInput.stepFrame(0.12, runtime.keys, runtime.shortcutsEnabled, false, false);
+    runtime.onWindowBlur();
+    const fBlur = runtime.continuousInput.stepFrame(0.05, runtime.keys, runtime.shortcutsEnabled, false, false);
+    expect(fBlur.isActiveToolHeld).toBe(false);
+    expect(fBlur.activeToolHoldSeconds).toBe(0);
+
+    // Holding KeyQ then opening modal resets cleanly
+    runtime.onKeyDown({ code: 'KeyQ', repeat: false, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    runtime.continuousInput.stepFrame(0.08, runtime.keys, runtime.shortcutsEnabled, false, false);
+    const fModal = runtime.continuousInput.stepFrame(0.05, runtime.keys, runtime.shortcutsEnabled, true, false);
+    expect(fModal.isActiveToolHeld).toBe(false);
+    expect(fModal.activeToolHoldSeconds).toBe(0);
+  });
+
+  it('disambiguates unlocked left-click (<= 5px) from camera drag (> 5px) and treats pointer-locked left clicks as immediate active-tool hold', () => {
+    stubDocument();
+    const runtime = createMockRuntimeInstance();
+    const toolEvents: ActiveToolUseInfo[] = [];
+    runtime.onActiveToolUse((info) => toolEvents.push(info));
+
+    // 1) Unlocked drag beyond 5px rotates camera and does NOT fire active-tool trigger
+    const initialYaw = runtime.yaw;
+    runtime.onPointerDown({ button: 0, clientX: 100, clientY: 100 });
+    runtime.onPointerMove({ clientX: 100 + ACTIVE_TOOL_CLICK_THRESHOLD_PX + 3, clientY: 100, movementX: 8, movementY: 0 });
+    runtime.onPointerUp({ button: 0 });
+    expect(runtime.yaw).not.toBe(initialYaw);
+    expect(toolEvents).toHaveLength(0);
+    expect(runtime.continuousInput.stepFrame(0.016, runtime.keys, true, false, false).activeToolTriggered).toBe(false);
+
+    // 2) Unlocked short click within 5px (3-4-5 right triangle = exactly 5px) fires active-tool trigger
+    runtime.onPointerDown({ button: 0, clientX: 200, clientY: 200 });
+    runtime.onPointerMove({ clientX: 203, clientY: 204, movementX: 3, movementY: 4 });
+    runtime.onPointerUp({ button: 0 });
+    expect(toolEvents).toHaveLength(1);
+    expect(toolEvents[0].source).toBe('pointer-click');
+    expect(toolEvents[0].locked).toBe(false);
+    expect(runtime.continuousInput.stepFrame(0.016, runtime.keys, true, false, false).activeToolTriggered).toBe(true);
+
+    // 3) Pointer-locked left click fires immediately and holds until pointerup (without double-firing on release)
+    stubDocument({ pointerLockElement: runtime.renderer.domElement });
+    runtime.onPointerDown({ button: 0, clientX: 200, clientY: 200 });
+    expect(toolEvents).toHaveLength(2);
+    expect(toolEvents[1].source).toBe('pointer-lock');
+    expect(toolEvents[1].locked).toBe(true);
+
+    const lockedFrame = runtime.continuousInput.stepFrame(0.06, runtime.keys, true, false, false);
+    expect(lockedFrame.isActiveToolHeld).toBe(true);
+    expect(lockedFrame.activeToolHoldSeconds).toBeCloseTo(0.06, 5);
+    expect(lockedFrame.activeToolTriggered).toBe(true);
+
+    runtime.onPointerUp({ button: 0 });
+    expect(toolEvents).toHaveLength(2); // No duplicate trigger on release
+    const postRelease = runtime.continuousInput.stepFrame(0.016, runtime.keys, true, false, false);
+    expect(postRelease.isActiveToolHeld).toBe(false);
+    expect(postRelease.activeToolHoldSeconds).toBe(0);
+  });
+
+  it('suppresses [F], [Q], and left-click active-tool hooks when modal is open, shortcutsEnabled is false, or in photo mode', () => {
+    const runtime = createMockRuntimeInstance();
+    const cmdSpy = vi.fn();
+    const toolSpy = vi.fn();
+    runtime.onCompanionCommand(cmdSpy);
+    runtime.onActiveToolUse(toolSpy);
+
+    // Modal open
+    stubDocument({ modalOpen: true });
+    runtime.onKeyDown({ code: 'KeyF', repeat: false, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    runtime.onKeyDown({ code: 'KeyQ', repeat: false, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    runtime.onPointerDown({ button: 0, clientX: 50, clientY: 50 });
+    runtime.onPointerUp({ button: 0 });
+    expect(cmdSpy).toHaveBeenCalledTimes(0);
+    expect(toolSpy).toHaveBeenCalledTimes(0);
+
+    // shortcutsEnabled === false
+    stubDocument({ modalOpen: false });
+    runtime.setShortcutsEnabled(false);
+    runtime.onKeyDown({ code: 'KeyF', repeat: false, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    runtime.onKeyDown({ code: 'KeyQ', repeat: false, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    runtime.onPointerDown({ button: 0, clientX: 50, clientY: 50 });
+    runtime.onPointerUp({ button: 0 });
+    expect(cmdSpy).toHaveBeenCalledTimes(0);
+    expect(toolSpy).toHaveBeenCalledTimes(0);
+
+    // Photo mode
+    runtime.setShortcutsEnabled(true);
+    runtime.setCameraMode('photo');
+    runtime.onKeyDown({ code: 'KeyQ', repeat: false, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    runtime.onPointerDown({ button: 0, clientX: 50, clientY: 50 });
+    runtime.onPointerUp({ button: 0 });
+    expect(cmdSpy).toHaveBeenCalledTimes(0);
+    expect(toolSpy).toHaveBeenCalledTimes(0);
+  });
+
+  it('wires onCompanionCommand and onActiveToolUse onto DioramaContext in loadDiorama() and clears them on unloadCurrent()', () => {
+    stubDocument();
+    const runtime = createMockRuntimeInstance();
+    let capturedCtx: DioramaContext | null = null;
+    const cmdSpy = vi.fn();
+    const toolSpy = vi.fn();
+
+    const mod: DioramaModule = {
+      meta: {
+        id: 'd98_coop_hook_probe',
+        title: 'Co-op Hook Probe',
+        subtitle: 'Verifies companion command and active-tool wiring',
+        theme: 'test',
+        mechanics: ['co-op', 'active-tool'],
+        tags: ['test'],
+        status: 'experimental'
+      },
+      create: (ctx) => {
+        capturedCtx = ctx;
+        ctx.onCompanionCommand?.(cmdSpy);
+        ctx.onActiveToolUse?.(toolSpy);
+        return {
+          update: () => {},
+          dispose: () => {},
+          runHeadlessSelfTest: () => ({ passed: true, steps: ['ok'] })
+        };
+      }
+    };
+
+    runtime.loadDiorama(mod);
+    expect(capturedCtx).not.toBeNull();
+    expect(typeof capturedCtx!.onCompanionCommand).toBe('function');
+    expect(typeof capturedCtx!.onActiveToolUse).toBe('function');
+    expect(runtime.continuousInput.getCompanionCommandHandlerCount()).toBe(1);
+    expect(runtime.continuousInput.getActiveToolHandlerCount()).toBe(1);
+
+    runtime.onKeyDown({ code: 'KeyF', repeat: false, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    runtime.onKeyDown({ code: 'KeyQ', repeat: false, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    expect(cmdSpy).toHaveBeenCalledTimes(1);
+    expect(toolSpy).toHaveBeenCalledTimes(1);
+
+    // unloadCurrent() automatically clears both handler sets and hold state
+    runtime.unloadCurrent();
+    expect(runtime.continuousInput.getCompanionCommandHandlerCount()).toBe(0);
+    expect(runtime.continuousInput.getActiveToolHandlerCount()).toBe(0);
+
+    runtime.onKeyDown({ code: 'KeyF', repeat: false, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    runtime.onKeyDown({ code: 'KeyQ', repeat: false, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    expect(cmdSpy).toHaveBeenCalledTimes(1);
+    expect(toolSpy).toHaveBeenCalledTimes(1);
   });
 });

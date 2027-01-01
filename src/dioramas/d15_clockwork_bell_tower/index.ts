@@ -131,25 +131,44 @@ const d15ClockworkBellTower: DioramaModule = {
 
     // Apply modular Godot-aligned kit placements from blueprint.json;
     // skip hero/clockwork assemblies that we build with rich animated geometry below.
-    ctx.applyBlueprint(blueprintData as DioramaBlueprint, [
-      'tower_clock_drum',
-      'north_stained_chapel',
-      'stained_window_west',
-      'stained_window_east',
-      'stained_window_nw',
-      'stained_window_ne',
-      'crank_lower_gear',
-      'crank_middle_gear',
-      'crank_upper_gear',
-      'gear_pillar_1',
-      'gear_pillar_2',
-      'gear_pillar_3',
-      'gear_chamber_1',
-      'gear_chamber_2',
-      'gear_chamber_3',
-      'belfry_spire_frame',
-      'belfry_bell_pendulum'
-    ]);
+    // Exclude hollow outer drum, open belfry canopy, hanging pendulum, and rotating gear assemblies
+    // from static auto-colliders since we register explicit stacked & dynamic volumes below.
+    ctx.applyBlueprint(
+      blueprintData as DioramaBlueprint,
+      [
+        'tower_clock_drum',
+        'north_stained_chapel',
+        'stained_window_west',
+        'stained_window_east',
+        'stained_window_nw',
+        'stained_window_ne',
+        'crank_lower_gear',
+        'crank_middle_gear',
+        'crank_upper_gear',
+        'gear_pillar_1',
+        'gear_pillar_2',
+        'gear_pillar_3',
+        'gear_chamber_1',
+        'gear_chamber_2',
+        'gear_chamber_3',
+        'belfry_spire_frame',
+        'belfry_bell_pendulum'
+      ],
+      {
+        autoCollide: true,
+        excludeCollisionIds: [
+          'tower_clock_drum',
+          'belfry_spire_frame',
+          'belfry_bell_pendulum',
+          'gear_pillar_1',
+          'gear_pillar_2',
+          'gear_pillar_3',
+          'gear_chamber_1',
+          'gear_chamber_2',
+          'gear_chamber_3'
+        ]
+      }
+    );
 
     // Warm golden-dusk cathedral atmosphere
     ctx.scene.background = new THREE.Color(0x282742);
@@ -628,6 +647,56 @@ const d15ClockworkBellTower: DioramaModule = {
       c.chamberGroup.rotation.y = c.currentRad;
     }
 
+    // Explicit stacked WalkableVolume overrides for fixed landings & central belfry deck
+    const stackedLandings: Array<{ id: string; center: [number, number, number]; size: [number, number, number] }> = [
+      { id: 'd15_landing_t1_east', center: [9.0, 2.75, 2.0], size: [4.4, 0.25, 4.0] },
+      { id: 'd15_landing_t1_ne', center: [7.1, 2.75, -8.1], size: [4.2, 0.25, 2.2] },
+      { id: 'd15_landing_t2_nw', center: [-4.1, 5.75, -7.1], size: [6.2, 0.25, 4.2] },
+      { id: 'd15_landing_t2_sw', center: [-6.1, 5.75, 5.1], size: [2.2, 0.25, 4.2] },
+      { id: 'd15_landing_t3_s', center: [3.1, 8.75, 5.6], size: [4.2, 0.25, 3.2] },
+      { id: 'd15_landing_t3_n', center: [4.1, 8.75, -4.0], size: [2.2, 0.25, 2.0] },
+      { id: 'd15_belfry_deck', center: [0.0, 11.75, 0.0], size: [6.0, 0.25, 6.0] }
+    ];
+    for (const landing of stackedLandings) {
+      ctx.collision?.addWalkable({
+        id: landing.id,
+        kind: 'box',
+        center: landing.center,
+        size: landing.size
+      });
+    }
+
+    // Dynamic WalkableVolume overrides for the 3 rotating gear catwalks + alignment-gated entry barriers
+    const catwalkLengths = [7.0, 8.0, 7.0];
+    const gearGateCenters: Array<[number, number, number]> = [
+      [8.0, 3.0, 0.05],
+      [-6.0, 6.0, -5.05],
+      [4.0, 9.0, 4.05]
+    ];
+    chambers.forEach((chamber, idx) => {
+      ctx.collision?.addWalkable({
+        id: `d15_gear_catwalk_${idx + 1}`,
+        kind: 'platform',
+        center: [chamber.center[0], chamber.elevationY - 0.24, chamber.center[2]],
+        size: [2.0, 0.24, catwalkLengths[idx]],
+        object: chamber.chamberGroup,
+        localOffset: [0, -0.24, 0],
+        enabled: chamber.aligned
+      });
+      ctx.collision?.addBlocker({
+        id: `d15_gear_gate_${idx + 1}`,
+        center: gearGateCenters[idx],
+        size: [2.0, 1.8, 0.3],
+        enabled: !chamber.aligned
+      });
+    });
+
+    // Protective perimeter guardrails on the 12m central belfry deck (keeps stair entry x in [-3,-1], z=-3 open)
+    ctx.collision?.addBlocker({ id: 'd15_belfry_guard_s', center: [0, 12.0, 3.05], size: [6.0, 1.1, 0.2] });
+    ctx.collision?.addBlocker({ id: 'd15_belfry_guard_w', center: [-3.05, 12.0, 0], size: [0.2, 1.1, 6.0] });
+    ctx.collision?.addBlocker({ id: 'd15_belfry_guard_e', center: [3.05, 12.0, 0], size: [0.2, 1.1, 6.0] });
+    ctx.collision?.addBlocker({ id: 'd15_belfry_guard_ne', center: [1.0, 12.0, -3.05], size: [4.0, 1.1, 0.2] });
+
     // =========================================================================
     // 5. TOP BELFRY CANOPY (Y = 12m -> 25m) & HERO BELL_PENDULUM
     // =========================================================================
@@ -782,8 +851,10 @@ const d15ClockworkBellTower: DioramaModule = {
       chamber.aligned = chamber.stepIndex === 0;
       alignedFlags[index] = chamber.aligned;
 
-      // Refresh deterministic terrain height sampler so player & companion walkability updates immediately
+      // Refresh deterministic terrain height sampler and dynamic gear catwalk colliders
       refreshTerrainSampler();
+      ctx.collision?.setWalkableEnabled(`d15_gear_catwalk_${index + 1}`, chamber.aligned);
+      ctx.collision?.setBlockerEnabled(`d15_gear_gate_${index + 1}`, !chamber.aligned);
       updateChamberVisuals(chamber);
       ctx.audio.playChime(chamber.aligned ? chamber.chimeStep + 1 : chamber.chimeStep);
 

@@ -534,7 +534,7 @@ const d10MemoryCorridor: DioramaModule = {
       'mezzanine_mirror_portal',
       'overlook_mirror_portal'
     ];
-    ctx.applyBlueprint(blueprintData as DioramaBlueprint, customSkipIds);
+    ctx.applyBlueprint(blueprintData as DioramaBlueprint, customSkipIds, { autoCollide: true });
 
     // Lighting & atmosphere (updated live by Palette & Weather rules)
     const initialTheme = PALETTE_THEMES[palette];

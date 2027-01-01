@@ -1,11 +1,18 @@
 import * as THREE from 'three';
 import { isSingleCharacterShortcutCode } from './controls';
-import type { PointerDragInfo } from './types';
+import type { ActiveToolUseInfo, CompanionCommandInfo, PointerDragInfo } from './types';
+
+/** Maximum pointer travel in pixels for an unlocked left click to count as an active-tool trigger rather than a camera drag. */
+export const ACTIVE_TOOL_CLICK_THRESHOLD_PX = 5;
 
 export interface FrameInputSnapshot {
   readonly isInteractHeld: boolean;
   readonly interactHoldSeconds: number;
   readonly pointerDragDelta: [number, number];
+  readonly isActiveToolHeld: boolean;
+  readonly activeToolHoldSeconds: number;
+  readonly activeToolTriggered: boolean;
+  readonly companionCommandTriggered: boolean;
 }
 
 /**
@@ -73,14 +80,21 @@ export class RaycastHelper {
 }
 
 /**
- * Tracks continuous keyboard hold duration, per-frame pointer drag deltas,
- * and pointer drag subscriptions while honoring modal dialog and shortcut guards.
+ * Tracks continuous keyboard hold duration, active-tool hold/trigger state,
+ * companion command triggers, per-frame pointer drag deltas, and input subscriptions
+ * while honoring modal dialog, shortcut, and photo-mode guards.
  */
 export class ContinuousInputState {
   private interactHoldSeconds = 0;
+  private activeToolHoldSeconds = 0;
+  private pointerToolHeld = false;
+  private pendingActiveToolTriggered = false;
+  private pendingCompanionCommandTriggered = false;
   private pendingDragX = 0;
   private pendingDragY = 0;
   private readonly dragHandlers = new Set<(info: PointerDragInfo) => void>();
+  private readonly companionCommandHandlers = new Set<(info: CompanionCommandInfo) => void>();
+  private readonly activeToolHandlers = new Set<(info: ActiveToolUseInfo) => void>();
 
   public isKeyHeld(
     code: string,
@@ -106,6 +120,74 @@ export class ContinuousInputState {
     return this.dragHandlers.size;
   }
 
+  public onCompanionCommand(handler: (info: CompanionCommandInfo) => void): () => void {
+    this.companionCommandHandlers.add(handler);
+    return () => {
+      this.companionCommandHandlers.delete(handler);
+    };
+  }
+
+  public getCompanionCommandHandlerCount(): number {
+    return this.companionCommandHandlers.size;
+  }
+
+  public onActiveToolUse(handler: (info: ActiveToolUseInfo) => void): () => void {
+    this.activeToolHandlers.add(handler);
+    return () => {
+      this.activeToolHandlers.delete(handler);
+    };
+  }
+
+  public getActiveToolHandlerCount(): number {
+    return this.activeToolHandlers.size;
+  }
+
+  public setPointerToolHeld(held: boolean): void {
+    this.pointerToolHeld = held;
+    if (!held) {
+      // Hold duration will also reset on next stepFrame if KeyQ is not held;
+      // keeping activeToolHoldSeconds intact when KeyQ is simultaneously held.
+    }
+  }
+
+  public isPointerToolHeld(): boolean {
+    return this.pointerToolHeld;
+  }
+
+  public recordCompanionCommand(
+    info: CompanionCommandInfo,
+    shortcutsEnabled: boolean,
+    modalOpen: boolean,
+    photoMode = false
+  ): boolean {
+    if (modalOpen || !shortcutsEnabled || photoMode) {
+      return false;
+    }
+
+    this.pendingCompanionCommandTriggered = true;
+    for (const handler of Array.from(this.companionCommandHandlers)) {
+      handler(info);
+    }
+    return true;
+  }
+
+  public recordActiveToolUse(
+    info: ActiveToolUseInfo,
+    shortcutsEnabled: boolean,
+    modalOpen: boolean,
+    photoMode = false
+  ): boolean {
+    if (modalOpen || !shortcutsEnabled || photoMode) {
+      return false;
+    }
+
+    this.pendingActiveToolTriggered = true;
+    for (const handler of Array.from(this.activeToolHandlers)) {
+      handler(info);
+    }
+    return true;
+  }
+
   public recordPointerDrag(
     info: PointerDragInfo,
     shortcutsEnabled: boolean,
@@ -129,22 +211,27 @@ export class ContinuousInputState {
     dt: number,
     keys: ReadonlySet<string>,
     shortcutsEnabled: boolean,
-    modalOpen: boolean
+    modalOpen: boolean,
+    photoMode = false
   ): FrameInputSnapshot {
     if (modalOpen) {
-      this.interactHoldSeconds = 0;
-      this.pendingDragX = 0;
-      this.pendingDragY = 0;
+      this.resetTransient();
       return {
         isInteractHeld: false,
         interactHoldSeconds: 0,
-        pointerDragDelta: [0, 0]
+        pointerDragDelta: [0, 0],
+        isActiveToolHeld: false,
+        activeToolHoldSeconds: 0,
+        activeToolTriggered: false,
+        companionCommandTriggered: false
       };
     }
 
+    const safeDt = Math.max(0, dt);
+
     const isInteractHeld = this.isKeyHeld('KeyE', keys, shortcutsEnabled, false);
     if (isInteractHeld) {
-      this.interactHoldSeconds += Math.max(0, dt);
+      this.interactHoldSeconds += safeDt;
     } else {
       this.interactHoldSeconds = 0;
     }
@@ -155,15 +242,54 @@ export class ContinuousInputState {
     this.pendingDragX = 0;
     this.pendingDragY = 0;
 
+    let isActiveToolHeld = false;
+    let activeToolTriggered = false;
+    let companionCommandTriggered = false;
+
+    if (!shortcutsEnabled || photoMode) {
+      this.activeToolHoldSeconds = 0;
+      this.pointerToolHeld = false;
+      this.pendingActiveToolTriggered = false;
+      this.pendingCompanionCommandTriggered = false;
+    } else {
+      isActiveToolHeld =
+        this.isKeyHeld('KeyQ', keys, shortcutsEnabled, false) || this.pointerToolHeld;
+      if (isActiveToolHeld) {
+        this.activeToolHoldSeconds += safeDt;
+      } else {
+        this.activeToolHoldSeconds = 0;
+      }
+
+      activeToolTriggered = this.pendingActiveToolTriggered;
+      companionCommandTriggered = this.pendingCompanionCommandTriggered;
+      this.pendingActiveToolTriggered = false;
+      this.pendingCompanionCommandTriggered = false;
+    }
+
     return {
       isInteractHeld,
       interactHoldSeconds: this.interactHoldSeconds,
-      pointerDragDelta
+      pointerDragDelta,
+      isActiveToolHeld,
+      activeToolHoldSeconds: this.activeToolHoldSeconds,
+      activeToolTriggered,
+      companionCommandTriggered
     };
+  }
+
+  public resetInteractHold(): void {
+    this.interactHoldSeconds = 0;
+  }
+
+  public resetActiveToolHold(): void {
+    this.activeToolHoldSeconds = 0;
+    this.pointerToolHeld = false;
   }
 
   public resetHold(): void {
     this.interactHoldSeconds = 0;
+    this.activeToolHoldSeconds = 0;
+    this.pointerToolHeld = false;
   }
 
   public resetDragDelta(): void {
@@ -173,6 +299,10 @@ export class ContinuousInputState {
 
   public resetTransient(): void {
     this.interactHoldSeconds = 0;
+    this.activeToolHoldSeconds = 0;
+    this.pointerToolHeld = false;
+    this.pendingActiveToolTriggered = false;
+    this.pendingCompanionCommandTriggered = false;
     this.pendingDragX = 0;
     this.pendingDragY = 0;
   }
@@ -180,5 +310,7 @@ export class ContinuousInputState {
   public clearAll(): void {
     this.resetTransient();
     this.dragHandlers.clear();
+    this.companionCommandHandlers.clear();
+    this.activeToolHandlers.clear();
   }
 }
