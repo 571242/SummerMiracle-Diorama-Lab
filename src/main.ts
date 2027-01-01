@@ -1,7 +1,7 @@
 import './styles.css';
 import { findDioramaById, getRegisteredDioramas, type RegisteredDiorama } from './dioramas/registry';
 import { shouldIgnoreShortcutEvent } from './engine/controls';
-import { DioramaRuntime } from './engine/runtime';
+import { DEFAULT_HUD_HINT, DioramaRuntime } from './engine/runtime';
 import type {
   CustomActionButton,
   DioramaHudBridge,
@@ -94,9 +94,12 @@ function createNotesDialog(): {
 
 const notesDialog = createNotesDialog();
 
+const RESERVED_RUNTIME_HOTKEYS = new Set(['KeyQ', 'KeyF']);
+
 window.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
   if (shouldIgnoreShortcutEvent(e)) return;
-  if (runtime && !runtime.isShortcutsEnabled()) return;
+  if (runtime && (!runtime.isShortcutsEnabled() || runtime.getCameraMode() === 'photo')) return;
   const handler = customHotkeys.get(e.code);
   if (handler) handler();
 });
@@ -218,7 +221,7 @@ function renderStage(entry: RegisteredDiorama): void {
 
         <div class="hud-bottom">
           <div class="hud-group" id="custom-actions"></div>
-          <div class="hud-panel hint-bar" id="hint-bar">WASD 移动 · 拖拽/IJKL/视角按钮转视角 · [E] 交互</div>
+          <div class="hud-panel hint-bar" id="hint-bar">${DEFAULT_HUD_HINT}</div>
           <div class="hud-bottom-right">
             <div class="hud-panel camera-pad" id="camera-pad" role="group" aria-label="视角控制">
               <button class="btn btn-sm cam-btn" id="btn-cam-left" type="button" aria-label="向左转动视角">←</button>
@@ -289,10 +292,15 @@ function renderStage(entry: RegisteredDiorama): void {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn btn-sm';
+        btn.dataset.actionId = act.id;
         btn.textContent = act.label;
+        if (typeof act.active === 'boolean') {
+          btn.setAttribute('aria-pressed', String(act.active));
+          btn.classList.toggle('btn-active', act.active);
+        }
         btn.addEventListener('click', act.onClick);
         customActionsHost.appendChild(btn);
-        if (act.hotkey) {
+        if (act.hotkey && !RESERVED_RUNTIME_HOTKEYS.has(act.hotkey)) {
           customHotkeys.set(act.hotkey, act.onClick);
         }
       }

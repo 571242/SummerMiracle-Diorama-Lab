@@ -1,0 +1,292 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d20_chrono_flashlight",
+  "title": "D20 · 时停手电筒灯塔（Chrono-Flashlight Co-op）",
+  "archetype": "dual_tier_peninsula",
+  "gridM": 2.0,
+  "minPassageClearanceM": 2.0,
+  "boundsRadiusM": 44,
+  "placements": [
+    {
+      "id": "d20_south_pier_deck",
+      "semanticId": "marina_pontoon_straight_6m",
+      "position": [0, 0, 22],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "South arrival pier deck under spawn"
+    },
+    {
+      "id": "d20_south_seawall_west",
+      "semanticId": "terrain_seawall_straight_8m",
+      "position": [-8, 0, 18],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "West coastal seawall flank"
+    },
+    {
+      "id": "d20_south_seawall_east",
+      "semanticId": "terrain_seawall_straight_8m",
+      "position": [8, 0, 18],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "East coastal seawall flank"
+    },
+    {
+      "id": "d20_keeper_cottage",
+      "semanticId": "arch_lighthouse_keeper_cottage",
+      "position": [-12, 0, 20],
+      "rotationYDeg": 25,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Coastal keeper cottage framing arrival"
+    },
+    {
+      "id": "d20_occluder_columns",
+      "semanticId": "ruin_broken_fluted_columns",
+      "position": [-4, 0, 16],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Ruined columns providing real line-of-sight occlusion for the chrono-flashlight"
+    },
+    {
+      "id": "d20_beat1_tidal_gate",
+      "semanticId": "exp_canal_sluice_gate",
+      "position": [0, 0, 12],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 1 oscillating tidal crushing gate (hero overridden)"
+    },
+    {
+      "id": "d20_beat1_bolt_pedestal",
+      "semanticId": "puz_rotary_mirror_pedestal",
+      "position": [0, 0, 8],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 1 inner locking bolt pedestal on far side of gate"
+    },
+    {
+      "id": "d20_chasm_arch_west",
+      "semanticId": "ruin_arched_aqueduct_bridge",
+      "position": [-10, 0, 0],
+      "rotationYDeg": 90,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "West coastal aqueduct arch framing the 12m chasm"
+    },
+    {
+      "id": "d20_chasm_overhang",
+      "semanticId": "terrain_cliff_overhang_arch_10m",
+      "position": [12, 0, -2],
+      "rotationYDeg": 90,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "East sea-cliff overhang arch"
+    },
+    {
+      "id": "d20_beat2_pendulum_bridge",
+      "semanticId": "custom_chrono_pendulum_bridge",
+      "position": [0, 3.2, -1],
+      "sizeOverride": [3.6, 5.8, 2.8],
+      "floating": true,
+      "role": "interactable",
+      "notes": "Beat 2 giant swinging brass pendulum carrier across the 12m chasm"
+    },
+    {
+      "id": "d20_beat2_gangway_bridge",
+      "semanticId": "marina_timber_gangway_bridge",
+      "position": [4, 0, -1],
+      "rotationYDeg": 90,
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "Beat 2 lowerable timber gangway bridge dropped by companion"
+    },
+    {
+      "id": "d20_tier2_cliff_west",
+      "semanticId": "terrain_cliff_corner_8m",
+      "position": [-8, 0, -12],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "Tier 2 cliff foundation west"
+    },
+    {
+      "id": "d20_tier2_cliff_east",
+      "semanticId": "terrain_cliff_corner_8m",
+      "position": [8, 0, -12],
+      "rotationYDeg": 90,
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "Tier 2 cliff foundation east"
+    },
+    {
+      "id": "d20_tier2_stairway_west",
+      "semanticId": "terrain_grand_stone_stairway_6m",
+      "position": [-6, 3, -16],
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "West grand stone stairway from Tier 2 to Tier 3 unlocked by Beat 3 counterweight"
+    },
+    {
+      "id": "d20_beat3_waterfall_stair",
+      "semanticId": "custom_chrono_waterfall_stair",
+      "position": [8, 3, -16],
+      "sizeOverride": [3.0, 4.0, 6.0],
+      "groundSnap": false,
+      "role": "interactable",
+      "notes": "Beat 3 dynamic waterfall that freezes into walkable amber time steps"
+    },
+    {
+      "id": "d20_beat3_counterweight",
+      "semanticId": "puz_awakening_gate_keystone",
+      "position": [8, 6, -22],
+      "groundSnap": false,
+      "role": "interactable",
+      "notes": "Beat 3 upper counterweight keystone lever"
+    },
+    {
+      "id": "d20_beat4_prism_stand",
+      "semanticId": "custom_chrono_prism_stand",
+      "position": [0, 6, -24],
+      "sizeOverride": [1.4, 2.2, 1.4],
+      "groundSnap": false,
+      "role": "interactable",
+      "notes": "Beat 4 central refraction pedestal where companion holds the splitting prism"
+    },
+    {
+      "id": "d20_beat4_gate_left",
+      "semanticId": "custom_chrono_dual_gate",
+      "position": [-7, 6, -28],
+      "sizeOverride": [4.0, 3.8, 1.0],
+      "groundSnap": false,
+      "role": "interactable",
+      "notes": "Beat 4 left rebounding sanctuary gate (14m span with right gate)"
+    },
+    {
+      "id": "d20_beat4_gate_right",
+      "semanticId": "custom_chrono_dual_gate",
+      "position": [7, 6, -28],
+      "sizeOverride": [4.0, 3.8, 1.0],
+      "groundSnap": false,
+      "role": "interactable",
+      "notes": "Beat 4 right rebounding sanctuary gate (14m span with left gate)"
+    },
+    {
+      "id": "d20_lighthouse_gallery",
+      "semanticId": "lh_lantern_gallery_balcony",
+      "position": [0, 6, -34],
+      "groundSnap": false,
+      "role": "walkable",
+      "notes": "Tier 3 lighthouse lantern gallery balcony"
+    },
+    {
+      "id": "d20_lighthouse_spiral_stair",
+      "semanticId": "lh_spiral_iron_stair_bay",
+      "position": [-4, 6, -34],
+      "groundSnap": false,
+      "role": "landmark",
+      "notes": "Lighthouse interior spiral iron stair bay"
+    },
+    {
+      "id": "d20_lighthouse_beacon",
+      "semanticId": "lh_fresnel_beacon_turret",
+      "position": [0, 7.2, -34],
+      "groundSnap": false,
+      "role": "landmark",
+      "notes": "Fresnel beacon turret crowning the lighthouse gallery"
+    },
+    {
+      "id": "d20_lamp_south_west",
+      "semanticId": "light_harbor_iron_lamp_curved",
+      "position": [-4, 0, 22],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d20_lamp_south_east",
+      "semanticId": "light_harbor_iron_lamp_curved",
+      "position": [4, 0, 22],
+      "rotationYDeg": 180,
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d20_cypress_west",
+      "semanticId": "bot_coastal_cypress_trio",
+      "position": [-12, 0, 12],
+      "role": "foliage",
+      "groundSnap": true
+    },
+    {
+      "id": "d20_cypress_east",
+      "semanticId": "bot_coastal_cypress_trio",
+      "position": [12, 3, -12],
+      "groundSnap": false,
+      "role": "foliage"
+    },
+    {
+      "id": "d20_beacon_buoy",
+      "semanticId": "marina_beacon_buoy_lantern",
+      "position": [-14, 0, -2],
+      "floating": true,
+      "role": "prop",
+      "notes": "Floating harbor beacon buoy in tidal channel"
+    },
+    {
+      "id": "d20_seagull_1",
+      "semanticId": "fauna_seagull_gliding",
+      "position": [6, 11, 4],
+      "floating": true,
+      "role": "effect"
+    },
+    {
+      "id": "d20_vista_lighthouse",
+      "semanticId": "vista_island_lighthouse_silhouette",
+      "position": [26, 0, -34],
+      "rotationYDeg": -30,
+      "floating": true,
+      "role": "landmark",
+      "notes": "Distant island lighthouse silhouette on the horizon"
+    }
+  ],
+  "requestedAssets": [
+    {
+      "semanticId": "custom_chrono_pendulum_bridge",
+      "name": "时停巨型黄铜钟摆渡桥",
+      "category": "arch",
+      "approxSizeM": [3.6, 5.8, 2.8],
+      "purpose": "Beat 2 giant swinging brass pendulum carrier across the 12m sea-cliff chasm; freezes in mid-swing when lit by the chrono-flashlight so the companion can board and leap across.",
+      "styleNotes": "Weathered brass frame, oak plank carrier deck, amber stasis wireframe halo.",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_chrono_waterfall_stair",
+      "name": "时停凝固瀑布琥珀冰阶",
+      "category": "arch",
+      "approxSizeM": [3.0, 4.0, 6.0],
+      "purpose": "Beat 3 dynamic cliffside waterfall curtain that freezes into a solid translucent amber staircase under the chrono-flashlight.",
+      "styleNotes": "Animated cyan water curtain transitioning to faceted warm-amber crystal steps with suspended droplets.",
+      "godotPipelineHint": "godot_shader_vfx",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_chrono_prism_stand",
+      "name": "双人协同分光棱镜折射台",
+      "category": "interactable",
+      "approxSizeM": [1.4, 2.2, 1.4],
+      "purpose": "Beat 4 central limestone pedestal where the AI companion lifts a crystal prism to split the player's chrono-flashlight beam into two simultaneous freeze cones.",
+      "styleNotes": "Limestone carved plinth, brass gimbals, faceted golden crystal prism.",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_chrono_dual_gate",
+      "name": "同步回弹双联潮汐重闸",
+      "category": "arch",
+      "approxSizeM": [4.0, 3.8, 1.0],
+      "purpose": "Beat 4 twin rebounding sanctuary gates separated by 14m requiring split-beam simultaneous freeze to lock open.",
+      "styleNotes": "Heavy limestone piers, riveted wrought-iron portcullis, brass status seal.",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    }
+  ]
+}

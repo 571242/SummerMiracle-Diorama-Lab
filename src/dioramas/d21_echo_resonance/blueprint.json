@@ -1,0 +1,276 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d21_echo_resonance",
+  "title": "D21 · 声呐回响音乐厅（Echo-Resonance Co-op）",
+  "archetype": "sunken_arcade",
+  "gridM": 2.0,
+  "minPassageClearanceM": 2.0,
+  "boundsRadiusM": 42,
+  "placements": [
+    {
+      "id": "d21_south_seawall_west",
+      "semanticId": "terrain_seawall_straight_8m",
+      "position": [-8, 0, 18],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "West acoustic cloister seawall"
+    },
+    {
+      "id": "d21_south_seawall_east",
+      "semanticId": "terrain_seawall_straight_8m",
+      "position": [8, 0, 18],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "East acoustic cloister seawall"
+    },
+    {
+      "id": "d21_south_storefront_west",
+      "semanticId": "bookcafe_arched_storefront_6m",
+      "position": [-10, 0, 16],
+      "rotationYDeg": 90,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Arched music salon storefront framing south cloister"
+    },
+    {
+      "id": "d21_south_glass_wall_east",
+      "semanticId": "gh_iron_glass_wall_bay_4m",
+      "position": [10, 0, 16],
+      "rotationYDeg": 90,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Glasshouse acoustic wall bay on east flank"
+    },
+    {
+      "id": "d21_entry_wisteria_arch",
+      "semanticId": "gh_wisteria_iron_arch_gate",
+      "position": [0, 0, 14],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Wisteria iron archway framing Bridge 1"
+    },
+    {
+      "id": "d21_beat1_sonar_bridge",
+      "semanticId": "custom_sonar_phase_bridge",
+      "position": [0, 0, 10],
+      "sizeOverride": [2.6, 0.4, 6.0],
+      "floating": true,
+      "role": "interactable",
+      "notes": "Beat 1 sonar-materialized acoustic bridge (4.0s countdown until anchored)"
+    },
+    {
+      "id": "d21_beat1_anchor_pad",
+      "semanticId": "custom_harmonic_anchor_pad",
+      "position": [0, 0, 5],
+      "sizeOverride": [2.2, 0.28, 2.2],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 1 harmonic anchor node locking Bridge 1"
+    },
+    {
+      "id": "d21_mid_melody_pads",
+      "semanticId": "puz_stone_melody_pads_4x",
+      "position": [-4, 0, 4],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "Stone melody pads on mid island"
+    },
+    {
+      "id": "d21_mid_windchime_arch",
+      "semanticId": "exp_cozy_wind_chime_arch",
+      "position": [0, 0, 2],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Wind-chime arch framing Bridge 2"
+    },
+    {
+      "id": "d21_beat2_sonar_bridge",
+      "semanticId": "custom_sonar_phase_bridge",
+      "position": [0, 0, -2],
+      "sizeOverride": [2.6, 0.4, 6.0],
+      "floating": true,
+      "role": "interactable",
+      "notes": "Beat 2 alternating relay sonar bridge"
+    },
+    {
+      "id": "d21_beat2_anchor_pad",
+      "semanticId": "custom_harmonic_anchor_pad",
+      "position": [0, 0, -7],
+      "sizeOverride": [2.2, 0.28, 2.2],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 2 harmonic anchor node locking Bridge 2"
+    },
+    {
+      "id": "d21_pitch_anchor_pad",
+      "semanticId": "custom_harmonic_anchor_pad",
+      "position": [-4, 0, -10],
+      "sizeOverride": [2.2, 0.28, 2.2],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 3 pitch-shift resonance pad beside upright keyboard"
+    },
+    {
+      "id": "d21_upright_keyboard",
+      "semanticId": "mus_pastel_upright_keyboard",
+      "position": [-6, 0, -10],
+      "rotationYDeg": 90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Pastel upright keyboard for companion harmonic pitch-shifting"
+    },
+    {
+      "id": "d21_cello_stand",
+      "semanticId": "mus_acoustic_cello_stand",
+      "position": [-8, 0, -8],
+      "rotationYDeg": 35,
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d21_reel_deck",
+      "semanticId": "mus_retro_reel_to_reel_deck",
+      "position": [6, 0, -8],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d21_music_box_stand",
+      "semanticId": "puz_music_box_cylinder_stand",
+      "position": [6, 0, -11],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d21_spiral_stair_decor",
+      "semanticId": "bookcafe_iron_spiral_stair",
+      "position": [-10, 0, -12],
+      "role": "landmark",
+      "groundSnap": true
+    },
+    {
+      "id": "d21_beat3_phase_stairs",
+      "semanticId": "custom_sonar_phase_bridge",
+      "position": [4, 1.5, -16],
+      "sizeOverride": [2.6, 3.0, 6.0],
+      "floating": true,
+      "role": "interactable",
+      "notes": "Beat 3 high-pitch acoustic phase stairway up to concert balcony"
+    },
+    {
+      "id": "d21_west_stone_bridge_decor",
+      "semanticId": "exp_canal_stone_bridge_arch",
+      "position": [-8, 0, -16],
+      "rotationYDeg": 90,
+      "role": "landmark",
+      "groundSnap": true
+    },
+    {
+      "id": "d21_beat4_bronze_bell",
+      "semanticId": "custom_resonance_bronze_bell",
+      "position": [-5, 3, -24],
+      "sizeOverride": [2.0, 3.4, 2.0],
+      "groundSnap": false,
+      "role": "interactable",
+      "notes": "Beat 4 suspended low-pitch bronze resonance bell"
+    },
+    {
+      "id": "d21_beat4_wind_harp_obelisks",
+      "semanticId": "ruin_wind_harp_obelisks",
+      "position": [5, 3, -24],
+      "groundSnap": false,
+      "role": "interactable",
+      "notes": "Beat 4 companion high-pitch wind harp obelisks"
+    },
+    {
+      "id": "d21_windchime_harp_prop",
+      "semanticId": "mus_wooden_windchime_harp",
+      "position": [3, 3, -23],
+      "groundSnap": false,
+      "role": "prop"
+    },
+    {
+      "id": "d21_finale_chapel_belltower",
+      "semanticId": "arch_coastal_chapel_belltower",
+      "position": [0, 3, -28],
+      "groundSnap": false,
+      "role": "landmark",
+      "notes": "Finale acoustic conservatory dome & belltower"
+    },
+    {
+      "id": "d21_chime_tower_west",
+      "semanticId": "exp_dream_crystal_chime_tower",
+      "position": [-8, 3, -26],
+      "groundSnap": false,
+      "role": "landmark"
+    },
+    {
+      "id": "d21_chime_tower_east",
+      "semanticId": "exp_dream_crystal_chime_tower",
+      "position": [8, 3, -26],
+      "groundSnap": false,
+      "role": "landmark"
+    },
+    {
+      "id": "d21_lamp_west",
+      "semanticId": "light_harbor_iron_lamp_curved",
+      "position": [-4, 0, 20],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d21_lamp_east",
+      "semanticId": "light_harbor_iron_lamp_curved",
+      "position": [4, 0, 20],
+      "rotationYDeg": 180,
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d21_cypress_west",
+      "semanticId": "bot_coastal_cypress_trio",
+      "position": [-12, 0, 8],
+      "role": "foliage",
+      "groundSnap": true
+    },
+    {
+      "id": "d21_cypress_east",
+      "semanticId": "bot_coastal_cypress_trio",
+      "position": [12, 0, -4],
+      "role": "foliage",
+      "groundSnap": true
+    }
+  ],
+  "requestedAssets": [
+    {
+      "semanticId": "custom_sonar_phase_bridge",
+      "name": "声呐现形全息相位声桥",
+      "category": "arch",
+      "approxSizeM": [2.6, 0.4, 6.0],
+      "purpose": "Acoustic phase bridge/stairway that materializes for 4.0 seconds when swept by a directional sonar pulse and locks permanently when anchored by the AI companion.",
+      "styleNotes": "Translucent holographic acoustic slats, color-coded pitch glow edge, radial countdown progress bar for mute-friendly play.",
+      "godotPipelineHint": "godot_shader_vfx",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_harmonic_anchor_pad",
+      "name": "和声锚定共鸣声源地砖",
+      "category": "interactable",
+      "approxSizeM": [2.2, 0.28, 2.2],
+      "purpose": "Resonance floor pad where the AI companion sings/plays to permanently lock an adjacent sonar bridge or shift the conservatory pitch tier.",
+      "styleNotes": "Carved limestone circle, inlaid brass tuning-fork motif, animated harmonic ripple ring.",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_resonance_bronze_bell",
+      "name": "共鸣青铜悬钟与音高光弧",
+      "category": "interactable",
+      "approxSizeM": [2.0, 3.4, 2.0],
+      "purpose": "Suspended low-pitch bronze bell that rings when hit by a sonar pulse, projecting color-coded pitch arcs for mute-friendly dual-interval chord completion.",
+      "styleNotes": "Patinated bronze bell, timber-and-stone belfry yoke, warm amber pitch arc VFX.",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    }
+  ]
+}
