@@ -325,34 +325,70 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
     const d = Math.max(0.5, opts.depth);
     const roofColor = opts.roofColor ?? LOFI_SUMMER_PALETTE.coralSoft;
     const trimColor = opts.trimColor ?? LOFI_SUMMER_PALETTE.woodAccent;
+    const overhang = THREE.MathUtils.clamp(opts.eavesOverhang ?? 0.24, 0.1, 0.48);
     const group = new THREE.Group();
 
-    const roofMat = materials.toon(roofColor);
-    const trimMat = materials.toon(trimColor);
+    const roofMat = materials.toon(roofColor, { surface: 'stone', overlayStrength: 0.75 });
+    const trimMat = materials.toon(trimColor, { surface: 'timber', overlayStrength: 0.85 });
+    const soffitMat = materials.toon(LOFI_SUMMER_PALETTE.pencilOutline, { surface: 'timber', overlayStrength: 0.5 });
 
-    // Fascia / eaves base
+    // Recessed eaves soffit underside
     const fasciaH = Math.min(0.18, h * 0.25);
-    const fascia = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, fasciaH, d + 0.16), trimMat);
-    fascia.position.y = fasciaH * 0.5;
+    const soffitH = Math.min(0.06, fasciaH * 0.45);
+    const soffit = new THREE.Mesh(
+      new THREE.BoxGeometry(w + overhang * 1.35, soffitH, d + overhang * 1.35),
+      soffitMat
+    );
+    soffit.name = 'roof_eaves_soffit';
+    soffit.position.y = soffitH * 0.5;
+    soffit.receiveShadow = true;
+    group.add(soffit);
+
+    // Projecting fascia / eaves trim board
+    const fascia = new THREE.Mesh(
+      new THREE.BoxGeometry(w + overhang * 1.6, fasciaH, d + overhang * 1.6),
+      trimMat
+    );
+    fascia.name = 'roof_eaves_fascia';
+    fascia.position.y = soffitH * 0.5 + fasciaH * 0.5;
     fascia.castShadow = true;
     fascia.receiveShadow = true;
     group.add(fascia);
 
-    // Sloped terracotta / pitched canopy (4-sided pyramid stretched to match footprint)
-    const capH = Math.max(0.15, h - fasciaH);
+    // Subtle rafter tail corbels along front (+Z) and back (-Z) eaves overhangs
+    const rafterCount = Math.max(2, Math.min(5, Math.floor(w / 1.4)));
+    for (let i = 0; i < rafterCount; i++) {
+      const frac = rafterCount === 1 ? 0 : i / (rafterCount - 1) - 0.5;
+      const rx = frac * Math.max(0.2, w - 0.45);
+      for (const zSign of [1, -1]) {
+        const rafter = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, overhang * 0.9), trimMat);
+        rafter.position.set(rx, 0.02, zSign * (d * 0.5 + overhang * 0.35));
+        group.add(rafter);
+      }
+    }
+
+    // Sloped terracotta / pitched canopy overhanging the fascia drip edge
+    const capBaseY = soffitH * 0.5 + fasciaH;
+    const capH = Math.max(0.15, h - capBaseY);
     const cap = new THREE.Mesh(new THREE.ConeGeometry(1 / Math.SQRT2, capH, 4), roofMat);
     cap.rotation.y = Math.PI / 4;
-    cap.scale.set(w + 0.22, 1, d + 0.22);
-    cap.position.y = fasciaH + capH * 0.5;
+    cap.scale.set(w + overhang * 1.9, 1, d + overhang * 1.9);
+    cap.position.y = capBaseY + capH * 0.5;
     cap.castShadow = true;
     cap.receiveShadow = true;
     group.add(cap);
 
-    // Ridge beam
+    // Ridge beam + end caps
     const ridgeLen = Math.max(0.25, w * 0.52);
     const ridge = new THREE.Mesh(new THREE.BoxGeometry(ridgeLen, 0.1, 0.14), trimMat);
     ridge.position.y = h - 0.04;
     group.add(ridge);
+
+    for (const sx of [-1, 1]) {
+      const finial = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.16), trimMat);
+      finial.position.set(sx * (ridgeLen * 0.5), h - 0.02, 0);
+      group.add(finial);
+    }
 
     return group;
   };
@@ -495,28 +531,77 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
     const trimColor = opts.trimColor ?? LOFI_SUMMER_PALETTE.oakWarm;
     const awningColor = opts.awningColor ?? LOFI_SUMMER_PALETTE.hydrangeaBlue;
     const roofStyle = opts.roofStyle ?? 'hip';
+    const recessedOpenings = opts.recessedOpenings !== false;
+    const steppedPlinth = opts.steppedPlinth !== false;
+    const eavesOverhang = THREE.MathUtils.clamp(opts.eavesOverhang ?? 0.24, 0.12, 0.44);
 
     const group = new THREE.Group();
-    const wallMat = materials.toon(wallColor);
-    const trimMat = materials.toon(trimColor);
-    const frameMat = materials.toon(LOFI_SUMMER_PALETTE.woodAccent);
+    const wallMat = materials.toon(wallColor, { surface: 'plaster', overlayStrength: 0.9 });
+    const stoneMat = materials.toon(LOFI_SUMMER_PALETTE.shadowSoft, { surface: 'stone', overlayStrength: 1.0 });
+    const stoneLightMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite, { surface: 'stone', overlayStrength: 0.75 });
+    const trimMat = materials.toon(trimColor, { surface: 'timber', overlayStrength: 0.85 });
+    const frameMat = materials.toon(LOFI_SUMMER_PALETTE.woodAccent, { surface: 'timber', overlayStrength: 0.95 });
+    const revealShadowMat = materials.toon(LOFI_SUMMER_PALETTE.pencilOutline);
     const windowGlowMat = materials.toon(LOFI_SUMMER_PALETTE.sunGold, {
       emissive: LOFI_SUMMER_PALETTE.lampWarm,
-      emissiveIntensity: 0.28
+      emissiveIntensity: 0.3
     });
 
     const roofH = roofStyle === 'flat' ? Math.min(0.45, h * 0.1) : Math.min(2.2, Math.max(0.85, h * 0.24));
     const bodyH = Math.max(1.6, h - roofH);
-    const plinthH = Math.min(0.48, bodyH * 0.14);
+    const plinthH = Math.min(0.52, bodyH * 0.16);
 
-    // Stone plinth / foundation
-    const plinth = new THREE.Mesh(
-      new THREE.BoxGeometry(w + 0.12, plinthH, d + 0.12),
-      materials.toon(LOFI_SUMMER_PALETTE.shadowSoft)
-    );
-    plinth.position.y = plinthH * 0.5;
-    plinth.receiveShadow = true;
-    group.add(plinth);
+    // Stepped stone foundation plinth & structural load-path corner pilasters (ICE load-path guidance)
+    if (steppedPlinth) {
+      const lowerPlinthH = plinthH * 0.56;
+      const upperPlinthH = plinthH - lowerPlinthH;
+
+      const lowerPlinth = new THREE.Mesh(
+        new THREE.BoxGeometry(w + 0.22, lowerPlinthH, d + 0.22),
+        stoneMat
+      );
+      lowerPlinth.name = 'facade_plinth_lower';
+      lowerPlinth.position.y = lowerPlinthH * 0.5;
+      lowerPlinth.castShadow = true;
+      lowerPlinth.receiveShadow = true;
+      group.add(lowerPlinth);
+
+      const upperPlinth = new THREE.Mesh(
+        new THREE.BoxGeometry(w + 0.12, upperPlinthH, d + 0.12),
+        stoneLightMat
+      );
+      upperPlinth.name = 'facade_plinth_upper';
+      upperPlinth.position.y = lowerPlinthH + upperPlinthH * 0.5;
+      upperPlinth.castShadow = true;
+      upperPlinth.receiveShadow = true;
+      group.add(upperPlinth);
+
+      // Corner load-path pilasters transferring eaves/roof loads visibly into the stepped plinth
+      const pierSize = Math.min(0.24, Math.min(w, d) * 0.11);
+      const pierH = Math.max(0.8, bodyH - plinthH);
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          const pier = new THREE.Mesh(new THREE.BoxGeometry(pierSize, pierH, pierSize), stoneLightMat);
+          pier.name = 'facade_corner_pilaster';
+          pier.position.set(
+            sx * (w * 0.5 - pierSize * 0.35),
+            plinthH + pierH * 0.5,
+            sz * (d * 0.5 - pierSize * 0.35)
+          );
+          pier.castShadow = true;
+          pier.receiveShadow = true;
+          group.add(pier);
+        }
+      }
+    } else {
+      const plinth = new THREE.Mesh(
+        new THREE.BoxGeometry(w + 0.12, plinthH, d + 0.12),
+        stoneMat
+      );
+      plinth.position.y = plinthH * 0.5;
+      plinth.receiveShadow = true;
+      group.add(plinth);
+    }
 
     // Main wall body
     const body = new THREE.Mesh(new THREE.BoxGeometry(w, bodyH, d), wallMat);
@@ -530,26 +615,82 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
     const floorH = bodyH / floors;
 
     for (let f = 1; f < floors; f++) {
-      const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 0.14, d + 0.16), trimMat);
+      const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.18, 0.14, d + 0.18), trimMat);
       band.position.y = f * floorH;
+      band.castShadow = true;
+      band.receiveShadow = true;
       group.add(band);
     }
 
-    // Top cornice eaves band
-    const topBand = new THREE.Mesh(new THREE.BoxGeometry(w + 0.24, 0.18, d + 0.24), trimMat);
+    // Top eaves cornice molding + overhang soffit band
+    const topBand = new THREE.Mesh(
+      new THREE.BoxGeometry(w + eavesOverhang * 1.35, 0.18, d + eavesOverhang * 1.35),
+      trimMat
+    );
+    topBand.name = 'facade_eaves_cornice';
     topBand.position.y = bodyH - 0.05;
+    topBand.castShadow = true;
+    topBand.receiveShadow = true;
     group.add(topBand);
 
     // Ground-floor entrance door on +Z front facade
     const doorW = Math.min(1.15, w * 0.28);
     const doorH = Math.min(2.05, floorH * 0.78);
-    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.18, doorH + 0.1, 0.12), frameMat);
-    doorFrame.position.set(0, plinthH * 0.5 + doorH * 0.5, d * 0.5 + 0.02);
-    group.add(doorFrame);
+    const doorBaseY = plinthH * 0.5;
+    const doorCenterY = doorBaseY + doorH * 0.5;
 
-    const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.14), trimMat);
-    doorPanel.position.set(0, plinthH * 0.5 + doorH * 0.5, d * 0.5 + 0.03);
-    group.add(doorPanel);
+    if (recessedOpenings) {
+      const surroundDepth = 0.11;
+      const jambW = 0.11;
+      const lintelH = 0.12;
+
+      // Shadow reveal backing + recessed timber door panel inside the surround
+      const doorReveal = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.012), revealShadowMat);
+      doorReveal.position.set(0, doorCenterY, d * 0.5 + 0.008);
+      group.add(doorReveal);
+
+      const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(doorW - 0.04, doorH - 0.03, 0.03), trimMat);
+      doorPanel.name = 'facade_recessed_door';
+      doorPanel.position.set(0, doorCenterY, d * 0.5 + 0.026);
+      doorPanel.receiveShadow = true;
+      group.add(doorPanel);
+
+      const doorKnob = new THREE.Mesh(
+        new THREE.BoxGeometry(0.05, 0.05, 0.04),
+        materials.toon(LOFI_SUMMER_PALETTE.butterYellow)
+      );
+      doorKnob.position.set(doorW * 0.34, doorBaseY + doorH * 0.48, d * 0.5 + 0.055);
+      group.add(doorKnob);
+
+      // Projecting left/right jambs + top lintel forming physical shadow reveal
+      for (const sx of [-1, 1]) {
+        const jamb = new THREE.Mesh(new THREE.BoxGeometry(jambW, doorH + lintelH, surroundDepth), frameMat);
+        jamb.position.set(sx * (doorW * 0.5 + jambW * 0.5), doorCenterY + lintelH * 0.5, d * 0.5 + surroundDepth * 0.5);
+        jamb.castShadow = true;
+        group.add(jamb);
+      }
+      const lintel = new THREE.Mesh(
+        new THREE.BoxGeometry(doorW + jambW * 2 + 0.08, lintelH, surroundDepth + 0.03),
+        stoneLightMat
+      );
+      lintel.position.set(0, doorBaseY + doorH + lintelH * 0.5, d * 0.5 + (surroundDepth + 0.03) * 0.5);
+      lintel.castShadow = true;
+      group.add(lintel);
+
+      // Stone threshold step grounded on plinth
+      const step = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.32, plinthH * 0.52, 0.24), stoneMat);
+      step.position.set(0, plinthH * 0.26, d * 0.5 + 0.12);
+      step.receiveShadow = true;
+      group.add(step);
+    } else {
+      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.18, doorH + 0.1, 0.12), frameMat);
+      doorFrame.position.set(0, doorCenterY, d * 0.5 + 0.02);
+      group.add(doorFrame);
+
+      const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.14), trimMat);
+      doorPanel.position.set(0, doorCenterY, d * 0.5 + 0.03);
+      group.add(doorPanel);
+    }
 
     // Framed windows distributed across floors (front +Z and back -Z)
     const colsFront = Math.max(1, Math.min(4, Math.floor((w - 0.8) / 1.8)));
@@ -565,17 +706,65 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
         if (f === 0 && Math.abs(wx) < doorW * 0.85) continue;
 
         for (const zSign of [1, -1]) {
-          const frame = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.14, winH + 0.14, 0.09), frameMat);
-          frame.position.set(wx, wy, zSign * (d * 0.5 + 0.02));
-          group.add(frame);
+          if (recessedOpenings) {
+            const revealDepth = 0.09;
+            const jambT = 0.075;
 
-          const pane = new THREE.Mesh(new THREE.BoxGeometry(winW, winH, 0.11), windowGlowMat);
-          pane.position.set(wx, wy, zSign * (d * 0.5 + 0.03));
-          group.add(pane);
+            // Recessed dark reveal backing + glazed pane set back inside the 4-sided surround
+            const revealBack = new THREE.Mesh(new THREE.BoxGeometry(winW, winH, 0.01), revealShadowMat);
+            revealBack.position.set(wx, wy, zSign * (d * 0.5 + 0.008));
+            group.add(revealBack);
 
-          const sill = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.22, 0.08, 0.16), trimMat);
-          sill.position.set(wx, wy - winH * 0.5 - 0.07, zSign * (d * 0.5 + 0.05));
-          group.add(sill);
+            const pane = new THREE.Mesh(new THREE.BoxGeometry(winW - 0.04, winH - 0.04, 0.014), windowGlowMat);
+            pane.name = 'facade_recessed_window_pane';
+            pane.position.set(wx, wy, zSign * (d * 0.5 + 0.022));
+            group.add(pane);
+
+            // Recessed window mullions (vertical + horizontal crossbar)
+            const vMullion = new THREE.Mesh(new THREE.BoxGeometry(0.035, winH - 0.04, 0.016), frameMat);
+            vMullion.position.set(wx, wy, zSign * (d * 0.5 + 0.036));
+            group.add(vMullion);
+
+            const hMullion = new THREE.Mesh(new THREE.BoxGeometry(winW - 0.04, 0.035, 0.016), frameMat);
+            hMullion.position.set(wx, wy + winH * 0.08, zSign * (d * 0.5 + 0.036));
+            group.add(hMullion);
+
+            // Projecting 4-sided surround casing (left/right jambs + top lintel + projecting stone sill)
+            for (const sx of [-1, 1]) {
+              const jamb = new THREE.Mesh(new THREE.BoxGeometry(jambT, winH + jambT, revealDepth), frameMat);
+              jamb.position.set(wx + sx * (winW * 0.5 + jambT * 0.5), wy, zSign * (d * 0.5 + revealDepth * 0.5));
+              jamb.castShadow = true;
+              group.add(jamb);
+            }
+            const topLintel = new THREE.Mesh(
+              new THREE.BoxGeometry(winW + jambT * 2 + 0.06, jambT + 0.02, revealDepth + 0.02),
+              stoneLightMat
+            );
+            topLintel.position.set(wx, wy + winH * 0.5 + jambT * 0.5, zSign * (d * 0.5 + (revealDepth + 0.02) * 0.5));
+            topLintel.castShadow = true;
+            group.add(topLintel);
+
+            const sill = new THREE.Mesh(
+              new THREE.BoxGeometry(winW + jambT * 2 + 0.1, 0.08, revealDepth + 0.04),
+              stoneLightMat
+            );
+            sill.position.set(wx, wy - winH * 0.5 - 0.045, zSign * (d * 0.5 + (revealDepth + 0.04) * 0.5));
+            sill.castShadow = true;
+            sill.receiveShadow = true;
+            group.add(sill);
+          } else {
+            const frame = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.14, winH + 0.14, 0.09), frameMat);
+            frame.position.set(wx, wy, zSign * (d * 0.5 + 0.02));
+            group.add(frame);
+
+            const pane = new THREE.Mesh(new THREE.BoxGeometry(winW, winH, 0.11), windowGlowMat);
+            pane.position.set(wx, wy, zSign * (d * 0.5 + 0.03));
+            group.add(pane);
+
+            const sill = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.22, 0.08, 0.16), trimMat);
+            sill.position.set(wx, wy - winH * 0.5 - 0.07, zSign * (d * 0.5 + 0.05));
+            group.add(sill);
+          }
         }
       }
     }
@@ -604,20 +793,33 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
       group.add(board);
     }
 
-    // Roof section
+    // Roof section with eaves overhang
     if (roofStyle === 'flat') {
-      const parapet = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, roofH, d + 0.16), materials.toon(roofColor));
+      const parapet = new THREE.Mesh(
+        new THREE.BoxGeometry(w + eavesOverhang * 0.9, roofH, d + eavesOverhang * 0.9),
+        materials.toon(roofColor, { surface: 'stone', overlayStrength: 0.7 })
+      );
       parapet.position.y = bodyH + roofH * 0.5;
       parapet.castShadow = true;
       parapet.receiveShadow = true;
       group.add(parapet);
+
+      const coping = new THREE.Mesh(
+        new THREE.BoxGeometry(w + eavesOverhang * 1.15, 0.08, d + eavesOverhang * 1.15),
+        stoneLightMat
+      );
+      coping.name = 'facade_parapet_coping';
+      coping.position.y = bodyH + roofH + 0.02;
+      coping.castShadow = true;
+      group.add(coping);
     } else {
       const roof = createRoofSection({
         width: w,
         height: roofH,
         depth: d,
         roofColor,
-        trimColor
+        trimColor,
+        eavesOverhang
       });
       roof.position.y = bodyH;
       group.add(roof);

@@ -38,6 +38,19 @@ interface PrismSpec {
   chimeStep: number;
 }
 
+interface BeamObstacle {
+  id: string;
+  x: number;
+  z: number;
+  radius: number;
+}
+
+interface BeamOcclusionHit {
+  hitLength: number;
+  occluded: boolean;
+  obstacleId: string | null;
+}
+
 interface PrismRuntime {
   spec: PrismSpec;
   group: THREE.Group;
@@ -46,13 +59,17 @@ interface PrismRuntime {
   beamPivot: THREE.Group;
   beamMesh: THREE.Mesh;
   beamMat: THREE.MeshStandardMaterial;
+  hitSpot: THREE.Mesh;
   bedGroup: THREE.Group;
   bedRingMat: THREE.MeshStandardMaterial;
   flowerBuds: THREE.Mesh[];
   pollenDots: THREE.Mesh[];
   currentStep: number;
   aligned: boolean;
+  occluded: boolean;
+  occludedBy: string | null;
   beamLength: number;
+  effectiveBeamLength: number;
 }
 
 const PRISM_SPECS: PrismSpec[] = [
@@ -99,6 +116,103 @@ const PRISM_SPECS: PrismSpec[] = [
 
 function stepToYawRad(step: number): number {
   return ((step % 8) + 8) % 8 * (Math.PI / 4);
+}
+
+/**
+ * Tests a horizontal 2D ray segment (ox, oz) + t * (dx, dz) for t in [0, maxLength]
+ * against upright cylindrical obstacles, returning the nearest occlusion hit.
+ */
+function findBeamOcclusion(
+  ox: number,
+  oz: number,
+  dx: number,
+  dz: number,
+  maxLength: number,
+  obstacles: readonly BeamObstacle[],
+  ignoreId: string
+): BeamOcclusionHit {
+  let closestT = maxLength;
+  let hitId: string | null = null;
+
+  for (const obs of obstacles) {
+    if (obs.id === ignoreId) continue;
+    const fx = obs.x - ox;
+    const fz = obs.z - oz;
+    const proj = fx * dx + fz * dz;
+    if (proj < 0) continue;
+
+    const perpSq = fx * fx + fz * fz - proj * proj;
+    const rSq = obs.radius * obs.radius;
+    if (perpSq > rSq) continue;
+
+    const halfChord = Math.sqrt(Math.max(0, rSq - perpSq));
+    const entryT = proj - halfChord;
+    const exitT = proj + halfChord;
+    if (exitT <= 0) continue;
+
+    const hitT = Math.max(0.2, entryT);
+    if (hitT < closestT) {
+      closestT = hitT;
+      hitId = obs.id;
+    }
+  }
+
+  return {
+    hitLength: closestT,
+    occluded: hitId !== null,
+    obstacleId: hitId
+  };
+}
+
+/**
+ * Builds a single curved arched glazing panel spanning [angleStart, angleEnd]
+ * along the elliptical dome profile from eave (r0, y0) to crown (r1, y1).
+ */
+function createArchedGlazingPanelGeometry(
+  angleStart: number,
+  angleEnd: number,
+  r0: number,
+  y0: number,
+  r1: number,
+  y1: number,
+  radialSegs = 6,
+  archSegs = 8
+): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (let v = 0; v <= archSegs; v++) {
+    const t = v / archSegs;
+    const theta = t * Math.PI * 0.5;
+    const r = r1 + (r0 - r1) * Math.cos(theta);
+    const y = y0 + (y1 - y0) * Math.sin(theta);
+
+    for (let u = 0; u <= radialSegs; u++) {
+      const frac = u / radialSegs;
+      const angle = angleStart + (angleEnd - angleStart) * frac;
+      positions.push(Math.cos(angle) * r, y, Math.sin(angle) * r);
+      uvs.push(frac, t);
+    }
+  }
+
+  const stride = radialSegs + 1;
+  for (let v = 0; v < archSegs; v++) {
+    for (let u = 0; u < radialSegs; u++) {
+      const a = v * stride + u;
+      const b = a + 1;
+      const c = a + stride + 1;
+      const d = a + stride;
+      indices.push(a, b, d, b, c, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
 }
 
 const d03GlassConservatory: DioramaModule = {
@@ -286,15 +400,25 @@ const d03GlassConservatory: DioramaModule = {
     root.add(signpost);
 
     // ---- Hero Glass Conservatory Dome (12.22m x 9.81m x 12.22m) ----
+    const domeCenterX = 0;
+    const domeCenterZ = -2;
     const domeGroup = new THREE.Group();
-    domeGroup.position.set(0, 0, -2);
+    domeGroup.position.set(domeCenterX, 0, domeCenterZ);
     root.add(domeGroup);
 
     const domeRadius = 6.1;
+    const crownRadius = 2.55;
+    const eaveY = 4.6;
+    const crownY = 8.45;
     const domeFrameMat = ctx.materials.toon(ctx.palette.wallCream);
+    const domeIronMat = ctx.materials.toon(ctx.palette.shadowSoft);
     const domeGlassMat = ctx.materials.glass(0xdaf3ff, 0.26);
+    domeGlassMat.side = THREE.DoubleSide;
+    domeGlassMat.depthWrite = false;
 
-    // Perimeter stone ring + 12 iron-cream columns so players walk freely through the dome
+    const beamObstacles: BeamObstacle[] = [];
+
+    // Perimeter stone ring + eave ring + mid-dome purlin bracing + crown ring
     const ringBase = new THREE.Mesh(
       new THREE.TorusGeometry(domeRadius, 0.22, 8, 28),
       domeFrameMat
@@ -305,44 +429,111 @@ const d03GlassConservatory: DioramaModule = {
 
     const eaveRing = new THREE.Mesh(
       new THREE.TorusGeometry(domeRadius, 0.18, 8, 28),
-      domeFrameMat
+      domeIronMat
     );
     eaveRing.rotation.x = Math.PI / 2;
-    eaveRing.position.y = 4.6;
+    eaveRing.position.y = eaveY;
     domeGroup.add(eaveRing);
 
+    const midArchTheta = Math.PI * 0.25;
+    const midPurlinRadius = crownRadius + (domeRadius - crownRadius) * Math.cos(midArchTheta);
+    const midPurlinY = eaveY + (crownY - eaveY) * Math.sin(midArchTheta);
+    const midPurlinRing = new THREE.Mesh(
+      new THREE.TorusGeometry(midPurlinRadius, 0.085, 6, 28),
+      domeIronMat
+    );
+    midPurlinRing.name = 'dome_purlin_ring';
+    midPurlinRing.rotation.x = Math.PI / 2;
+    midPurlinRing.position.y = midPurlinY;
+    domeGroup.add(midPurlinRing);
+
     const crownRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.55, 0.16, 8, 24),
-      domeFrameMat
+      new THREE.TorusGeometry(crownRadius, 0.16, 8, 24),
+      domeIronMat
     );
     crownRing.rotation.x = Math.PI / 2;
-    crownRing.position.y = 8.45;
+    crownRing.position.y = crownY;
     domeGroup.add(crownRing);
 
-    // 6 main structural ribs + arched glass canopy segments (leaving wide openings at cardinal entries)
+    const createDomeArchCurve = (angle: number, radiusOffset = 0): THREE.CatmullRomCurve3 => {
+      const pts: THREE.Vector3[] = [];
+      const steps = 8;
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const theta = t * Math.PI * 0.5;
+        const r = crownRadius + (domeRadius - crownRadius) * Math.cos(theta) + radiusOffset;
+        const y = eaveY + (crownY - eaveY) * Math.sin(theta);
+        pts.push(new THREE.Vector3(Math.cos(angle) * r, y, Math.sin(angle) * r));
+      }
+      return new THREE.CatmullRomCurve3(pts);
+    };
+
+    // 6 main structural column piers + curved arched iron ribs + segmented arched glazing panels
+    // Placed at 0°, 60°, 120°, 180°, 240°, 300° so ribs frame the 6 skylight bays and leave wide N/S cardinal entries
+    const bayStep = (Math.PI * 2) / 6;
     for (let i = 0; i < 6; i++) {
-      const angle = (i / 6) * Math.PI * 2 + Math.PI / 6;
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 4.6, 8), domeFrameMat);
-      col.position.set(Math.cos(angle) * domeRadius, 2.3, Math.sin(angle) * domeRadius);
+      const angle = i * bayStep;
+      const localX = Math.cos(angle) * domeRadius;
+      const localZ = Math.sin(angle) * domeRadius;
+      const worldX = domeCenterX + localX;
+      const worldZ = domeCenterZ + localZ;
+
+      // Grounded stone plinth + fluted pier + eave capital transferring rib load to foundation
+      const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.42, 8), domeFrameMat);
+      plinth.position.set(localX, 0.21, localZ);
+      plinth.castShadow = true;
+      plinth.receiveShadow = true;
+
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, eaveY, 8), domeFrameMat);
+      col.name = `dome_column_${i}`;
+      col.position.set(localX, eaveY * 0.5, localZ);
       col.castShadow = true;
-      domeGroup.add(col);
 
-      // Curved upper rib from eave to crown
-      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.18, 4.8, 0.18), domeFrameMat);
-      const midR = (domeRadius + 2.55) * 0.5;
-      rib.position.set(Math.cos(angle) * midR, 6.55, Math.sin(angle) * midR);
-      rib.rotation.y = -angle;
-      rib.rotation.z = 0.64;
+      const capital = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.17, 0.28, 8), domeIronMat);
+      capital.position.set(localX, eaveY - 0.12, localZ);
+
+      domeGroup.add(plinth, col, capital);
+
+      // Register column pier for beam occlusion and 3D player/companion collision
+      beamObstacles.push({
+        id: `dome_column_${i}`,
+        x: worldX,
+        z: worldZ,
+        radius: 0.26
+      });
+      ctx.collision?.addBlocker({
+        id: `d03_dome_col_${i}`,
+        center: [worldX, 0, worldZ],
+        size: [0.56, eaveY, 0.56]
+      });
+
+      // Curved arched iron rib rising smoothly from the column pier capital to the crown ring
+      const ribCurve = createDomeArchCurve(angle, 0.02);
+      const rib = new THREE.Mesh(new THREE.TubeGeometry(ribCurve, 14, 0.11, 6, false), domeIronMat);
+      rib.name = `dome_arched_rib_${i}`;
+      rib.castShadow = true;
       domeGroup.add(rib);
-    }
 
-    // Translucent glass upper dome shell (open at crown for the 6 animated skylight leaves)
-    const domeShell = new THREE.Mesh(
-      new THREE.CylinderGeometry(2.55, domeRadius, 3.9, 18, 1, true),
-      domeGlassMat
-    );
-    domeShell.position.y = 6.55;
-    domeGroup.add(domeShell);
+      // Secondary slender arched glazing mullion at bay midpoint (eave to crown only)
+      const midAngle = angle + bayStep * 0.5;
+      const mullionCurve = createDomeArchCurve(midAngle, 0.01);
+      const mullion = new THREE.Mesh(new THREE.TubeGeometry(mullionCurve, 12, 0.055, 5, false), domeIronMat);
+      mullion.name = `dome_glazing_mullion_${i}`;
+      domeGroup.add(mullion);
+
+      // Segmented arched glazing panel spanning this bay between adjacent ribs
+      const panelGeo = createArchedGlazingPanelGeometry(
+        angle + 0.018,
+        angle + bayStep - 0.018,
+        domeRadius - 0.04,
+        eaveY,
+        crownRadius - 0.03,
+        crownY
+      );
+      const glazingPanel = new THREE.Mesh(panelGeo, domeGlassMat);
+      glazingPanel.name = `dome_glazing_panel_${i}`;
+      domeGroup.add(glazingPanel);
+    }
 
     // ---- 6 Hinged Conservatory Skylight Leaves (Socket_Skylight_0..5) ----
     const skylightLeaves: THREE.Group[] = [];
@@ -382,6 +573,19 @@ const d03GlassConservatory: DioramaModule = {
     const fountainGroup = new THREE.Group();
     fountainGroup.position.set(0, 0, -2);
     root.add(fountainGroup);
+
+    // Register central fountain for beam occlusion and 3D collision
+    beamObstacles.push({
+      id: 'center_fountain',
+      x: 0,
+      z: -2,
+      radius: 2.55
+    });
+    ctx.collision?.addBlocker({
+      id: 'd03_center_fountain',
+      center: [0, 0, -2],
+      size: [5.1, 2.4, 5.1]
+    });
 
     const basinOuter = new THREE.Mesh(
       new THREE.CylinderGeometry(2.55, 2.62, 0.82, 20),
@@ -505,7 +709,20 @@ const d03GlassConservatory: DioramaModule = {
       nozzle.position.set(0, 0.36, 0.38);
       turntable.add(nozzle);
 
-      // Volumetric Refraction Beam extending from prism along +Z local
+      // Register prism pedestal for neighboring beam occlusion and 3D player collision
+      beamObstacles.push({
+        id: spec.id,
+        x: px,
+        z: pz,
+        radius: 0.48
+      });
+      ctx.collision?.addBlocker({
+        id: `d03_pedestal_${spec.id}`,
+        center: [px, py, pz],
+        size: [0.96, 1.5, 0.96]
+      });
+
+      // Volumetric Refraction Beam extending from prism along +Z local (unit-height cylinder scaled dynamically)
       const [bx, , bz] = spec.targetPosition;
       const beamLength = Math.hypot(bx - px, bz - pz);
       const beamPivot = new THREE.Group();
@@ -518,12 +735,22 @@ const d03GlassConservatory: DioramaModule = {
       beamMat.depthWrite = false;
 
       const beamMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.16, 0.22, beamLength, 10, 1, true),
+        new THREE.CylinderGeometry(0.16, 0.22, 1, 10, 1, true),
         beamMat
       );
+      beamMesh.name = `beam_${spec.id}`;
       beamMesh.rotation.x = Math.PI / 2;
+      beamMesh.scale.set(1, beamLength, 1);
       beamMesh.position.z = beamLength * 0.5;
       beamPivot.add(beamMesh);
+
+      const hitSpot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.2, 8, 8),
+        ctx.materials.glow(spec.colorHex, 1.8)
+      );
+      hitSpot.name = `beam_hit_${spec.id}`;
+      hitSpot.visible = false;
+      beamPivot.add(hitSpot);
 
       // Dormant Flower Bed (custom_prism_bloom_bed + wildflower_cluster buds)
       const by = conservatoryHeight(bx, bz);
@@ -600,13 +827,17 @@ const d03GlassConservatory: DioramaModule = {
         beamPivot,
         beamMesh,
         beamMat,
+        hitSpot,
         bedGroup,
         bedRingMat,
         flowerBuds,
         pollenDots,
         currentStep: spec.initialStep,
         aligned: false,
-        beamLength
+        occluded: false,
+        occludedBy: null,
+        beamLength,
+        effectiveBeamLength: beamLength
       };
     };
 
@@ -660,8 +891,31 @@ const d03GlassConservatory: DioramaModule = {
         p.turntable.rotation.y = yaw;
         p.beamPivot.rotation.y = yaw;
 
+        const [px, , pz] = p.spec.position;
+        const dirX = Math.sin(yaw);
+        const dirZ = Math.cos(yaw);
+        const occlusion = findBeamOcclusion(
+          px,
+          pz,
+          dirX,
+          dirZ,
+          p.beamLength,
+          beamObstacles,
+          p.spec.id
+        );
+
+        p.occluded = occlusion.occluded;
+        p.occludedBy = occlusion.obstacleId;
+        p.effectiveBeamLength = occlusion.hitLength;
+
+        // Dynamically scale and position beamMesh to the hit distance (or full target distance if clear)
+        p.beamMesh.scale.set(1, p.effectiveBeamLength, 1);
+        p.beamMesh.position.z = p.effectiveBeamLength * 0.5;
+        p.hitSpot.position.z = p.effectiveBeamLength;
+        p.hitSpot.visible = skylightOpen && p.occluded;
+
         const isPointingAtTarget = p.currentStep % 8 === p.spec.targetStep;
-        p.aligned = skylightOpen && isPointingAtTarget;
+        p.aligned = skylightOpen && isPointingAtTarget && !p.occluded;
 
         // Beam visibility depends on skylight state
         p.beamMesh.visible = skylightOpen;
@@ -812,7 +1066,10 @@ const d03GlassConservatory: DioramaModule = {
           prisms: prisms.map((p) => ({
             id: p.spec.id,
             step: p.currentStep,
-            aligned: p.aligned
+            aligned: p.aligned,
+            occluded: p.occluded,
+            occludedBy: p.occludedBy,
+            effectiveBeamLength: Number(p.effectiveBeamLength.toFixed(3))
           })),
           companionState: companion.getState()
         };
@@ -830,6 +1087,33 @@ const d03GlassConservatory: DioramaModule = {
         const beamsVisibleWhenOpen = prisms.every((p) => p.beamMesh.visible);
         steps.push(`Opened skylight (beams visible: ${beamsVisibleWhenOpen})`);
 
+        // Verify occluded beam clipping against central fountain and dome column
+        const coralPrism = prisms.find((p) => p.spec.id === 'prism_coral');
+        const azurePrism = prisms.find((p) => p.spec.id === 'prism_azure');
+        const fountainOcclusionVerified = Boolean(
+          coralPrism &&
+            coralPrism.occluded &&
+            coralPrism.occludedBy === 'center_fountain' &&
+            coralPrism.effectiveBeamLength < coralPrism.beamLength - 0.5 &&
+            Math.abs(coralPrism.beamMesh.scale.y - coralPrism.effectiveBeamLength) < 1e-4 &&
+            !coralPrism.aligned
+        );
+        steps.push(
+          `Verified fountain occlusion on prism_coral (hit=${coralPrism?.occludedBy}, len=${coralPrism?.effectiveBeamLength.toFixed(2)}/${coralPrism?.beamLength.toFixed(2)}m)`
+        );
+
+        const columnOcclusionVerified = Boolean(
+          azurePrism &&
+            azurePrism.occluded &&
+            azurePrism.occludedBy?.startsWith('dome_column_') &&
+            azurePrism.effectiveBeamLength < azurePrism.beamLength - 0.5 &&
+            Math.abs(azurePrism.beamMesh.scale.y - azurePrism.effectiveBeamLength) < 1e-4 &&
+            !azurePrism.aligned
+        );
+        steps.push(
+          `Verified column occlusion on prism_azure (hit=${azurePrism?.occludedBy}, len=${azurePrism?.effectiveBeamLength.toFixed(2)}/${azurePrism?.beamLength.toFixed(2)}m)`
+        );
+
         // Rotate all three prisms in 45° steps until aligned
         for (const p of prisms) {
           let guard = 0;
@@ -840,9 +1124,16 @@ const d03GlassConservatory: DioramaModule = {
           steps.push(`Aligned ${p.spec.id} in ${guard} step(s)`);
         }
 
+        const allUnoccludedFullLength = prisms.every(
+          (p) => !p.occluded && Math.abs(p.effectiveBeamLength - p.beamLength) < 1e-4
+        );
+
         const passed =
           beamsHiddenWhenClosed &&
           beamsVisibleWhenOpen &&
+          fountainOcclusionVerified &&
+          columnOcclusionVerified &&
+          allUnoccludedFullLength &&
           skylightOpen &&
           awakened &&
           fountainJetActive &&
@@ -856,6 +1147,9 @@ const d03GlassConservatory: DioramaModule = {
             awakened,
             skylightOpen,
             fountainJetActive,
+            fountainOcclusionVerified,
+            columnOcclusionVerified,
+            allUnoccludedFullLength,
             alignedCount: getAlignedCount(),
             companionState: companion.getState()
           }

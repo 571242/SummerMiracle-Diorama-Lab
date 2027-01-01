@@ -17,6 +17,49 @@ export type CompanionState = 'follow' | 'lead' | 'curious' | 'celebrate' | 'wait
 
 export type AtmosphereMood = 'daytime' | 'sunset' | 'twilight' | 'coastal';
 
+export type QualityTier = 'standard' | 'high';
+
+export type SurfaceOverlayKind = 'stone' | 'plaster' | 'timber' | 'water';
+
+export interface MaterialToolkitOptions {
+  qualityTier?: QualityTier;
+}
+
+export interface MaterialOverlayOptions {
+  surface?: SurfaceOverlayKind;
+  overlayStrength?: number;
+}
+
+export interface PracticalLightBackingPlane {
+  width: number;
+  height: number;
+  offset?: [number, number, number];
+  rotationY?: number;
+  color?: number;
+}
+
+export interface PracticalLightSpec {
+  position: [number, number, number];
+  color?: number;
+  intensity?: number;
+  /** Maximum light reach in meters (bounded to prevent warm interior bleed). */
+  distance?: number;
+  /** Physically motivated decay exponent (default 2). */
+  decay?: number;
+  /** Optional opaque backing plane placed behind the practical pool to block wall bleed. */
+  backingPlane?: PracticalLightBackingPlane;
+}
+
+export interface AtmosphereOptions {
+  qualityTier?: QualityTier;
+  /** Half-extent of the directional sun shadow frustum in meters (default tightened from 64m). */
+  shadowFrustumExtent?: number;
+  /** Enable PMREMGenerator sky IBL environment map (default: true in 'high' tier, false in 'standard'). */
+  enableEnvironmentIBL?: boolean;
+  /** Optional warm practical light pools with bounded decay and optional opaque backing planes. */
+  practicalLights?: PracticalLightSpec[];
+}
+
 export interface AtmospherePreset {
   mood: AtmosphereMood;
   skyZenith: number;
@@ -38,6 +81,8 @@ export interface AtmosphereHandle {
   skyDome: THREE.Mesh;
   sunLight: THREE.DirectionalLight;
   hemiLight: THREE.HemisphereLight;
+  envMap?: THREE.Texture | null;
+  practicalLights?: THREE.PointLight[];
   dispose: () => void;
 }
 
@@ -105,6 +150,14 @@ export interface CustomActionButton {
   onClick: () => void;
 }
 
+export interface PointerDragInfo {
+  dx: number;
+  dy: number;
+  clientX: number;
+  clientY: number;
+  locked: boolean;
+}
+
 export interface RuntimeState {
   elapsed: number;
   cameraMode: CameraMode;
@@ -114,6 +167,9 @@ export interface RuntimeState {
   idleSeconds: number;
   movementMode?: PlayerMovementMode;
   isGrounded?: boolean;
+  readonly isInteractHeld?: boolean;
+  readonly interactHoldSeconds?: number;
+  readonly pointerDragDelta?: [number, number];
 }
 
 export interface DioramaHudBridge {
@@ -174,6 +230,12 @@ export interface BuildingFacadeOptions {
   hasAwning?: boolean;
   hasSignboard?: boolean;
   roofStyle?: 'gable' | 'hip' | 'flat';
+  /** Render recessed window/door reveals instead of protruding flat boxes (default true). */
+  recessedOpenings?: boolean;
+  /** Render 2-tier stepped stone plinth and corner structural load-path piers (default true). */
+  steppedPlinth?: boolean;
+  /** Eaves overhang projection in meters (default 0.24). */
+  eavesOverhang?: number;
 }
 
 export interface RoofSectionOptions {
@@ -182,6 +244,8 @@ export interface RoofSectionOptions {
   depth: number;
   roofColor?: number;
   trimColor?: number;
+  /** Eaves overhang projection in meters (default 0.24). */
+  eavesOverhang?: number;
 }
 
 export interface AwningOptions {
@@ -226,10 +290,21 @@ export interface AssetToolkit {
 }
 
 export interface MaterialToolkit {
-  toon: (color: number, opts?: { emissive?: number; emissiveIntensity?: number; transparent?: boolean; opacity?: number }) => THREE.MeshToonMaterial;
-  matte: (color: number) => THREE.MeshStandardMaterial;
-  glass: (color: number, opacity?: number) => THREE.MeshPhysicalMaterial;
-  water: (color: number, opacity?: number) => THREE.MeshStandardMaterial;
+  readonly qualityTier?: QualityTier;
+  toon: (
+    color: number,
+    opts?: {
+      emissive?: number;
+      emissiveIntensity?: number;
+      transparent?: boolean;
+      opacity?: number;
+      surface?: SurfaceOverlayKind;
+      overlayStrength?: number;
+    }
+  ) => THREE.MeshToonMaterial;
+  matte: (color: number, opts?: MaterialOverlayOptions) => THREE.MeshStandardMaterial;
+  glass: (color: number, opacity?: number, opts?: { envMapIntensity?: number }) => THREE.MeshPhysicalMaterial;
+  water: (color: number, opacity?: number, opts?: MaterialOverlayOptions) => THREE.MeshStandardMaterial;
   glow: (color: number, intensity?: number) => THREE.MeshStandardMaterial;
 }
 
@@ -266,7 +341,24 @@ export interface DioramaContext {
   attachToVehicle?: (attachment: VehicleAttachment) => void;
   detachFromVehicle?: () => void;
   getMovementMode?: () => PlayerMovementMode;
-  applyAtmosphere?: (mood: AtmosphereMood | Partial<AtmospherePreset>) => AtmosphereHandle;
+  qualityTier?: QualityTier;
+  applyAtmosphere?: (
+    mood: AtmosphereMood | Partial<AtmospherePreset>,
+    options?: AtmosphereOptions
+  ) => AtmosphereHandle;
+  raycast?: (
+    origin: THREE.Vector3,
+    dir: THREE.Vector3,
+    targets?: THREE.Object3D | THREE.Object3D[],
+    maxDist?: number
+  ) => THREE.Intersection[];
+  raycastFromCamera?: (
+    targets?: THREE.Object3D | THREE.Object3D[],
+    maxDist?: number
+  ) => THREE.Intersection[];
+  isKeyHeld?: (code: string) => boolean;
+  onPointerDrag?: (handler: (info: PointerDragInfo) => void) => () => void;
+  setGlobalClippingPlanes?: (planes: THREE.Plane[]) => void;
 }
 
 export interface SelfTestResult {

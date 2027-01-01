@@ -20,15 +20,19 @@ import {
   isSingleCharacterShortcutCode,
   shouldIgnoreShortcutEvent
 } from './controls';
+import { ContinuousInputState, RaycastHelper } from './input-hooks';
 import {
   LOFI_SUMMER_PALETTE,
   applyAtmospherePreset,
   createMaterialToolkit,
+  createSkyEnvironmentMap,
+  disposeCachedSurfaceTextures,
   disposeObjectTree
 } from './palette';
 
 export { shouldIgnoreShortcutEvent };
 import type {
+  AtmosphereHandle,
   CameraMode,
   CompanionController,
   DioramaContext,
@@ -38,6 +42,8 @@ import type {
   GlideConfig,
   InteractableSpec,
   PlayerMovementMode,
+  PointerDragInfo,
+  QualityTier,
   RuntimeState,
   VehicleAttachment
 } from './types';
@@ -57,6 +63,7 @@ export interface RuntimeDiagnostics {
   playerPosition: [number, number, number];
   interactableCount: number;
   activeDioramaId: string | null;
+  qualityTier: QualityTier;
 }
 
 export interface RuntimeCallbacks {
@@ -78,6 +85,9 @@ export class DioramaRuntime {
   private activeModule: DioramaModule | null = null;
   private activeInstance: DioramaInstance | null = null;
   private activeBlueprint: DioramaBlueprint | null = null;
+  private qualityTier: QualityTier = 'standard';
+  private activeAtmosphereHandle: AtmosphereHandle | null = null;
+  private activeEnvRT: THREE.WebGLRenderTarget | null = null;
   private interactables = new Map<string, InteractableSpec>();
   private companions: CompanionController[] = [];
   private photoHandlers = new Set<(info: { cameraPos: THREE.Vector3; cameraDir: THREE.Vector3 }) => void>();
@@ -108,6 +118,8 @@ export class DioramaRuntime {
   private isDragging = false;
   private lastPointerX = 0;
   private lastPointerY = 0;
+  private raycastHelper = new RaycastHelper();
+  private continuousInput = new ContinuousInputState();
 
   private focusedInteractable: InteractableSpec | null = null;
   private rafId = 0;
@@ -142,6 +154,7 @@ export class DioramaRuntime {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.06;
+    this.renderer.localClippingEnabled = true;
 
     container.innerHTML = '';
     container.appendChild(this.renderer.domElement);
@@ -157,6 +170,19 @@ export class DioramaRuntime {
 
   public getActiveId(): string | null {
     return this.activeModule?.meta.id ?? null;
+  }
+
+  public getQualityTier(): QualityTier {
+    return this.qualityTier;
+  }
+
+  public setQualityTier(tier: QualityTier): void {
+    if (tier !== 'standard' && tier !== 'high') return;
+    if (this.qualityTier === tier) return;
+    this.qualityTier = tier;
+    if (this.activeModule) {
+      this.loadDiorama(this.activeModule);
+    }
   }
 
   public getCameraMode(): CameraMode {
@@ -176,6 +202,7 @@ export class DioramaRuntime {
     this.shortcutsEnabled = enabled;
     if (!enabled) {
       this.clearHeldKeys();
+      this.continuousInput.resetDragDelta();
     }
   }
 
@@ -185,6 +212,42 @@ export class DioramaRuntime {
 
   public clearHeldKeys(): void {
     this.keys.clear();
+    this.continuousInput.resetHold();
+  }
+
+  public isKeyHeld(code: string): boolean {
+    const modalOpen = hasOpenModalDialog();
+    if (modalOpen) {
+      this.clearHeldKeys();
+      return false;
+    }
+    return this.continuousInput.isKeyHeld(code, this.keys, this.shortcutsEnabled, false);
+  }
+
+  public onPointerDrag(handler: (info: PointerDragInfo) => void): () => void {
+    return this.continuousInput.onPointerDrag(handler);
+  }
+
+  public raycast(
+    origin: THREE.Vector3,
+    dir: THREE.Vector3,
+    targets?: THREE.Object3D | THREE.Object3D[],
+    maxDist?: number
+  ): THREE.Intersection[] {
+    const resolvedTargets = targets ?? this.scene.children;
+    return this.raycastHelper.raycast(origin, dir, resolvedTargets, maxDist, this.camera);
+  }
+
+  public raycastFromCamera(
+    targets?: THREE.Object3D | THREE.Object3D[],
+    maxDist?: number
+  ): THREE.Intersection[] {
+    const resolvedTargets = targets ?? this.scene.children;
+    return this.raycastHelper.raycastFromCamera(this.camera, resolvedTargets, maxDist);
+  }
+
+  public setGlobalClippingPlanes(planes: THREE.Plane[]): void {
+    this.renderer.clippingPlanes = planes.length > 0 ? [...planes] : [];
   }
 
   public adjustCameraLook(deltaYaw: number, deltaPitch: number): void {
@@ -302,6 +365,7 @@ export class DioramaRuntime {
   public getStateSnapshot(): Record<string, unknown> {
     return {
       activeDioramaId: this.getActiveId(),
+      qualityTier: this.qualityTier,
       cameraMode: this.cameraMode,
       shortcutsEnabled: this.shortcutsEnabled,
       cameraLook: {
@@ -354,7 +418,8 @@ export class DioramaRuntime {
         Number(this.playerPos.z.toFixed(1))
       ],
       interactableCount: this.interactables.size,
-      activeDioramaId: this.getActiveId()
+      activeDioramaId: this.getActiveId(),
+      qualityTier: this.qualityTier
     };
   }
 
@@ -386,7 +451,7 @@ export class DioramaRuntime {
     this.scene.background = new THREE.Color(LOFI_SUMMER_PALETTE.summerSky);
     this.scene.fog = new THREE.FogExp2(LOFI_SUMMER_PALETTE.skyZenith, 0.0085);
 
-    const materials = createMaterialToolkit();
+    const materials = createMaterialToolkit({ qualityTier: this.qualityTier });
     const assets = createAssetToolkit(materials);
 
     const ctx: DioramaContext = {
@@ -490,7 +555,20 @@ export class DioramaRuntime {
       attachToVehicle: (attachment) => this.attachToVehicle(attachment),
       detachFromVehicle: () => this.detachFromVehicle(),
       getMovementMode: () => this.getMovementMode(),
-      applyAtmosphere: (mood) => applyAtmospherePreset(this.scene, mood, this.renderer)
+      qualityTier: this.qualityTier,
+      applyAtmosphere: (mood, opts) => {
+        const handle = applyAtmospherePreset(this.scene, mood, this.renderer, {
+          qualityTier: this.qualityTier,
+          ...opts
+        });
+        this.activeAtmosphereHandle = handle;
+        return handle;
+      },
+      raycast: (origin, dir, targets, maxDist) => this.raycast(origin, dir, targets, maxDist),
+      raycastFromCamera: (targets, maxDist) => this.raycastFromCamera(targets, maxDist),
+      isKeyHeld: (code) => this.isKeyHeld(code),
+      onPointerDrag: (handler) => this.onPointerDrag(handler),
+      setGlobalClippingPlanes: (planes) => this.setGlobalClippingPlanes(planes)
     };
 
     // Reset HUD
@@ -500,6 +578,36 @@ export class DioramaRuntime {
     this.hud.setStatusBadge(mod.meta.theme);
 
     this.activeInstance = mod.create(ctx);
+
+    // High-tier opt-in upgrades for scenes that did not invoke ctx.applyAtmosphere() directly
+    if (this.qualityTier === 'high') {
+      if (!this.scene.environment) {
+        const bgHex =
+          this.scene.background instanceof THREE.Color
+            ? this.scene.background.getHex()
+            : LOFI_SUMMER_PALETTE.summerSky;
+        const envRT = createSkyEnvironmentMap(
+          this.renderer,
+          LOFI_SUMMER_PALETTE.skyZenith,
+          bgHex,
+          LOFI_SUMMER_PALETTE.shadowSoft
+        );
+        if (envRT) {
+          this.activeEnvRT = envRT;
+          this.scene.environment = envRT.texture;
+        }
+      }
+      this.scene.traverse((obj) => {
+        if (obj instanceof THREE.DirectionalLight && obj.castShadow) {
+          if (obj.shadow.mapSize.x < 2048 || obj.shadow.mapSize.y < 2048) {
+            obj.shadow.mapSize.set(2048, 2048);
+            obj.shadow.normalBias = Math.max(obj.shadow.normalBias, 0.02);
+            obj.shadow.map?.dispose();
+            obj.shadow.map = null;
+          }
+        }
+      });
+    }
 
     // Position player at spawn
     const spawn = mod.meta.spawnPosition ?? [0, 0, 15];
@@ -549,13 +657,30 @@ export class DioramaRuntime {
     this.companions = [];
     this.interactables.clear();
     this.photoHandlers.clear();
+    this.continuousInput.clearAll();
+    this.clearHeldKeys();
+    this.isDragging = false;
+    this.renderer.clippingPlanes = [];
     this.collision.clear();
     this.vehicleAttachment = null;
     this.movementMode = 'grounded';
     this.isGrounded = true;
     this.focusedInteractable = null;
     this.callbacks.onInteractableFocus(null);
+    if (this.activeAtmosphereHandle) {
+      this.activeAtmosphereHandle.dispose();
+      this.activeAtmosphereHandle = null;
+    }
+    if (this.activeEnvRT) {
+      if (this.scene.environment === this.activeEnvRT.texture) {
+        this.scene.environment = null;
+      }
+      this.activeEnvRT.dispose();
+      this.activeEnvRT = null;
+    }
+    this.scene.environment = null;
     disposeObjectTree(this.scene);
+    disposeCachedSurfaceTextures();
     this.activeModule = null;
     this.activeBlueprint = null;
   }
@@ -577,6 +702,7 @@ export class DioramaRuntime {
   private handleWindowBlur = (): void => {
     this.clearHeldKeys();
     this.isDragging = false;
+    this.continuousInput.resetTransient();
   };
 
   private handleResize = (): void => {
@@ -646,10 +772,14 @@ export class DioramaRuntime {
 
   private handleKeyUp = (e: KeyboardEvent): void => {
     this.keys.delete(e.code);
+    if (e.code === 'KeyE') {
+      this.continuousInput.resetHold();
+    }
   };
 
   private handlePointerDown = (e: PointerEvent): void => {
     if (e.button !== 0) return;
+    if (hasOpenModalDialog()) return;
     this.isDragging = true;
     this.lastPointerX = e.clientX;
     this.lastPointerY = e.clientY;
@@ -666,6 +796,12 @@ export class DioramaRuntime {
   };
 
   private handlePointerMove = (e: PointerEvent): void => {
+    if (hasOpenModalDialog()) {
+      this.isDragging = false;
+      this.continuousInput.resetDragDelta();
+      return;
+    }
+
     const locked = document.pointerLockElement === this.renderer.domElement;
     if (!locked && !this.isDragging) return;
 
@@ -673,6 +809,12 @@ export class DioramaRuntime {
     const dy = locked ? e.movementY : e.clientY - this.lastPointerY;
     this.lastPointerX = e.clientX;
     this.lastPointerY = e.clientY;
+
+    this.continuousInput.recordPointerDrag(
+      { dx, dy, clientX: e.clientX, clientY: e.clientY, locked },
+      this.shortcutsEnabled,
+      false
+    );
 
     if (this.cameraMode === 'orbit') {
       this.adjustCameraLook(-dx * 0.006, dy * 0.005);
@@ -960,10 +1102,23 @@ export class DioramaRuntime {
     this.lastTime = now;
     this.elapsed += dt;
 
+    const modalOpen = hasOpenModalDialog();
+    if (modalOpen) {
+      this.clearHeldKeys();
+      this.isDragging = false;
+    }
+
     this.collision.updateMovingPlatforms();
     const movedSpeed = this.updateMovement(dt);
     this.updateKeyboardCamera(dt);
     this.updateCamera(movedSpeed);
+
+    const inputSnapshot = this.continuousInput.stepFrame(
+      dt,
+      this.keys,
+      this.shortcutsEnabled,
+      modalOpen
+    );
 
     const state: RuntimeState = {
       elapsed: this.elapsed,
@@ -973,7 +1128,10 @@ export class DioramaRuntime {
       playerSpeed: movedSpeed,
       idleSeconds: this.idleSeconds,
       movementMode: this.movementMode,
-      isGrounded: this.isGrounded
+      isGrounded: this.isGrounded,
+      isInteractHeld: inputSnapshot.isInteractHeld,
+      interactHoldSeconds: inputSnapshot.interactHoldSeconds,
+      pointerDragDelta: inputSnapshot.pointerDragDelta
     };
 
     if (this.activeInstance) {

@@ -16,6 +16,12 @@ import { CollisionWorld } from '../src/engine/collision';
 import { createCompanionActor } from '../src/engine/companion';
 import { LOFI_SUMMER_PALETTE, createMaterialToolkit, disposeObjectTree } from '../src/engine/palette';
 import type { DioramaContext, DioramaHudBridge, InteractableSpec, RuntimeState } from '../src/engine/types';
+import {
+  ASSET_REGISTRY_COLUMNS,
+  parseAssetRegistryMarkdown,
+  validateAssetToolkitParity,
+  type ParsedAssetRegistry
+} from './asset-registry-parser';
 
 function createMockContext(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
   const materials = createMaterialToolkit();
@@ -118,28 +124,9 @@ function createMockContext(scene: THREE.Scene, camera: THREE.PerspectiveCamera) 
 
 const WISHLIST_PATH = fileURLToPath(new URL('../docs/ASSET_PRODUCTION_WISHLIST.md', import.meta.url));
 
-function parseWishlistSemanticIds(markdown: string): Set<string> {
-  const ids = new Set<string>();
-  for (const rawLine of markdown.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line.startsWith('|')) continue;
-    const cells = line.split('|');
-    if (cells.length < 3) continue;
-    const firstCell = cells[1].trim();
-    if (!firstCell || /^:?-{3,}:?$/.test(firstCell)) continue;
-    const match = firstCell.match(/^`\s*([^`]+?)\s*`$/);
-    if (!match) continue;
-    const semanticId = match[1].trim();
-    if (semanticId && semanticId !== 'semantic_id') {
-      ids.add(semanticId);
-    }
-  }
-  return ids;
-}
-
-function loadAssetProductionWishlist(): Set<string> {
+function loadAssetRegistry(): ParsedAssetRegistry {
   const markdown = readFileSync(WISHLIST_PATH, 'utf8');
-  return parseWishlistSemanticIds(markdown);
+  return parseAssetRegistryMarkdown(markdown);
 }
 
 function findMissingWishlistAssetIds(blueprint: DioramaBlueprint, wishlistIds: ReadonlySet<string>): string[] {
@@ -197,23 +184,75 @@ describe('Godot 72-Kit Footprint & Blueprint Parser', () => {
     expect(report.undocumentedCustomIds).toContain('custom_unlisted_toy');
   });
 
-  it('parses docs/ASSET_PRODUCTION_WISHLIST.md and detects missing requestedAssets IDs', () => {
-    const wishlistIds = loadAssetProductionWishlist();
-    expect(wishlistIds.has('custom_wind_ribbon_stream')).toBe(true);
-    expect(wishlistIds.has('custom_vinyl_sundial')).toBe(true);
-    expect(wishlistIds.has('custom_sky_lantern_flock')).toBe(true);
+  it('validates docs/ASSET_PRODUCTION_WISHLIST.md schema, procedural builder parity, and detects missing requestedAssets IDs', () => {
+    const registry = loadAssetRegistry();
+    expect(
+      registry.errors,
+      `docs/ASSET_PRODUCTION_WISHLIST.md has schema errors:\n${registry.errors
+        .map((e) => `L${e.lineNumber} [${e.column ?? 'row'}] (${e.semanticId ?? 'unknown'}): ${e.message}`)
+        .join('\n')}`
+    ).toEqual([]);
 
-    // Tolerates formatting whitespace and ignores header/separator rows
-    const parsed = parseWishlistSemanticIds([
-      '# Wishlist',
-      '| semantic_id | Diorama |',
-      '| :--- | :--- |',
-      '|   ` custom_padded_prop `   | `d99_test` |',
-      '| plain_non_backticked_row | `d99_test` |'
-    ].join('\n'));
-    expect(Array.from(parsed)).toEqual(['custom_padded_prop']);
+    expect(registry.proceduralRows.length).toBe(13);
+    expect(registry.customRows.length).toBeGreaterThanOrEqual(38);
+    expect(registry.customIds.has('custom_wind_ribbon_stream')).toBe(true);
+    expect(registry.customIds.has('custom_vinyl_sundial')).toBe(true);
+    expect(registry.customIds.has('custom_sky_lantern_flock')).toBe(true);
 
-    // Fails when a requestedAssets entry is absent from the wishlist table
+    // Every runtime create* builder on createAssetToolkit(materials) must have a valid markdown registry row
+    const toolkit = createAssetToolkit(createMaterialToolkit());
+    const parity = validateAssetToolkitParity(registry, toolkit);
+    expect(
+      parity.missingInRegistry,
+      `Undocumented AssetToolkit builders missing from docs/ASSET_PRODUCTION_WISHLIST.md: ${parity.missingInRegistry.join(', ')}`
+    ).toEqual([]);
+    expect(
+      parity.extraInRegistry,
+      `Registry lists procedural builders not exported by createAssetToolkit: ${parity.extraInRegistry.join(', ')}`
+    ).toEqual([]);
+
+    // Rejects rows missing required fields or violating cell format rules
+    const header = `| ${ASSET_REGISTRY_COLUMNS.join(' | ')} |`;
+    const sep = `| ${ASSET_REGISTRY_COLUMNS.map(() => ':---').join(' | ')} |`;
+    const validRow =
+      '| `custom_valid_prop` | 测试道具 | `prop` | `scale?:number` | `1.0 x 1.0 x 1.0` | `toon:wallCream, metal:brass` | 测试用途说明 | `d01_wind_plateau` | `blender_glb` | `low` | `待制作` |';
+    const invalidMarkdown = [
+      '# Invalid Registry Samples',
+      header,
+      sep,
+      validRow,
+      // Missing name
+      '| `custom_missing_name` |  | `prop` | `none` | `1.0 x 1.0 x 1.0` | `toon:wallCream` | 测试用途说明 | `d01_wind_plateau` | `blender_glb` | `low` | `待制作` |',
+      // Malformed params (prose instead of key:type or none)
+      '| `custom_bad_params` | 错误参数 | `prop` | `some free text` | `1.0 x 1.0 x 1.0` | `toon:wallCream` | 测试用途说明 | `d01_wind_plateau` | `blender_glb` | `low` | `待制作` |',
+      // Malformed scale (missing depth)
+      '| `custom_bad_scale` | 错误尺寸 | `prop` | `none` | `1.0 x 1.0` | `toon:wallCream` | 测试用途说明 | `d01_wind_plateau` | `blender_glb` | `low` | `待制作` |',
+      // Malformed materials (prose with spaces)
+      '| `custom_bad_materials` | 错误材质 | `prop` | `none` | `parametric` | `cream stone with brass` | 测试用途说明 | `shared` | `blender_glb` | `low` | `待制作` |',
+      // Empty usage
+      '| `custom_empty_usage` | 缺用途 | `prop` | `none` | `parametric` | `toon:wallCream` | - | `shared` | `blender_glb` | `low` | `待制作` |',
+      // Invalid scene ID
+      '| `custom_bad_scene` | 错误场景 | `prop` | `none` | `parametric` | `toon:wallCream` | 测试用途说明 | `not_a_diorama` | `blender_glb` | `low` | `待制作` |',
+      // Duplicate semantic_id
+      '| `custom_valid_prop` | 重复道具 | `prop` | `none` | `1.0 x 1.0 x 1.0` | `toon:wallCream` | 测试用途说明 | `shared` | `blender_glb` | `low` | `待制作` |'
+    ].join('\n');
+
+    const badParsed = parseAssetRegistryMarkdown(invalidMarkdown);
+    expect(badParsed.errors.some((e) => e.semanticId === 'custom_missing_name' && e.column === 'name')).toBe(true);
+    expect(badParsed.errors.some((e) => e.semanticId === 'custom_bad_params' && e.column === 'params')).toBe(true);
+    expect(badParsed.errors.some((e) => e.semanticId === 'custom_bad_scale' && e.column === 'scale')).toBe(true);
+    expect(badParsed.errors.some((e) => e.semanticId === 'custom_bad_materials' && e.column === 'materials')).toBe(true);
+    expect(badParsed.errors.some((e) => e.semanticId === 'custom_empty_usage' && e.column === 'usage')).toBe(true);
+    expect(badParsed.errors.some((e) => e.semanticId === 'custom_bad_scene' && e.column === 'scene')).toBe(true);
+    expect(badParsed.errors.some((e) => e.semanticId === 'custom_valid_prop' && e.column === 'semantic_id')).toBe(true);
+
+    // Detects undocumented AssetToolkit builder when procedural table omits a runtime method
+    const partialRegistry = parseAssetRegistryMarkdown([header, sep, validRow].join('\n'));
+    const partialParity = validateAssetToolkitParity(partialRegistry, toolkit);
+    expect(partialParity.missingInRegistry).toContain('createTree');
+    expect(partialParity.missingInRegistry.length).toBe(13);
+
+    // Fails when a requestedAssets entry is absent from the custom wishlist table
     const missingBlueprint: DioramaBlueprint = {
       schemaVersion: '1.0',
       dioramaId: 'test_wishlist',
@@ -242,7 +281,7 @@ describe('Godot 72-Kit Footprint & Blueprint Parser', () => {
         }
       ]
     };
-    expect(findMissingWishlistAssetIds(missingBlueprint, wishlistIds)).toEqual(['custom_unregistered_prop']);
+    expect(findMissingWishlistAssetIds(missingBlueprint, registry.customIds)).toEqual(['custom_unregistered_prop']);
 
     // Allows empty or omitted requestedAssets for dioramas using only the 72 standard Godot kit assets
     const standardOnlyBlueprint: DioramaBlueprint = {
@@ -251,13 +290,14 @@ describe('Godot 72-Kit Footprint & Blueprint Parser', () => {
       title: 'Standard Only',
       placements: []
     };
-    expect(findMissingWishlistAssetIds(standardOnlyBlueprint, wishlistIds)).toEqual([]);
+    expect(findMissingWishlistAssetIds(standardOnlyBlueprint, registry.customIds)).toEqual([]);
   });
 });
 
 describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
   const registered = getRegisteredDioramas();
-  const wishlistIds = loadAssetProductionWishlist();
+  const assetRegistry = loadAssetRegistry();
+  const wishlistIds = assetRegistry.customIds;
 
   it('auto-discovers at least 2 playable dioramas with unique IDs and retains baseline seeds', () => {
     expect(registered.length).toBeGreaterThanOrEqual(2);

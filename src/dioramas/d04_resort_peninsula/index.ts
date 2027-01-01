@@ -434,6 +434,154 @@ const d04ResortPeninsula: DioramaModule = {
     screenGroup.add(screenBase, leftPost, rightPost, topBar, screenCanvas);
     root.add(screenGroup);
 
+    // Procedural animated CanvasTexture for dusk open-air cinema (safe no-DOM fallback in headless tests)
+    const CINEMA_W = 384;
+    const CINEMA_H = 208;
+    let cinemaCtx: CanvasRenderingContext2D | null = null;
+    let cinemaTexture: THREE.CanvasTexture | null = null;
+    if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+      const cinemaCanvas = document.createElement('canvas');
+      cinemaCanvas.width = CINEMA_W;
+      cinemaCanvas.height = CINEMA_H;
+      const ctx2d = cinemaCanvas.getContext('2d');
+      if (ctx2d) {
+        cinemaCtx = ctx2d;
+        cinemaTexture = new THREE.CanvasTexture(cinemaCanvas);
+        cinemaTexture.colorSpace = THREE.SRGBColorSpace;
+        cinemaTexture.minFilter = THREE.LinearFilter;
+        cinemaTexture.magFilter = THREE.LinearFilter;
+      }
+    }
+
+    const renderCinemaFilmFrame = (t: number) => {
+      if (!cinemaCtx || !cinemaTexture) return;
+      const c = cinemaCtx;
+      const w = CINEMA_W;
+      const h = CINEMA_H;
+      const loopT = t % 24;
+      const horizonY = h * 0.57;
+
+      // Subtle 35mm projector brightness flicker
+      const flicker = 0.96 + Math.sin(t * 27.3) * 0.025 + Math.sin(t * 11.7) * 0.015;
+
+      // 1. Warm dusk sunset sky gradient
+      const skyGrad = c.createLinearGradient(0, 0, 0, horizonY);
+      skyGrad.addColorStop(0, '#2a244c');
+      skyGrad.addColorStop(0.42, '#7d4467');
+      skyGrad.addColorStop(0.78, '#df7959');
+      skyGrad.addColorStop(1, '#ffcf86');
+      c.fillStyle = skyGrad;
+      c.fillRect(0, 0, w, horizonY + 2);
+
+      // 2. Setting sun with soft halo
+      const sunX = w * 0.52;
+      const sunY = horizonY - 14 + Math.sin(loopT * (Math.PI / 12)) * 8;
+      const sunHalo = c.createRadialGradient(sunX, sunY, 4, sunX, sunY, 54);
+      sunHalo.addColorStop(0, 'rgba(255, 246, 206, 0.95)');
+      sunHalo.addColorStop(0.35, 'rgba(255, 198, 122, 0.55)');
+      sunHalo.addColorStop(1, 'rgba(255, 148, 92, 0)');
+      c.fillStyle = sunHalo;
+      c.beginPath();
+      c.arc(sunX, sunY, 54, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = '#fff5cf';
+      c.beginPath();
+      c.arc(sunX, sunY, 17, 0, Math.PI * 2);
+      c.fill();
+
+      // 3. Drifting pastel dusk clouds
+      c.fillStyle = 'rgba(255, 214, 178, 0.45)';
+      for (let i = 0; i < 4; i++) {
+        const cx = ((t * (7 + i * 2.2) + i * 112) % (w + 110)) - 55;
+        const cy = 34 + (i % 2) * 20 + Math.sin(t * 0.6 + i) * 3;
+        c.beginPath();
+        c.ellipse(cx, cy, 34 - i * 3, 9, 0, 0, Math.PI * 2);
+        c.ellipse(cx + 18, cy + 2, 22, 7, 0, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // 4. Shimmering ocean & golden sunset reflection path
+      const seaGrad = c.createLinearGradient(0, horizonY, 0, h);
+      seaGrad.addColorStop(0, '#4f4e7d');
+      seaGrad.addColorStop(0.45, '#2b345c');
+      seaGrad.addColorStop(1, '#191f3b');
+      c.fillStyle = seaGrad;
+      c.fillRect(0, horizonY, w, h - horizonY);
+
+      for (let i = 0; i < 14; i++) {
+        const frac = i / 13;
+        const wy = horizonY + 4 + frac * (h - horizonY - 22);
+        const waveW = 26 + frac * 54 + Math.sin(t * 3.2 + i * 1.4) * 8;
+        const wx = sunX + Math.sin(t * 2.1 + i * 0.9) * (3 + frac * 6) - waveW * 0.5;
+        c.fillStyle = `rgba(255, 212, 138, ${(0.52 - frac * 0.24) * flicker})`;
+        c.fillRect(wx, wy, waveW, 2.2);
+      }
+
+      // 5. Distant coastal headland & lighthouse silhouette
+      c.fillStyle = '#201e36';
+      c.beginPath();
+      c.moveTo(0, horizonY + 2);
+      c.lineTo(0, horizonY - 12);
+      c.quadraticCurveTo(56, horizonY - 24, 118, horizonY + 2);
+      c.closePath();
+      c.fill();
+
+      // Lighthouse tower + rotating warm beam pulse
+      c.fillRect(46, horizonY - 32, 6, 18);
+      const beamAlpha = 0.16 + 0.18 * (0.5 + 0.5 * Math.sin(t * 2.4));
+      c.fillStyle = `rgba(255, 236, 178, ${beamAlpha})`;
+      c.beginPath();
+      c.moveTo(52, horizonY - 30);
+      c.lineTo(156, horizonY - 46);
+      c.lineTo(156, horizonY - 18);
+      c.closePath();
+      c.fill();
+
+      // 6. Gliding sailboat silhouette across the twilight bay
+      const boatX = ((w - ((t * 14) % (w + 60))) + 30) - 30;
+      const boatY = horizonY + 18 + Math.sin(t * 2.5) * 1.8;
+      c.fillStyle = '#18182d';
+      c.beginPath();
+      c.moveTo(boatX - 11, boatY);
+      c.lineTo(boatX + 11, boatY);
+      c.lineTo(boatX + 7, boatY + 4.5);
+      c.lineTo(boatX - 8, boatY + 4.5);
+      c.closePath();
+      c.fill();
+      c.beginPath();
+      c.moveTo(boatX, boatY - 17);
+      c.lineTo(boatX + 9, boatY - 1);
+      c.lineTo(boatX, boatY - 1);
+      c.closePath();
+      c.fill();
+
+      // 7. Distant coastal seabirds
+      c.strokeStyle = 'rgba(34, 24, 46, 0.72)';
+      c.lineWidth = 1.4;
+      for (let b = 0; b < 3; b++) {
+        const bx = ((t * 18 + b * 24 + 80) % (w + 40)) - 20;
+        const by = 48 + b * 9 + Math.sin(t * 4 + b) * 3;
+        const wing = Math.sin(t * 8 + b * 1.8) * 3;
+        c.beginPath();
+        c.moveTo(bx - 5, by + wing);
+        c.quadraticCurveTo(bx - 2, by - 3, bx, by);
+        c.quadraticCurveTo(bx + 2, by - 3, bx + 5, by + wing);
+        c.stroke();
+      }
+
+      // 8. Subtle 35mm film grain line & widescreen letterbox bars
+      const scratchX = ((Math.floor(t * 24) * 73) % w);
+      c.fillStyle = 'rgba(255, 242, 214, 0.08)';
+      c.fillRect(scratchX, 14, 1, h - 28);
+
+      c.fillStyle = '#120f1c';
+      c.fillRect(0, 0, w, 14);
+      c.fillRect(0, h - 14, w, 14);
+
+      cinemaTexture.needsUpdate = true;
+    };
+
     const boothGroup = new THREE.Group();
     boothGroup.position.set(-12, 8.0, -10);
     boothGroup.rotation.y = THREE.MathUtils.degToRad(35);
@@ -499,6 +647,41 @@ const d04ResortPeninsula: DioramaModule = {
       buildPalmTree(12, 8.0, -22, -30)
     ];
 
+    // 11. CollisionWorld 3D Blockers (8m upper cliff perimeter, station walls/pillars, projector booth, cinema screen)
+    // West staircase (x in [-10, -6]) and station boarding corridors (x in [2.38, 5.62]) remain unobstructed.
+    const registerBlockers = () => {
+      if (!ctx.collision) return;
+      const blockers = [
+        // 8m upper cliff perimeter boundaries (y = 8.0 plateau: x in [-15.5, 15.5], z in [-26.5, -8.0])
+        { id: 'cliff_upper_north', center: [0, 7.6, -26.6] as [number, number, number], size: [31.4, 3.0, 0.8] as [number, number, number] },
+        { id: 'cliff_upper_west', center: [-15.6, 7.6, -17.25] as [number, number, number], size: [0.8, 3.0, 18.7] as [number, number, number] },
+        { id: 'cliff_upper_east', center: [15.6, 7.6, -17.25] as [number, number, number], size: [0.8, 3.0, 18.7] as [number, number, number] },
+        { id: 'cliff_upper_south_west', center: [-12.8, 7.6, -7.9] as [number, number, number], size: [5.2, 3.0, 0.7] as [number, number, number] },
+        { id: 'cliff_upper_south_center', center: [-2.0, 7.6, -7.9] as [number, number, number], size: [7.6, 3.0, 0.7] as [number, number, number] },
+        { id: 'cliff_upper_south_east', center: [10.8, 7.6, -7.9] as [number, number, number], size: [9.2, 3.0, 0.7] as [number, number, number] },
+
+        // Lower & upper funicular station side walls / pillar lines (leaving central boarding corridor x=4 clear)
+        { id: 'station_lower_wall_west', center: [2.15, 0, 10] as [number, number, number], size: [0.45, 3.8, 4.3] as [number, number, number] },
+        { id: 'station_lower_wall_east', center: [5.85, 0, 10] as [number, number, number], size: [0.45, 3.8, 4.3] as [number, number, number] },
+        { id: 'station_upper_wall_west', center: [2.15, 8.0, -10] as [number, number, number], size: [0.45, 3.8, 4.3] as [number, number, number] },
+        { id: 'station_upper_wall_east', center: [5.85, 8.0, -10] as [number, number, number], size: [0.45, 3.8, 4.3] as [number, number, number] },
+
+        // Upper terrace projector booth & cinema screen frame
+        {
+          id: 'cinema_projector_booth',
+          center: [-12, 8.0, -10] as [number, number, number],
+          size: [3.2, 3.2, 2.5] as [number, number, number],
+          rotationY: THREE.MathUtils.degToRad(35)
+        },
+        { id: 'cinema_screen_frame', center: [-4, 8.0, -24] as [number, number, number], size: [11.8, 7.6, 0.9] as [number, number, number] }
+      ];
+
+      for (const vol of blockers) {
+        ctx.collision.addBlocker(vol);
+      }
+    };
+    registerBlockers();
+
     // --- State Machines ---
     let powerRestored = false;
     let funicularStop: FunicularStop = 'lower';
@@ -510,6 +693,7 @@ const d04ResortPeninsula: DioramaModule = {
     let duskBlend = 0; // 0 = afternoon, 1 = dusk
     let tideWheelAngle = 0;
     let currentWaterY = HIGH_TIDE_WATER_Y;
+    let cinemaFilmAccum = 0;
 
     const companion = ctx.createCompanion([-2.2, 0, 20]);
 
@@ -613,6 +797,27 @@ const d04ResortPeninsula: DioramaModule = {
       syncObjectives();
     };
 
+    const attachFunicularRider = () => {
+      if (rideCameraActive) return;
+      rideCameraActive = true;
+      ctx.attachToVehicle?.({
+        id: 'd04_funicular_car',
+        object: funicularCar,
+        localOffset: [0, 0.55, 0],
+        eyeHeight: 1.55,
+        allowLook: true,
+        onDismount: () => {
+          rideCameraActive = false;
+        }
+      });
+    };
+
+    const detachFunicularRider = () => {
+      if (!rideCameraActive) return;
+      rideCameraActive = false;
+      ctx.detachFromVehicle?.();
+    };
+
     const dispatchFunicular = (enableRideCam = true, silent = false) => {
       if (!powerRestored) {
         if (!silent) {
@@ -625,7 +830,11 @@ const d04ResortPeninsula: DioramaModule = {
       const goingUp = funicularStop === 'lower';
       funicularTarget = goingUp ? 1 : 0;
       funicularStop = goingUp ? 'upper' : 'lower';
-      rideCameraActive = enableRideCam;
+      if (enableRideCam) {
+        attachFunicularRider();
+      } else {
+        detachFunicularRider();
+      }
 
       if (!silent) {
         ctx.audio.playChime(goingUp ? 2 : 0);
@@ -655,9 +864,19 @@ const d04ResortPeninsula: DioramaModule = {
       projectorBeam.visible = true;
       lensMat.emissiveIntensity = 1.85;
       cafeLanternMat.emissiveIntensity = 1.65;
-      screenCanvasMat.color.setHex(0xfff1d6);
-      screenCanvasMat.emissive.setHex(0xffc987);
-      screenCanvasMat.emissiveIntensity = 0.72;
+      if (cinemaTexture) {
+        renderCinemaFilmFrame(0);
+        screenCanvasMat.map = cinemaTexture;
+        screenCanvasMat.emissiveMap = cinemaTexture;
+        screenCanvasMat.color.setHex(0xffffff);
+        screenCanvasMat.emissive.setHex(0xffe0b2);
+        screenCanvasMat.emissiveIntensity = 0.85;
+        screenCanvasMat.needsUpdate = true;
+      } else {
+        screenCanvasMat.color.setHex(0xfff1d6);
+        screenCanvasMat.emissive.setHex(0xffc987);
+        screenCanvasMat.emissiveIntensity = 0.72;
+      }
 
       if (silent) {
         duskBlend = 1;
@@ -763,8 +982,13 @@ const d04ResortPeninsula: DioramaModule = {
         id: 'toggle_ride_cam',
         label: '退出/切换缆车视角',
         onClick: () => {
-          rideCameraActive = !rideCameraActive;
-          ctx.hud.showToast(rideCameraActive ? '已切至缆车观景视角' : '已返回自由视角');
+          if (rideCameraActive) {
+            detachFunicularRider();
+            ctx.hud.showToast('已离开缆车，返回自由视角');
+          } else {
+            attachFunicularRider();
+            ctx.hud.showToast('已搭乘山坡缆车（可自由环顾，按空格键离开）');
+          }
         }
       },
       {
@@ -805,22 +1029,8 @@ const d04ResortPeninsula: DioramaModule = {
           funicularProgress = THREE.MathUtils.clamp(funicularProgress + step, 0, 1);
           syncFunicularPose();
           if (Math.abs(funicularTarget - funicularProgress) <= 0.001) {
-            rideCameraActive = false;
+            detachFunicularRider();
           }
-        }
-
-        // Optional scenic funicular ride camera override (only outside orbit mode)
-        if (rideCameraActive && state.cameraMode !== 'orbit') {
-          ctx.camera.position.set(
-            funicularCar.position.x + 4.4,
-            funicularCar.position.y + 2.8,
-            funicularCar.position.z + 4.2
-          );
-          ctx.camera.lookAt(
-            funicularCar.position.x - 1.5,
-            funicularCar.position.y + 1.8,
-            funicularCar.position.z - 5.0
-          );
         }
 
         // Smooth dusk lighting transition
@@ -830,7 +1040,14 @@ const d04ResortPeninsula: DioramaModule = {
           applyLightingBlend(duskBlend);
         }
 
-        // Gentle dusk cinema beam flicker & coastal palm breeze sway
+        // Procedural dusk cinema film loop (~24fps) & projector beam flicker
+        if (duskCinemaLit && cinemaTexture) {
+          cinemaFilmAccum += dt;
+          if (cinemaFilmAccum >= 1 / 24) {
+            cinemaFilmAccum = 0;
+            renderCinemaFilmFrame(state.elapsed);
+          }
+        }
         if (projectorBeam.visible) {
           beamMat.opacity = 0.2 + Math.sin(state.elapsed * 4.2) * 0.035;
         }
@@ -907,7 +1124,14 @@ const d04ResortPeninsula: DioramaModule = {
       },
 
       dispose() {
-        // Scene graph resources are disposed by runtime
+        detachFunicularRider();
+        if (cinemaTexture) {
+          screenCanvasMat.map = null;
+          screenCanvasMat.emissiveMap = null;
+          cinemaTexture.dispose();
+          cinemaTexture = null;
+          cinemaCtx = null;
+        }
       }
     };
   }
