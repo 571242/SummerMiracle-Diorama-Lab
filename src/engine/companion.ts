@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { LOFI_SUMMER_PALETTE, disposeObjectTree } from './palette';
 import type {
+  CommandTargetSpec,
   CompanionController,
   CompanionFrameAttachOptions,
   CompanionState,
@@ -8,6 +9,73 @@ import type {
   MaterialToolkit,
   RuntimeState
 } from './types';
+
+function isDescendantOf(obj: THREE.Object3D, ancestor: THREE.Object3D): boolean {
+  let curr: THREE.Object3D | null = obj;
+  while (curr) {
+    if (curr === ancestor) return true;
+    curr = curr.parent;
+  }
+  return false;
+}
+
+/**
+ * Lightweight registry of commandable 3D co-op targets (`[F]` Point-and-Command).
+ * Dioramas register `THREE.Object3D` targets with action labels, arrival points,
+ * and safe retreat anchors so `DioramaRuntime` can highlight and resolve aimed targets.
+ */
+export class CommandTargetRegistry {
+  private readonly targets = new Map<string, CommandTargetSpec>();
+
+  public register(spec: CommandTargetSpec): void {
+    this.targets.set(spec.id, {
+      ...spec,
+      position: spec.position.clone(),
+      ringPosition: spec.ringPosition ? spec.ringPosition.clone() : undefined,
+      arrivalPoint: spec.arrivalPoint ? spec.arrivalPoint.clone() : undefined,
+      safeRetreatAnchor: spec.safeRetreatAnchor ? spec.safeRetreatAnchor.clone() : undefined,
+      enabled: spec.enabled ?? true
+    });
+  }
+
+  public unregister(id: string): boolean {
+    return this.targets.delete(id);
+  }
+
+  public setEnabled(id: string, enabled: boolean): void {
+    const existing = this.targets.get(id);
+    if (existing) {
+      existing.enabled = enabled;
+    }
+  }
+
+  public get(id: string): CommandTargetSpec | undefined {
+    return this.targets.get(id);
+  }
+
+  public list(): CommandTargetSpec[] {
+    return Array.from(this.targets.values());
+  }
+
+  public get size(): number {
+    return this.targets.size;
+  }
+
+  public clear(): void {
+    this.targets.clear();
+  }
+
+  public findByObject(hitObject: THREE.Object3D | null): CommandTargetSpec | null {
+    if (!hitObject) return null;
+    for (const spec of this.targets.values()) {
+      if (spec.enabled === false || !spec.object) continue;
+      if (isDescendantOf(hitObject, spec.object)) {
+        return spec;
+      }
+    }
+    return null;
+  }
+}
 
 export interface CompanionNavigationOptions {
   /** Multi-tier surface height sampler (returns walkable surface Y reachable from currentY). */
@@ -117,6 +185,11 @@ export function createCompanionActor(
   let attachedFrame: THREE.Object3D | null = null;
   let defaultParent: THREE.Object3D | null = null;
   let frameOptions: CompanionFrameAttachOptions | null = null;
+  const lastSafePosition = new THREE.Vector3(startPos[0], startPos[1], startPos[2]);
+  let explicitSafeAnchor: THREE.Vector3 | null = null;
+  let supportPredicate: (() => boolean) | null = null;
+  let supportRetreatSpeech = '呀！脚下支撑消失了，我先退回安全区！';
+  const SUPPORT_LOSS_DROP_THRESHOLD_M = 1.2;
 
   const _tmpVecA = new THREE.Vector3();
   const _tmpVecB = new THREE.Vector3();
@@ -290,11 +363,20 @@ export function createCompanionActor(
     root.updateMatrixWorld(true);
   };
 
+  const triggerRetreat = (safeTarget?: THREE.Vector3, speechLine?: string) => {
+    const dest = (safeTarget ?? explicitSafeAnchor ?? lastSafePosition).clone();
+    setTarget(dest, 'world');
+    state = 'retreat';
+    holdRing.visible = false;
+    supportPredicate = null;
+    say(speechLine ?? supportRetreatSpeech);
+  };
+
   return {
     root,
     setState(next) {
       state = next;
-      if (next !== 'hold') {
+      if (next !== 'hold' && next !== 'hold_mirror') {
         holdRing.visible = false;
       }
     },
@@ -309,10 +391,34 @@ export function createCompanionActor(
       holdRing.visible = false;
       if (speechLine) say(speechLine);
     },
+    commandState(nextState, target, speechLine, space = 'world') {
+      if (target !== undefined) {
+        setTarget(target, space);
+      }
+      state = nextState;
+      if (nextState !== 'hold' && nextState !== 'hold_mirror') {
+        holdRing.visible = false;
+      }
+      if (speechLine) say(speechLine);
+    },
+    setSafeAnchor(anchor) {
+      explicitSafeAnchor = anchor ? anchor.clone() : null;
+    },
+    getLastSafePosition() {
+      return lastSafePosition.clone();
+    },
+    setSupportPredicate(predicate, retreatSpeech) {
+      supportPredicate = predicate;
+      if (retreatSpeech) {
+        supportRetreatSpeech = retreatSpeech;
+      }
+    },
+    triggerRetreat,
     release(nextState = 'follow', speechLine) {
       leadTarget = null;
       state = nextState;
       holdRing.visible = false;
+      supportPredicate = null;
       if (speechLine) say(speechLine);
     },
     isAtTarget,
@@ -368,11 +474,23 @@ export function createCompanionActor(
       let desiredZ = pos.z;
       let moveSpeed = 2.6;
 
-      if (state === 'hold' && leadTarget) {
-        // Navigate directly to the co-op puzzle target regardless of distance from player
+      if ((state === 'hold' || state === 'hold_mirror') && leadTarget) {
+        // Navigate directly to the co-op puzzle/mirror target regardless of distance from player
         desiredX = leadTarget.x;
         desiredZ = leadTarget.z;
         moveSpeed = 3.6;
+      } else if (state === 'sprint' && leadTarget) {
+        desiredX = leadTarget.x;
+        desiredZ = leadTarget.z;
+        moveSpeed = 5.0;
+      } else if (state === 'cross_hazard' && leadTarget) {
+        desiredX = leadTarget.x;
+        desiredZ = leadTarget.z;
+        moveSpeed = 4.6;
+      } else if (state === 'retreat' && leadTarget) {
+        desiredX = leadTarget.x;
+        desiredZ = leadTarget.z;
+        moveSpeed = 5.4;
       } else if (state === 'wait') {
         // Stay at current position
         desiredX = pos.x;
@@ -400,7 +518,12 @@ export function createCompanionActor(
       const dx = desiredX - pos.x;
       const dz = desiredZ - pos.z;
       const moveDist = Math.hypot(dx, dz);
-      const stopThreshold = state === 'hold' ? 0.12 : 0.2;
+      const stopThreshold =
+        state === 'hold' || state === 'hold_mirror'
+          ? 0.12
+          : state === 'cross_hazard' || state === 'sprint' || state === 'retreat'
+            ? 0.15
+            : 0.2;
       let actuallyMoved = false;
 
       if (moveDist > stopThreshold) {
@@ -464,23 +587,57 @@ export function createCompanionActor(
         root.rotation.y += yawDiff * Math.min(1, dt * 4);
       }
 
-      // Multi-tier surface height resolution (when holding a target on another tier, guide toward its floor)
+      // Multi-tier surface height resolution (when navigating to a target on another tier, guide toward its floor)
+      const isDirectedState =
+        state === 'hold' ||
+        state === 'hold_mirror' ||
+        state === 'sprint' ||
+        state === 'cross_hazard' ||
+        state === 'retreat';
       const referenceY =
-        state === 'hold' && leadTarget && moveDist < 1.2
+        isDirectedState && leadTarget && moveDist < 1.2
           ? Math.max(currentBaseY, leadTarget.y)
           : currentBaseY;
       const targetGroundY = sampleActiveFloorY(pos.x, pos.z, referenceY);
-      currentBaseY = THREE.MathUtils.lerp(currentBaseY, targetGroundY, Math.min(1, dt * 10));
 
-      const holdingOnTarget = state === 'hold' && isAtTarget(0.75);
+      // Automatic support-loss detection & safe retreat when temporary floor disappears
+      let justTriggeredRetreat = false;
+      if (!attachedFrame && state !== 'retreat' && state !== 'celebrate') {
+        const supportDrop = currentBaseY - targetGroundY;
+        const predicateFailed = supportPredicate !== null && !supportPredicate();
+        if (supportDrop > SUPPORT_LOSS_DROP_THRESHOLD_M || predicateFailed) {
+          triggerRetreat();
+          justTriggeredRetreat = true;
+        } else if (state !== 'cross_hazard') {
+          lastSafePosition.set(pos.x, targetGroundY, pos.z);
+        }
+      }
+
+      if (state === 'retreat' && leadTarget) {
+        // Keep companion above voids while running back to safe ledge, then settle cleanly on arrival
+        const safeY = Math.max(targetGroundY, leadTarget.y);
+        currentBaseY = THREE.MathUtils.lerp(currentBaseY, safeY, Math.min(1, dt * 10));
+        if (!justTriggeredRetreat && isAtTarget(0.85)) {
+          currentBaseY = targetGroundY;
+          lastSafePosition.set(pos.x, targetGroundY, pos.z);
+          state = 'wait';
+          leadTarget = null;
+        }
+      } else {
+        currentBaseY = THREE.MathUtils.lerp(currentBaseY, targetGroundY, Math.min(1, dt * 10));
+      }
+
+      const holdingOnTarget = (state === 'hold' || state === 'hold_mirror') && isAtTarget(0.75);
       holdRing.visible = holdingOnTarget;
       if (holdingOnTarget) {
-        const pulse = 1 + Math.sin(runtime.elapsed * 4.2) * 0.08;
+        const pulse = 1 + Math.sin(runtime.elapsed * (state === 'hold_mirror' ? 5.6 : 4.2)) * 0.08;
         holdRing.scale.set(pulse, pulse, 1);
       }
 
+      const bobFreq = state === 'sprint' || state === 'cross_hazard' || state === 'retreat' ? 10.5 : 7.5;
+      const bobAmp = state === 'sprint' || state === 'cross_hazard' || state === 'retreat' ? 0.08 : 0.06;
       const bob = actuallyMoved
-        ? Math.abs(Math.sin(runtime.elapsed * 7.5)) * 0.06
+        ? Math.abs(Math.sin(runtime.elapsed * bobFreq)) * bobAmp
         : Math.sin(runtime.elapsed * 2.2) * 0.02;
       const hop = state === 'celebrate' ? Math.abs(Math.sin(runtime.elapsed * 6.5)) * 0.22 : 0;
       pos.y = currentBaseY + bob + hop;

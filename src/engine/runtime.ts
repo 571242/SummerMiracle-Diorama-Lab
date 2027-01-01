@@ -11,7 +11,8 @@ import {
   type DioramaBlueprint
 } from './blueprint';
 import { CollisionWorld } from './collision';
-import { createCompanionActor } from './companion';
+import { CommandTargetRegistry, createCompanionActor } from './companion';
+import { CrosshairCommandController, type CrosshairCommandTarget } from './coop-mechanics';
 import {
   ORBIT_RADIUS_MAX,
   applyCameraLook,
@@ -36,6 +37,7 @@ import type {
   ActiveToolUseInfo,
   AtmosphereHandle,
   CameraMode,
+  CommandTargetSpec,
   CompanionCommandInfo,
   CompanionController,
   DioramaContext,
@@ -44,6 +46,7 @@ import type {
   DioramaModule,
   GlideConfig,
   InteractableSpec,
+  MaterialToolkit,
   PlayerMovementMode,
   PointerDragInfo,
   QualityTier,
@@ -94,6 +97,11 @@ export class DioramaRuntime {
   private activeAtmosphereHandle: AtmosphereHandle | null = null;
   private activeEnvRT: THREE.WebGLRenderTarget | null = null;
   private interactables = new Map<string, InteractableSpec>();
+  private commandTargets = new CommandTargetRegistry();
+  private commandCrosshair: CrosshairCommandController | null = null;
+  private hoveredCommandTarget: CommandTargetSpec | null = null;
+  private activeMaterials: MaterialToolkit | null = null;
+  private baseHudHint = DEFAULT_HUD_HINT;
   private companions: CompanionController[] = [];
   private photoHandlers = new Set<(info: { cameraPos: THREE.Vector3; cameraDir: THREE.Vector3 }) => void>();
   private terrainHeightSampler: (x: number, z: number) => number = () => 0;
@@ -473,6 +481,23 @@ export class DioramaRuntime {
 
     const materials = createMaterialToolkit({ qualityTier: this.qualityTier });
     const assets = createAssetToolkit(materials);
+    this.activeMaterials = materials;
+    this.baseHudHint = DEFAULT_HUD_HINT;
+    this.hoveredCommandTarget = null;
+    this.ensureCommandTargets().clear();
+
+    const dioramaHud: DioramaHudBridge = {
+      setHint: (text: string) => {
+        this.baseHudHint = text;
+        this.commandCrosshair?.setDefaultHint(text);
+        this.hud.setHint(text);
+      },
+      showToast: (text: string, durationMs?: number) => this.hud.showToast(text, durationMs),
+      setObjectives: (items) => this.hud.setObjectives(items),
+      setCustomActions: (actions) => this.hud.setCustomActions(actions),
+      setStatusBadge: (text: string) => this.hud.setStatusBadge(text),
+      setCompanionSpeech: (text: string | null) => this.hud.setCompanionSpeech(text)
+    };
 
     const ctx: DioramaContext = {
       scene: this.scene,
@@ -481,7 +506,7 @@ export class DioramaRuntime {
       materials,
       assets,
       audio: this.audio,
-      hud: this.hud,
+      hud: dioramaHud,
       registerInteractable: (spec) => {
         this.interactables.set(spec.id, { ...spec, enabled: spec.enabled ?? true });
       },
@@ -590,6 +615,22 @@ export class DioramaRuntime {
       onPointerDrag: (handler) => this.onPointerDrag(handler),
       onCompanionCommand: (handler) => this.onCompanionCommand(handler),
       onActiveToolUse: (handler) => this.onActiveToolUse(handler),
+      registerCommandTarget: (spec) => {
+        this.ensureCommandTargets().register(spec);
+      },
+      unregisterCommandTarget: (id) => {
+        this.ensureCommandTargets().unregister(id);
+        if (this.hoveredCommandTarget?.id === id) {
+          this.hoveredCommandTarget = null;
+        }
+      },
+      setCommandTargetEnabled: (id, enabled) => {
+        this.ensureCommandTargets().setEnabled(id, enabled);
+        if (!enabled && this.hoveredCommandTarget?.id === id) {
+          this.hoveredCommandTarget = null;
+        }
+      },
+      getHoveredCommandTarget: () => this.hoveredCommandTarget,
       setGlobalClippingPlanes: (planes) => this.setGlobalClippingPlanes(planes)
     };
 
@@ -679,6 +720,13 @@ export class DioramaRuntime {
     }
     this.companions = [];
     this.interactables.clear();
+    if (this.commandCrosshair) {
+      this.commandCrosshair.dispose();
+      this.commandCrosshair = null;
+    }
+    this.commandTargets?.clear();
+    this.hoveredCommandTarget = null;
+    this.activeMaterials = null;
     this.photoHandlers.clear();
     this.continuousInput.clearAll();
     this.clearHeldKeys();
@@ -733,6 +781,72 @@ export class DioramaRuntime {
     this.pointerDownTravel = 0;
   }
 
+  private ensureCommandTargets(): CommandTargetRegistry {
+    if (!this.commandTargets) {
+      this.commandTargets = new CommandTargetRegistry();
+    }
+    return this.commandTargets;
+  }
+
+  private toCrosshairTargets(specs: readonly CommandTargetSpec[]): CrosshairCommandTarget[] {
+    return specs.map((spec) => ({
+      id: spec.id,
+      position: spec.position,
+      ringPosition: spec.ringPosition,
+      actionVerb: spec.actionVerb ?? spec.label,
+      label: spec.actionVerb ? spec.label : undefined,
+      object: spec.object,
+      radius: spec.radius,
+      ringRadius: spec.ringRadius,
+      enabled: spec.enabled,
+      speech: spec.speech
+    }));
+  }
+
+  private ensureCommandCrosshair(): CrosshairCommandController | null {
+    if (this.commandCrosshair) return this.commandCrosshair;
+    if (!this.activeMaterials) return null;
+    this.commandCrosshair = new CrosshairCommandController({
+      parent: this.scene,
+      materials: this.activeMaterials,
+      hud: this.hud,
+      defaultHint: this.baseHudHint ?? DEFAULT_HUD_HINT,
+      raycast: (origin, dir, targets, maxDist) => this.raycast(origin, dir, targets, maxDist),
+      maxRange: 30,
+      coneHalfAngleRad: THREE.MathUtils.degToRad(18)
+    });
+    return this.commandCrosshair;
+  }
+
+  private updateCommandTargetFocus(dt: number): void {
+    const registry = this.ensureCommandTargets();
+    if (registry.size === 0) {
+      if (this.commandCrosshair) {
+        this.commandCrosshair.clearHover();
+      }
+      this.hoveredCommandTarget = null;
+      return;
+    }
+
+    const controller = this.ensureCommandCrosshair();
+    if (!controller) return;
+
+    if (this.cameraMode === 'photo') {
+      controller.clearHover();
+      this.hoveredCommandTarget = null;
+      return;
+    }
+
+    this.camera.updateMatrixWorld();
+    const origin = new THREE.Vector3();
+    const direction = new THREE.Vector3();
+    this.camera.getWorldPosition(origin);
+    this.camera.getWorldDirection(direction).normalize();
+
+    const hovered = controller.update(dt, origin, direction, this.toCrosshairTargets(registry.list()));
+    this.hoveredCommandTarget = hovered ? (registry.get(hovered.id) ?? null) : null;
+  }
+
   private dispatchCompanionCommand(): boolean {
     const modalOpen = hasOpenModalDialog();
     if (modalOpen || !this.shortcutsEnabled || this.cameraMode === 'photo') {
@@ -748,16 +862,47 @@ export class DioramaRuntime {
     const hits = this.raycastFromCamera();
     const hit = hits.length > 0 ? hits[0] : null;
 
+    const registry = this.ensureCommandTargets();
+    let resolvedTarget: CommandTargetSpec | null =
+      this.hoveredCommandTarget && this.hoveredCommandTarget.enabled !== false ? this.hoveredCommandTarget : null;
+
+    if (!resolvedTarget && registry.size > 0) {
+      resolvedTarget = registry.findByObject(hit ? hit.object : null);
+      if (!resolvedTarget) {
+        const controller = this.ensureCommandCrosshair();
+        const selected = controller?.selectTarget(origin, direction, this.toCrosshairTargets(registry.list())) ?? null;
+        if (selected) {
+          resolvedTarget = registry.get(selected.id) ?? null;
+        }
+      }
+    }
+
+    const commandInfo: CompanionCommandInfo = {
+      origin,
+      direction,
+      hit,
+      hits,
+      hitPoint: hit ? hit.point.clone() : null,
+      hitObject: hit ? hit.object : null,
+      cameraMode: this.cameraMode,
+      targetId: resolvedTarget?.id ?? null,
+      target: resolvedTarget ?? null
+    };
+
+    if (resolvedTarget) {
+      if (this.commandCrosshair) {
+        this.commandCrosshair.dispatch({
+          id: resolvedTarget.id,
+          position: resolvedTarget.position,
+          actionVerb: resolvedTarget.actionVerb ?? resolvedTarget.label,
+          onDispatch: () => {}
+        });
+      }
+      resolvedTarget.onCommand?.(commandInfo);
+    }
+
     return this.continuousInput.recordCompanionCommand(
-      {
-        origin,
-        direction,
-        hit,
-        hits,
-        hitPoint: hit ? hit.point.clone() : null,
-        hitObject: hit ? hit.object : null,
-        cameraMode: this.cameraMode
-      },
+      commandInfo,
       this.shortcutsEnabled,
       false,
       false
@@ -1319,6 +1464,7 @@ export class DioramaRuntime {
       c.update(dt, state);
     }
     this.updateInteractableFocus();
+    this.updateCommandTargetFocus(dt);
 
     this.renderer.render(this.scene, this.camera);
 

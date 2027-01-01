@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import type { DioramaBlueprint } from '../../engine/blueprint';
 import {
   CompanionWaypointRouter,
+  CrosshairCommandController,
   SonarWaveEmitter,
+  type CrosshairCommandTarget,
   type PitchBand,
   type SonarTargetSpec
 } from '../../engine/coop-mechanics';
@@ -487,97 +489,219 @@ export const d21EchoResonance: DioramaModule = {
       refreshHud();
     };
 
-    const issueCompanionCommand = (_info?: CompanionCommandInfo) => {
+    const D21_DEFAULT_HINT = 'WASD 移动 · [Q]/左键 发射定向声呐 · [F] 同伴和声锚定/变调 · [1] 切换调性';
+    const usesRuntimeCommandRegistry = typeof ctx.registerCommandTarget === 'function';
+    const crosshairController = usesRuntimeCommandRegistry
+      ? null
+      : new CrosshairCommandController({
+          parent: root,
+          materials: ctx.materials,
+          hud: ctx.hud,
+          defaultHint: D21_DEFAULT_HINT,
+          raycast: ctx.raycast,
+          maxRange: 30,
+          coneHalfAngleRad: THREE.MathUtils.degToRad(18),
+          ringColor: PITCH_COLORS.mid,
+          router,
+          companion
+        });
+
+    const isDescendant = (obj: THREE.Object3D | null | undefined, ancestor: THREE.Object3D): boolean => {
+      let cur: THREE.Object3D | null | undefined = obj;
+      while (cur) {
+        if (cur === ancestor) return true;
+        cur = cur.parent;
+      }
+      return false;
+    };
+
+    const dispatchBridge1 = () => {
+      if (bridge1Timer > 0) {
+        companion.setSafeAnchor?.(new THREE.Vector3(1.5, 0, 15.5));
+        router.setRoute(
+          [
+            {
+              id: 'd21_b1_mid',
+              position: new THREE.Vector3(0, 0, 10),
+              companionState: 'cross_hazard',
+              speech: '声桥现形了！我冲过去锚定它！'
+            },
+            {
+              id: 'd21_b1_anchor',
+              position: new THREE.Vector3(0, 0, 5),
+              toleranceM: 1.0,
+              companionState: 'cross_hazard',
+              onArrive: lockBridge1
+            }
+          ],
+          { holdAtEnd: true }
+        );
+      } else {
+        companion.say('前面还是虚空呢！先按 [Q] 发射声呐脉冲让 1 号声桥现形，再派我过去锚定！');
+        ctx.hud.showToast('提示：先按 [Q] 发射声呐让 1 号声桥现形（4 秒），再按 [F] 派同伴锁定');
+      }
+    };
+
+    const dispatchBridge2 = () => {
+      if (bridge2Timer > 0) {
+        companion.setSafeAnchor?.(new THREE.Vector3(0, 0, 4.5));
+        router.setRoute(
+          [
+            {
+              id: 'd21_b2_mid',
+              position: new THREE.Vector3(0, 0, -2),
+              companionState: 'cross_hazard',
+              speech: '2 号声桥亮起来了！我马上去锚定！'
+            },
+            {
+              id: 'd21_b2_anchor',
+              position: new THREE.Vector3(0, 0, -7),
+              toleranceM: 1.0,
+              companionState: 'cross_hazard',
+              onArrive: lockBridge2
+            }
+          ],
+          { holdAtEnd: true }
+        );
+      } else {
+        companion.say('走到中岛再用 [Q] 打脉冲现形 2 号声桥，我立刻跟上锚定！');
+        ctx.hud.showToast('提示：按 [Q] 脉冲现形 2 号声桥，再按 [F] 派同伴锚定');
+      }
+    };
+
+    const dispatchPitchKeyboard = () => {
+      router.setRoute(
+        [
+          {
+            id: 'd21_pitch_shift',
+            position: new THREE.Vector3(-4, 0, -10),
+            toleranceM: 1.1,
+            companionState: 'sprint',
+            speech: '我去钢琴声源节点把调性切到高音！',
+            onArrive: () => {
+              setPitch('high');
+              companion.say('高音调性就绪！现在朝东侧阶梯按 [Q] 发射高音声呐脉冲吧！');
+              if (upperStairsTimer > 0) {
+                lockUpperStairs();
+              }
+            }
+          }
+        ],
+        { holdAtEnd: true }
+      );
+    };
+
+    const dispatchWindHarp = () => {
+      router.setRoute(
+        [
+          {
+            id: 'd21_stair_entry',
+            position: new THREE.Vector3(4, 0, -13),
+            companionState: 'sprint',
+            speech: '我顺着高音阶梯上二层弹响风铃竖琴！'
+          },
+          {
+            id: 'd21_stair_top',
+            position: new THREE.Vector3(4, 3.0, -19.5),
+            companionState: 'sprint'
+          },
+          {
+            id: 'd21_harp_obelisk',
+            position: new THREE.Vector3(5, 3.0, -24),
+            toleranceM: 1.2,
+            companionState: 'hold',
+            onArrive: () => {
+              companionAtHarp = true;
+              companion.say('高音竖琴合声已经响起！快朝西侧青铜悬钟发射声呐脉冲 [Q] 合鸣！');
+              ctx.hud.showToast('同伴正在演奏高音竖琴！朝西侧低音青铜钟发射声呐 [Q] 开启穹顶！');
+              refreshHud();
+            }
+          }
+        ],
+        { holdAtEnd: true }
+      );
+    };
+
+    const dispatchTargetById = (targetId: string): boolean => {
+      if (targetId === 'd21_cmd_bridge1' && !bridge1Locked) {
+        dispatchBridge1();
+        return true;
+      }
+      if (targetId === 'd21_cmd_bridge2' && bridge1Locked && !bridge2Locked) {
+        dispatchBridge2();
+        return true;
+      }
+      if (targetId === 'd21_cmd_pitch' && bridge2Locked && !upperStairsLocked) {
+        dispatchPitchKeyboard();
+        return true;
+      }
+      if (targetId === 'd21_cmd_harp' && upperStairsLocked && !finaleAwakened) {
+        dispatchWindHarp();
+        return true;
+      }
+      return false;
+    };
+
+    const resolveAimedTargetId = (info?: CompanionCommandInfo): string | null => {
+      if (info?.targetId) return info.targetId;
+      if (info?.hitObject) {
+        if (!bridge1Locked && (isDescendant(info.hitObject, bridge1Vis.group) || isDescendant(info.hitObject, anchor1.group))) {
+          return 'd21_cmd_bridge1';
+        }
+        if (bridge1Locked && !bridge2Locked && (isDescendant(info.hitObject, bridge2Vis.group) || isDescendant(info.hitObject, anchor2.group))) {
+          return 'd21_cmd_bridge2';
+        }
+        if (bridge2Locked && !upperStairsLocked && isDescendant(info.hitObject, pitchPad.group)) {
+          return 'd21_cmd_pitch';
+        }
+      }
+      if (info?.hitPoint) {
+        const candidates: Array<{ id: string; pos: THREE.Vector3; radius: number; enabled: boolean }> = [
+          { id: 'd21_cmd_bridge1', pos: new THREE.Vector3(0, 0.2, 10), radius: 3.8, enabled: !bridge1Locked },
+          { id: 'd21_cmd_bridge2', pos: new THREE.Vector3(0, 0.2, -2), radius: 3.8, enabled: bridge1Locked && !bridge2Locked },
+          { id: 'd21_cmd_pitch', pos: new THREE.Vector3(-4, 0.4, -10), radius: 3.2, enabled: bridge2Locked && !upperStairsLocked },
+          { id: 'd21_cmd_harp', pos: new THREE.Vector3(5, 3.2, -24), radius: 3.6, enabled: upperStairsLocked && !finaleAwakened }
+        ];
+        let bestId: string | null = null;
+        let bestDist = Infinity;
+        for (const c of candidates) {
+          if (!c.enabled) continue;
+          const dist = info.hitPoint.distanceTo(c.pos);
+          if (dist <= c.radius && dist < bestDist) {
+            bestDist = dist;
+            bestId = c.id;
+          }
+        }
+        if (bestId) return bestId;
+      }
+      return ctx.getHoveredCommandTarget?.()?.id ?? crosshairController?.getHoveredTarget()?.id ?? null;
+    };
+
+    const issueCompanionCommand = (info?: CompanionCommandInfo) => {
       companionCmdCount++;
       ctx.audio.playInteract();
 
-      // Beat 1: Cross materialized Bridge 1 to Anchor 1
+      // 1. Prefer aimed crosshair target (via CompanionCommandInfo.targetId, raycast hit, or hovered target)
+      const aimedId = resolveAimedTargetId(info);
+      if (aimedId && dispatchTargetById(aimedId)) {
+        return;
+      }
+
+      // 2. Graceful linear beat fallback when no target is aimed
       if (!bridge1Locked) {
-        if (bridge1Timer > 0) {
-          router.setRoute(
-            [
-              { id: 'd21_b1_mid', position: new THREE.Vector3(0, 0, 10), speech: '声桥现形了！我冲过去锚定它！' },
-              {
-                id: 'd21_b1_anchor',
-                position: new THREE.Vector3(0, 0, 5),
-                toleranceM: 1.0,
-                onArrive: lockBridge1
-              }
-            ],
-            { holdAtEnd: true }
-          );
-        } else {
-          companion.say('前面还是虚空呢！先按 [Q] 发射声呐脉冲让 1 号声桥现形，再派我过去锚定！');
-          ctx.hud.showToast('提示：先按 [Q] 发射声呐让 1 号声桥现形（4 秒），再按 [F] 派同伴锁定');
-        }
+        dispatchBridge1();
         return;
       }
-
-      // Beat 2: Cross materialized Bridge 2 to Anchor 2
       if (!bridge2Locked) {
-        if (bridge2Timer > 0) {
-          router.setRoute(
-            [
-              { id: 'd21_b2_mid', position: new THREE.Vector3(0, 0, -2), speech: '2 号声桥亮起来了！我马上去锚定！' },
-              {
-                id: 'd21_b2_anchor',
-                position: new THREE.Vector3(0, 0, -7),
-                toleranceM: 1.0,
-                onArrive: lockBridge2
-              }
-            ],
-            { holdAtEnd: true }
-          );
-        } else {
-          companion.say('走到中岛再用 [Q] 打脉冲现形 2 号声桥，我立刻跟上锚定！');
-          ctx.hud.showToast('提示：按 [Q] 脉冲现形 2 号声桥，再按 [F] 派同伴锚定');
-        }
+        dispatchBridge2();
         return;
       }
-
-      // Beat 3: Shift pitch to HIGH at the upright keyboard anchor
       if (!upperStairsLocked) {
-        router.setRoute(
-          [
-            {
-              id: 'd21_pitch_shift',
-              position: new THREE.Vector3(-4, 0, -10),
-              toleranceM: 1.1,
-              speech: '我去钢琴声源节点把调性切到高音！',
-              onArrive: () => {
-                setPitch('high');
-                companion.say('高音调性就绪！现在朝东侧阶梯按 [Q] 发射高音声呐脉冲吧！');
-                if (upperStairsTimer > 0) {
-                  lockUpperStairs();
-                }
-              }
-            }
-          ],
-          { holdAtEnd: true }
-        );
+        dispatchPitchKeyboard();
         return;
       }
-
-      // Beat 4: Climb locked phase stairs to High Wind-Harp Obelisk
       if (!finaleAwakened) {
-        router.setRoute(
-          [
-            { id: 'd21_stair_entry', position: new THREE.Vector3(4, 0, -13), speech: '我顺着高音阶梯上二层弹响风铃竖琴！' },
-            { id: 'd21_stair_top', position: new THREE.Vector3(4, 3.0, -19.5) },
-            {
-              id: 'd21_harp_obelisk',
-              position: new THREE.Vector3(5, 3.0, -24),
-              toleranceM: 1.2,
-              onArrive: () => {
-                companionAtHarp = true;
-                companion.say('高音竖琴合声已经响起！快朝西侧青铜悬钟发射声呐脉冲 [Q] 合鸣！');
-                ctx.hud.showToast('同伴正在演奏高音竖琴！朝西侧低音青铜钟发射声呐 [Q] 开启穹顶！');
-                refreshHud();
-              }
-            }
-          ],
-          { holdAtEnd: true }
-        );
+        dispatchWindHarp();
       }
     };
 
@@ -619,7 +743,7 @@ export const d21EchoResonance: DioramaModule = {
       }
     });
 
-    ctx.hud.setHint('WASD 移动 · [Q]/左键 发射定向声呐 · [F] 同伴和声锚定/变调 · [1] 切换调性');
+    ctx.hud.setHint(D21_DEFAULT_HINT);
     refreshHud();
     companion.say('欢迎来到声呐回响音乐厅！先按 [Q] 朝前方水池发射声呐让声桥现形，再按 [F] 派我锁定！');
 
@@ -784,6 +908,90 @@ export const d21EchoResonance: DioramaModule = {
         sonar.clear();
       }
 
+      // Update shared crosshair command targets & semantic [F] HUD prompt
+      const commandTargetSpecs = [
+        {
+          id: 'd21_cmd_bridge1',
+          position: new THREE.Vector3(0, 0.2, 10),
+          ringPosition: new THREE.Vector3(0, 0.0, 5),
+          arrivalPoint: new THREE.Vector3(0, 0, 5),
+          safeRetreatAnchor: new THREE.Vector3(1.5, 0, 15.5),
+          companionState: 'cross_hazard' as const,
+          actionVerb: bridge1Timer > 0 ? '让千夏穿越 1 号声桥并锚定' : '先按 [Q] 声呐现形 1 号声桥再指派',
+          label: '1 号声桥锚点',
+          object: bridge1Vis.group,
+          radius: 2.8,
+          ringRadius: 1.1,
+          enabled: !bridge1Locked && !finaleAwakened
+        },
+        {
+          id: 'd21_cmd_bridge2',
+          position: new THREE.Vector3(0, 0.2, -2),
+          ringPosition: new THREE.Vector3(0, 0.0, -7),
+          arrivalPoint: new THREE.Vector3(0, 0, -7),
+          safeRetreatAnchor: new THREE.Vector3(0, 0, 4.5),
+          companionState: 'cross_hazard' as const,
+          actionVerb: bridge2Timer > 0 ? '让千夏穿越 2 号声桥并锚定' : '先按 [Q] 声呐现形 2 号声桥再指派',
+          label: '2 号声桥锚点',
+          object: bridge2Vis.group,
+          radius: 2.8,
+          ringRadius: 1.1,
+          enabled: bridge1Locked && !bridge2Locked && !finaleAwakened
+        },
+        {
+          id: 'd21_cmd_pitch',
+          position: new THREE.Vector3(-4, 0.5, -10),
+          ringPosition: new THREE.Vector3(-4, 0.0, -10),
+          arrivalPoint: new THREE.Vector3(-4, 0, -10),
+          companionState: 'sprint' as const,
+          actionVerb: '让千夏到钢琴节点切换高音调性',
+          label: '和声钢琴节点',
+          object: pitchPad.group,
+          radius: 2.2,
+          ringRadius: 1.0,
+          enabled: bridge2Locked && !upperStairsLocked && !finaleAwakened
+        },
+        {
+          id: 'd21_cmd_harp',
+          position: new THREE.Vector3(5, 3.2, -24),
+          ringPosition: new THREE.Vector3(5, 3.0, -24),
+          arrivalPoint: new THREE.Vector3(5, 3.0, -24),
+          companionState: 'sprint' as const,
+          actionVerb: '让千夏登上二层弹响高音风铃竖琴',
+          label: '高音风铃竖琴',
+          radius: 2.6,
+          ringRadius: 1.05,
+          enabled: upperStairsLocked && !companionAtHarp && !finaleAwakened
+        }
+      ];
+
+      if (usesRuntimeCommandRegistry) {
+        for (const spec of commandTargetSpecs) {
+          ctx.registerCommandTarget!(spec);
+        }
+      } else if (crosshairController) {
+        if (state.cameraMode === 'photo' || finaleAwakened) {
+          crosshairController.clearHover();
+        } else {
+          const aimRay = getPulseRay(state);
+          const commandTargets: CrosshairCommandTarget[] = commandTargetSpecs.map((spec) => ({
+            id: spec.id,
+            position: spec.position,
+            ringPosition: spec.ringPosition,
+            actionVerb: spec.actionVerb,
+            label: spec.label,
+            object: spec.object,
+            radius: spec.radius,
+            ringRadius: spec.ringRadius,
+            enabled: spec.enabled,
+            onDispatch: () => {
+              dispatchTargetById(spec.id);
+            }
+          }));
+          crosshairController.update(safeDt, aimRay.origin, aimRay.direction, commandTargets);
+        }
+      }
+
       router.update();
     };
 
@@ -841,6 +1049,7 @@ export const d21EchoResonance: DioramaModule = {
           activeToolFireCount,
           companionCmdCount,
           lastHitTargets,
+          hoveredCommandTargetId: ctx.getHoveredCommandTarget?.()?.id ?? crosshairController?.getHoveredTarget()?.id ?? null,
           companionState: companion.getState(),
           _debug: debugHandle
         };
@@ -921,6 +1130,11 @@ export const d21EchoResonance: DioramaModule = {
       dispose() {
         unsubTool?.();
         unsubCompanion?.();
+        ctx.unregisterCommandTarget?.('d21_cmd_bridge1');
+        ctx.unregisterCommandTarget?.('d21_cmd_bridge2');
+        ctx.unregisterCommandTarget?.('d21_cmd_pitch');
+        ctx.unregisterCommandTarget?.('d21_cmd_harp');
+        crosshairController?.dispose();
         router.cancel();
         sonar.clear();
         ctx.hud.setCustomActions([]);
