@@ -527,6 +527,7 @@ export const d20ChronoFlashlight: DioramaModule = {
             ? '时停手电筒：照射中'
             : '海岸灯塔 · 时停协同';
       ctx.hud.setStatusBadge(phaseBadge);
+      syncCommandTargets();
     };
 
     const toggleFlashlight = () => {
@@ -790,7 +791,11 @@ export const d20ChronoFlashlight: DioramaModule = {
 
     const issueCompanionCommand = (info?: CompanionCommandInfo) => {
       companionCmdCount++;
-      ctx.audio.playInteract();
+      if (ctx.audio.playCommandDispatch) {
+        ctx.audio.playCommandDispatch();
+      } else {
+        ctx.audio.playInteract();
+      }
 
       // 1. Prefer aimed crosshair target (via CompanionCommandInfo.targetId, raycast hit, or hovered target)
       const aimedId = resolveAimedTargetId(info);
@@ -815,6 +820,103 @@ export const d20ChronoFlashlight: DioramaModule = {
         dispatchBeat4Prism();
       }
     };
+
+    // Register static command targets once at setup (toggled via setCommandTargetEnabled on beat transitions)
+    const staticCommandSpecs = [
+      {
+        id: 'd20_cmd_gate1',
+        position: new THREE.Vector3(0, 1.8, 12.0),
+        ringPosition: new THREE.Vector3(0, 0.0, 12.0),
+        arrivalPoint: new THREE.Vector3(0, 0, 8),
+        safeRetreatAnchor: new THREE.Vector3(1.5, 0, 15.5),
+        companionState: 'cross_hazard' as const,
+        actionVerb: '让千夏穿越冻结潮汐门拉栓',
+        label: '潮汐石门',
+        object: gate1Group,
+        radius: 2.2,
+        ringRadius: 1.15,
+        enabled: true
+      },
+      {
+        id: 'd20_cmd_pendulum',
+        position: new THREE.Vector3(0, 1.4, -1.0),
+        ringPosition: new THREE.Vector3(0, 0.0, -1.0),
+        arrivalPoint: new THREE.Vector3(2.0, 3.0, -8.0),
+        safeRetreatAnchor: new THREE.Vector3(0, 0, 6.5),
+        companionState: 'sprint' as const,
+        actionVerb: '让千夏登上或跃离定格钟摆',
+        label: '海崖钟摆',
+        object: pendulumPivot,
+        radius: 3.2,
+        ringRadius: 1.1,
+        enabled: false
+      },
+      {
+        id: 'd20_cmd_waterfall',
+        position: new THREE.Vector3(8, 4.5, -17.0),
+        ringPosition: new THREE.Vector3(8, 3.0, -14.0),
+        arrivalPoint: new THREE.Vector3(8, 6.0, -21.5),
+        safeRetreatAnchor: new THREE.Vector3(6.5, 3.0, -12.5),
+        companionState: 'cross_hazard' as const,
+        actionVerb: '让千夏攀登凝冰瀑布拉配重',
+        label: '东侧瀑布冰阶',
+        radius: 2.6,
+        ringRadius: 1.1,
+        enabled: false
+      },
+      {
+        id: 'd20_cmd_prism',
+        position: new THREE.Vector3(0, 7.6, -24.0),
+        ringPosition: new THREE.Vector3(0, 6.0, -23.0),
+        arrivalPoint: new THREE.Vector3(0, 6.0, -23.0),
+        companionState: 'hold_mirror' as const,
+        actionVerb: '让千夏举起折射棱镜分光',
+        label: '中央棱镜台',
+        object: prismCrystal,
+        radius: 1.8,
+        ringRadius: 0.95,
+        enabled: false
+      }
+    ];
+
+    const fallbackCommandTargets: CrosshairCommandTarget[] = staticCommandSpecs.map((spec) => ({
+      id: spec.id,
+      position: spec.position,
+      ringPosition: spec.ringPosition,
+      actionVerb: spec.actionVerb,
+      label: spec.label,
+      object: spec.object,
+      radius: spec.radius,
+      ringRadius: spec.ringRadius,
+      enabled: spec.enabled,
+      onDispatch: () => {
+        dispatchTargetById(spec.id);
+      }
+    }));
+
+    if (usesRuntimeCommandRegistry) {
+      for (const spec of staticCommandSpecs) {
+        ctx.registerCommandTarget!(spec);
+      }
+    }
+
+    function syncCommandTargets(): void {
+      const enabledById: Record<string, boolean> = {
+        d20_cmd_gate1: !gate1Locked && !finaleAwakened,
+        d20_cmd_pendulum: gate1Locked && !ropeBridgeLowered && !finaleAwakened,
+        d20_cmd_waterfall: ropeBridgeLowered && !counterweightUnlocked && !finaleAwakened,
+        d20_cmd_prism: counterweightUnlocked && !companionAtPrism && !finaleAwakened
+      };
+      for (const target of fallbackCommandTargets) {
+        const nextEnabled = Boolean(enabledById[target.id]);
+        target.enabled = nextEnabled;
+        if (usesRuntimeCommandRegistry) {
+          ctx.setCommandTargetEnabled?.(target.id, nextEnabled);
+        }
+      }
+    }
+
+    ctx.audio.startAmbience('waves');
 
     // Wire PR #48 first-class co-op hooks
     const unsubTool = ctx.onActiveToolUse?.((_info: ActiveToolUseInfo) => {
@@ -962,6 +1064,7 @@ export const d20ChronoFlashlight: DioramaModule = {
         const cz = companion.root.position.z;
         if (cz > 10.2 && cz < 13.8) {
           retreatCount++;
+          ctx.audio.playRetreatCue?.();
           router.retreatTo(
             new THREE.Vector3(1.5, 0, 15.5),
             '呀！石门落下来了！我先跳回安全区，等会儿再照停它！'
@@ -1027,6 +1130,7 @@ export const d20ChronoFlashlight: DioramaModule = {
         const cz = companion.root.position.z;
         if (cx > 6.0 && cx < 10.0 && cz < -14.2 && cz > -19.8) {
           retreatCount++;
+          ctx.audio.playRetreatCue?.();
           router.retreatTo(
             new THREE.Vector3(6.5, 3.0, -12.5),
             '哇啊瀑布解冻滑下来啦！稳住手电筒我再冲一次！'
@@ -1058,87 +1162,12 @@ export const d20ChronoFlashlight: DioramaModule = {
         auroraGroup.rotation.y += safeDt * 0.28;
       }
 
-      // Update shared crosshair command ring & semantic [F] HUD prompt
-      const commandTargetSpecs = [
-        {
-          id: 'd20_cmd_gate1',
-          position: new THREE.Vector3(0, 1.8, 12.0),
-          ringPosition: new THREE.Vector3(0, 0.0, 12.0),
-          arrivalPoint: new THREE.Vector3(0, 0, 8),
-          safeRetreatAnchor: new THREE.Vector3(1.5, 0, 15.5),
-          companionState: 'cross_hazard' as const,
-          actionVerb: gate1Frozen && gate1OpenRatio >= 0.55 ? '让千夏穿越冻结潮汐门拉栓' : '先用 [Q] 照停潮汐石门再指派',
-          label: '潮汐石门',
-          object: gate1Group,
-          radius: 2.2,
-          ringRadius: 1.15,
-          enabled: !gate1Locked && !finaleAwakened
-        },
-        {
-          id: 'd20_cmd_pendulum',
-          position: new THREE.Vector3(0, 1.4, pendulumSwingZ),
-          ringPosition: new THREE.Vector3(0, 0.0, pendulumSwingZ),
-          arrivalPoint: new THREE.Vector3(2.0, 3.0, -8.0),
-          safeRetreatAnchor: new THREE.Vector3(0, 0, 6.5),
-          companionState: 'sprint' as const,
-          actionVerb: companionOnPendulum ? '让千夏跃上二层放下木栈桥' : '让千夏登上定格钟摆',
-          label: '海崖钟摆',
-          object: pendulumPivot,
-          radius: 2.4,
-          ringRadius: 1.1,
-          enabled: gate1Locked && !ropeBridgeLowered && !finaleAwakened
-        },
-        {
-          id: 'd20_cmd_waterfall',
-          position: new THREE.Vector3(8, 4.5, -17.0),
-          ringPosition: new THREE.Vector3(8, 3.0, -14.0),
-          arrivalPoint: new THREE.Vector3(8, 6.0, -21.5),
-          safeRetreatAnchor: new THREE.Vector3(6.5, 3.0, -12.5),
-          companionState: 'cross_hazard' as const,
-          actionVerb: waterfallFrozen ? '让千夏攀登凝冰瀑布拉配重' : '先用 [Q] 凝固瀑布成冰阶再指派',
-          label: '东侧瀑布冰阶',
-          radius: 2.6,
-          ringRadius: 1.1,
-          enabled: ropeBridgeLowered && !counterweightUnlocked && !finaleAwakened
-        },
-        {
-          id: 'd20_cmd_prism',
-          position: new THREE.Vector3(0, 7.6, -24.0),
-          ringPosition: new THREE.Vector3(0, 6.0, -23.0),
-          arrivalPoint: new THREE.Vector3(0, 6.0, -23.0),
-          companionState: 'hold_mirror' as const,
-          actionVerb: '让千夏举起折射棱镜分光',
-          label: '中央棱镜台',
-          object: prismCrystal,
-          radius: 1.8,
-          ringRadius: 0.95,
-          enabled: counterweightUnlocked && !companionAtPrism && !finaleAwakened
-        }
-      ];
-
-      if (usesRuntimeCommandRegistry) {
-        for (const spec of commandTargetSpecs) {
-          ctx.registerCommandTarget!(spec);
-        }
-      } else if (crosshairController) {
+      // Update fallback crosshair controller when runtime registry is absent (zero per-frame allocations)
+      if (!usesRuntimeCommandRegistry && crosshairController) {
         if (state.cameraMode === 'photo' || finaleAwakened) {
           crosshairController.clearHover();
         } else {
-          const commandTargets: CrosshairCommandTarget[] = commandTargetSpecs.map((spec) => ({
-            id: spec.id,
-            position: spec.position,
-            ringPosition: spec.ringPosition,
-            actionVerb: spec.actionVerb,
-            label: spec.label,
-            object: spec.object,
-            radius: spec.radius,
-            ringRadius: spec.ringRadius,
-            enabled: spec.enabled,
-            onDispatch: () => {
-              dispatchTargetById(spec.id);
-            }
-          }));
-          crosshairController.update(safeDt, beamRay.origin, beamRay.direction, commandTargets);
+          crosshairController.update(safeDt, beamRay.origin, beamRay.direction, fallbackCommandTargets);
         }
       }
 
