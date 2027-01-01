@@ -364,19 +364,18 @@ export const d24CoastalAtelierStargazingCoop: DioramaModule = {
         {
           id: 'd24_star_lens',
           label: '聚焦星镜光束 [Q]',
-          hotkey: 'Q',
           active: lensBeamTimer > 0,
           onClick: () => triggerStarLens()
         },
         {
           id: 'd24_companion_cmd',
           label: '指挥同伴协作 [F]',
-          hotkey: 'F',
           active: router.isRouting(),
           onClick: () => issueCompanionCommand()
         }
       ];
       ctx.hud.setCustomActions(actions);
+      syncCommandTargets();
     };
 
     const openShojiScreen = () => {
@@ -433,83 +432,129 @@ export const d24CoastalAtelierStargazingCoop: DioramaModule = {
       refreshHud();
     };
 
-    const issueCompanionCommand = (_info?: CompanionCommandInfo) => {
+    const dispatchShishiShoji = () => {
+      router.setRoute(
+        [
+          {
+            id: 'd24_wp_shishi',
+            position: new THREE.Vector3(3.2, 0.0, 16.0),
+            toleranceM: 1.0,
+            speech: '我去平衡鹿威配重并滑开障子门，你准备好用星镜聚光！',
+            onArrive: () => {
+              openShojiScreen();
+            }
+          }
+        ],
+        { holdAtEnd: true }
+      );
+    };
+
+    const dispatchStainedEasel = () => {
+      router.setRoute(
+        [
+          {
+            id: 'd24_wp_slope1',
+            position: new THREE.Vector3(0.0, 3.0, 1.5),
+            toleranceM: 1.2
+          },
+          {
+            id: 'd24_wp_easel',
+            position: new THREE.Vector3(-2.2, 3.0, -4.0),
+            toleranceM: 1.1,
+            speech: '我来扶稳彩绘玻璃画架的折光座，快把星镜光打过来！',
+            onArrive: () => {
+              companionAtEasel = true;
+              ctx.hud.showToast('同伴已在彩绘玻璃画架就位，聚焦星镜光束 [Q]/左键 或按 [E] 穿透画架！');
+            }
+          }
+        ],
+        { holdAtEnd: true }
+      );
+    };
+
+    const dispatchCampMirror = () => {
+      router.setRoute(
+        [
+          {
+            id: 'd24_wp_slope2',
+            position: new THREE.Vector3(0.0, 6.0, -22.5),
+            toleranceM: 1.2
+          },
+          {
+            id: 'd24_wp_camp_pier',
+            position: new THREE.Vector3(4.2, 6.0, -24.0),
+            toleranceM: 1.1,
+            speech: '我去观星营地穹顶墩举起折光镜，把星光引向天文台！',
+            onArrive: () => {
+              companionAtCampMirror = true;
+              ctx.hud.showToast('同伴已举稳营地折光镜，朝天文墩聚焦星镜光束或按 [E] 校准！');
+            }
+          }
+        ],
+        { holdAtEnd: true }
+      );
+    };
+
+    const dispatchBronzeGlobe = () => {
+      router.setRoute(
+        [
+          {
+            id: 'd24_wp_globe',
+            position: new THREE.Vector3(4.0, 6.0, -26.5),
+            toleranceM: 1.1,
+            speech: '我来旋动青铜天球仪对齐黄道，你把星光注入星象投影仪！',
+            onArrive: () => {
+              companionAtGlobe = true;
+              ctx.hud.showToast('同伴已就位青铜天球仪，朝机械星象仪聚焦星镜或按 [E] 开启满天星海！');
+            }
+          }
+        ],
+        { holdAtEnd: true }
+      );
+    };
+
+    const dispatchTargetById = (targetId: string): boolean => {
+      if (targetId === 'd24_cmd_shishi' && !beat1Complete) {
+        dispatchShishiShoji();
+        return true;
+      }
+      if (targetId === 'd24_cmd_easel' && beat1Complete && !beat2Complete) {
+        dispatchStainedEasel();
+        return true;
+      }
+      if (targetId === 'd24_cmd_camp' && beat2Complete && !beat3Complete) {
+        dispatchCampMirror();
+        return true;
+      }
+      if (targetId === 'd24_cmd_globe' && beat3Complete && !finaleAwakened) {
+        dispatchBronzeGlobe();
+        return true;
+      }
+      return false;
+    };
+
+    const issueCompanionCommand = (info?: CompanionCommandInfo) => {
       companionCmdCount++;
-      ctx.audio.playInteract();
+      if (ctx.audio.playCommandDispatch) {
+        ctx.audio.playCommandDispatch();
+      } else {
+        ctx.audio.playInteract();
+      }
+
+      const aimedId = info?.targetId ?? ctx.getHoveredCommandTarget?.()?.id ?? null;
+      if (aimedId && dispatchTargetById(aimedId)) {
+        refreshHud();
+        return;
+      }
 
       if (!beat1Complete) {
-        router.setRoute(
-          [
-            {
-              id: 'd24_wp_shishi',
-              position: new THREE.Vector3(3.2, 0.0, 16.0),
-              toleranceM: 1.0,
-              speech: '我去平衡鹿威配重并滑开障子门，你准备好用星镜聚光！',
-              onArrive: () => {
-                openShojiScreen();
-              }
-            }
-          ],
-          { holdAtEnd: true }
-        );
+        dispatchShishiShoji();
       } else if (!beat2Complete) {
-        router.setRoute(
-          [
-            {
-              id: 'd24_wp_slope1',
-              position: new THREE.Vector3(0.0, 3.0, 1.5),
-              toleranceM: 1.2
-            },
-            {
-              id: 'd24_wp_easel',
-              position: new THREE.Vector3(-2.2, 3.0, -4.0),
-              toleranceM: 1.1,
-              speech: '我来扶稳彩绘玻璃画架的折光座，快把星镜光打过来！',
-              onArrive: () => {
-                companionAtEasel = true;
-                ctx.hud.showToast('同伴已在彩绘玻璃画架就位，聚焦星镜光束 [Q]/左键 穿透画架！');
-              }
-            }
-          ],
-          { holdAtEnd: true }
-        );
+        dispatchStainedEasel();
       } else if (!beat3Complete) {
-        router.setRoute(
-          [
-            {
-              id: 'd24_wp_slope2',
-              position: new THREE.Vector3(0.0, 6.0, -22.5),
-              toleranceM: 1.2
-            },
-            {
-              id: 'd24_wp_camp_pier',
-              position: new THREE.Vector3(4.2, 6.0, -24.0),
-              toleranceM: 1.1,
-              speech: '我去观星营地穹顶墩举起折光镜，把星光引向天文台！',
-              onArrive: () => {
-                companionAtCampMirror = true;
-                ctx.hud.showToast('同伴已举稳营地折光镜，朝天文墩聚焦星镜光束！');
-              }
-            }
-          ],
-          { holdAtEnd: true }
-        );
+        dispatchCampMirror();
       } else if (!finaleAwakened) {
-        router.setRoute(
-          [
-            {
-              id: 'd24_wp_globe',
-              position: new THREE.Vector3(4.0, 6.0, -26.5),
-              toleranceM: 1.1,
-              speech: '我来旋动青铜天球仪对齐黄道，你把星光注入星象投影仪！',
-              onArrive: () => {
-                companionAtGlobe = true;
-                ctx.hud.showToast('同伴已就位青铜天球仪，朝机械星象仪聚焦星镜开启满天星海！');
-              }
-            }
-          ],
-          { holdAtEnd: true }
-        );
+        dispatchBronzeGlobe();
       } else {
         companion.say('星象穹顶一直在旋转呢，要不要在烘焙露台喝杯下午茶再赏星？');
       }
@@ -588,6 +633,69 @@ export const d24CoastalAtelierStargazingCoop: DioramaModule = {
       refreshHud();
     };
 
+    // Register static command targets once at setup (toggled via setCommandTargetEnabled on beat transitions)
+    ctx.registerCommandTarget?.({
+      id: 'd24_cmd_shishi',
+      label: '鹿威与障子门位',
+      actionVerb: '让同伴滑开障子门并平衡鹿威',
+      object: padShishi,
+      position: new THREE.Vector3(3.2, 0.9, 16.0),
+      ringPosition: new THREE.Vector3(3.2, 0.0, 16.0),
+      arrivalPoint: new THREE.Vector3(3.2, 0.0, 16.0),
+      companionState: 'hold',
+      radius: 2.2,
+      ringRadius: 0.95,
+      enabled: true
+    });
+    ctx.registerCommandTarget?.({
+      id: 'd24_cmd_easel',
+      label: '彩绘玻璃折光座',
+      actionVerb: '让同伴扶稳彩绘玻璃折光座',
+      object: padEasel,
+      position: new THREE.Vector3(-2.2, 3.9, -4.0),
+      ringPosition: new THREE.Vector3(-2.2, 3.0, -4.0),
+      arrivalPoint: new THREE.Vector3(-2.2, 3.0, -4.0),
+      companionState: 'hold_mirror',
+      radius: 2.4,
+      ringRadius: 0.95,
+      enabled: false
+    });
+    ctx.registerCommandTarget?.({
+      id: 'd24_cmd_camp',
+      label: '观星营地折光墩',
+      actionVerb: '让同伴举起营地折光镜',
+      object: padCampPier,
+      position: new THREE.Vector3(4.2, 6.9, -24.0),
+      ringPosition: new THREE.Vector3(4.2, 6.0, -24.0),
+      arrivalPoint: new THREE.Vector3(4.2, 6.0, -24.0),
+      companionState: 'hold_mirror',
+      radius: 2.4,
+      ringRadius: 0.95,
+      enabled: false
+    });
+    ctx.registerCommandTarget?.({
+      id: 'd24_cmd_globe',
+      label: '青铜天球仪台',
+      actionVerb: '让同伴旋动青铜天球仪',
+      object: padGlobe,
+      position: new THREE.Vector3(4.0, 6.9, -26.5),
+      ringPosition: new THREE.Vector3(4.0, 6.0, -26.5),
+      arrivalPoint: new THREE.Vector3(4.0, 6.0, -26.5),
+      companionState: 'hold',
+      radius: 2.4,
+      ringRadius: 0.95,
+      enabled: false
+    });
+
+    function syncCommandTargets(): void {
+      ctx.setCommandTargetEnabled?.('d24_cmd_shishi', !beat1Complete);
+      ctx.setCommandTargetEnabled?.('d24_cmd_easel', beat1Complete && !beat2Complete);
+      ctx.setCommandTargetEnabled?.('d24_cmd_camp', beat2Complete && !beat3Complete);
+      ctx.setCommandTargetEnabled?.('d24_cmd_globe', beat3Complete && !finaleAwakened);
+    }
+
+    ctx.audio.startAmbience('waves');
+
     const unsubTool = ctx.onActiveToolUse?.((info) => {
       triggerStarLens(info);
     });
@@ -595,14 +703,26 @@ export const d24CoastalAtelierStargazingCoop: DioramaModule = {
       issueCompanionCommand(info);
     });
 
-    // Direct [E] interactables for each tier station
+    // [E] interactables act as gated completion triggers / explicit co-op assist dispatches
     ctx.registerInteractable({
       id: 'd24_interact_shishi',
       label: '滑开障子门并平衡鹿威配重',
       object: padShishi,
       radius: 4.5,
       onInteract: () => {
-        completeBeat1();
+        if (beat1Complete) return;
+        if (shojiSlidOpen) {
+          completeBeat1();
+        } else {
+          dispatchShishiShoji();
+          if (ctx.audio.playCommandDispatch) {
+            ctx.audio.playCommandDispatch();
+          } else {
+            ctx.audio.playInteract();
+          }
+          ctx.hud.showToast('已派同伴前往滑开障子门并平衡鹿威！开门后再按 [E] 或 [Q] 点亮缘侧棱镜。');
+          refreshHud();
+        }
       }
     });
     ctx.registerInteractable({
@@ -611,9 +731,23 @@ export const d24CoastalAtelierStargazingCoop: DioramaModule = {
       object: padEasel,
       radius: 4.5,
       onInteract: () => {
-        if (!beat1Complete) completeBeat1();
-        companionAtEasel = true;
-        completeBeat2();
+        if (!beat1Complete) {
+          ctx.hud.showToast('请先点亮一层缘侧棱镜！');
+          return;
+        }
+        if (beat2Complete) return;
+        if (companionAtEasel) {
+          completeBeat2();
+        } else {
+          dispatchStainedEasel();
+          if (ctx.audio.playCommandDispatch) {
+            ctx.audio.playCommandDispatch();
+          } else {
+            ctx.audio.playInteract();
+          }
+          ctx.hud.showToast('已派同伴扶稳彩绘玻璃画架折光座！就位后再按 [E] 或 [Q] 折射星桥。');
+          refreshHud();
+        }
       }
     });
     ctx.registerInteractable({
@@ -622,9 +756,23 @@ export const d24CoastalAtelierStargazingCoop: DioramaModule = {
       object: padCampPier,
       radius: 4.5,
       onInteract: () => {
-        if (!beat2Complete) completeBeat2();
-        companionAtCampMirror = true;
-        completeBeat3();
+        if (!beat2Complete) {
+          ctx.hud.showToast('请先完成二层彩绘玻璃画架折射！');
+          return;
+        }
+        if (beat3Complete) return;
+        if (companionAtCampMirror) {
+          completeBeat3();
+        } else {
+          dispatchCampMirror();
+          if (ctx.audio.playCommandDispatch) {
+            ctx.audio.playCommandDispatch();
+          } else {
+            ctx.audio.playInteract();
+          }
+          ctx.hud.showToast('已派同伴前往观星营地举起折光镜！就位后再按 [E] 或 [Q] 校准天文台。');
+          refreshHud();
+        }
       }
     });
     ctx.registerInteractable({
@@ -633,9 +781,23 @@ export const d24CoastalAtelierStargazingCoop: DioramaModule = {
       object: padGlobe,
       radius: 5.0,
       onInteract: () => {
-        if (!beat3Complete) completeBeat3();
-        companionAtGlobe = true;
-        completeBeat4();
+        if (!beat3Complete) {
+          ctx.hud.showToast('请先校准观星营地折光镜！');
+          return;
+        }
+        if (finaleAwakened) return;
+        if (companionAtGlobe) {
+          completeBeat4();
+        } else {
+          dispatchBronzeGlobe();
+          if (ctx.audio.playCommandDispatch) {
+            ctx.audio.playCommandDispatch();
+          } else {
+            ctx.audio.playInteract();
+          }
+          ctx.hud.showToast('已派同伴旋动青铜天球仪！就位后再按 [E] 或 [Q] 点亮机械星象仪。');
+          refreshHud();
+        }
       }
     });
 

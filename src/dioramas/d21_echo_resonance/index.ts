@@ -392,6 +392,7 @@ export const d21EchoResonance: DioramaModule = {
       ctx.hud.setStatusBadge(
         finaleAwakened ? '音乐厅穹顶合鸣完成 · 4/4' : `调性：${PITCH_LABELS[currentPitch]}`
       );
+      syncCommandTargets();
     };
 
     const setPitch = (next: PitchBand) => {
@@ -679,7 +680,11 @@ export const d21EchoResonance: DioramaModule = {
 
     const issueCompanionCommand = (info?: CompanionCommandInfo) => {
       companionCmdCount++;
-      ctx.audio.playInteract();
+      if (ctx.audio.playCommandDispatch) {
+        ctx.audio.playCommandDispatch();
+      } else {
+        ctx.audio.playInteract();
+      }
 
       // 1. Prefer aimed crosshair target (via CompanionCommandInfo.targetId, raycast hit, or hovered target)
       const aimedId = resolveAimedTargetId(info);
@@ -704,6 +709,102 @@ export const d21EchoResonance: DioramaModule = {
         dispatchWindHarp();
       }
     };
+
+    // Register static command targets once at setup (toggled via setCommandTargetEnabled on beat transitions)
+    const staticCommandSpecs = [
+      {
+        id: 'd21_cmd_bridge1',
+        position: new THREE.Vector3(0, 0.2, 10),
+        ringPosition: new THREE.Vector3(0, 0.0, 5),
+        arrivalPoint: new THREE.Vector3(0, 0, 5),
+        safeRetreatAnchor: new THREE.Vector3(1.5, 0, 15.5),
+        companionState: 'cross_hazard' as const,
+        actionVerb: '让千夏穿越 1 号声桥并锚定',
+        label: '1 号声桥锚点',
+        object: bridge1Vis.group,
+        radius: 2.8,
+        ringRadius: 1.1,
+        enabled: true
+      },
+      {
+        id: 'd21_cmd_bridge2',
+        position: new THREE.Vector3(0, 0.2, -2),
+        ringPosition: new THREE.Vector3(0, 0.0, -7),
+        arrivalPoint: new THREE.Vector3(0, 0, -7),
+        safeRetreatAnchor: new THREE.Vector3(0, 0, 4.5),
+        companionState: 'cross_hazard' as const,
+        actionVerb: '让千夏穿越 2 号声桥并锚定',
+        label: '2 号声桥锚点',
+        object: bridge2Vis.group,
+        radius: 2.8,
+        ringRadius: 1.1,
+        enabled: false
+      },
+      {
+        id: 'd21_cmd_pitch',
+        position: new THREE.Vector3(-4, 0.5, -10),
+        ringPosition: new THREE.Vector3(-4, 0.0, -10),
+        arrivalPoint: new THREE.Vector3(-4, 0, -10),
+        companionState: 'sprint' as const,
+        actionVerb: '让千夏到钢琴节点切换高音调性',
+        label: '和声钢琴节点',
+        object: pitchPad.group,
+        radius: 2.2,
+        ringRadius: 1.0,
+        enabled: false
+      },
+      {
+        id: 'd21_cmd_harp',
+        position: new THREE.Vector3(5, 3.2, -24),
+        ringPosition: new THREE.Vector3(5, 3.0, -24),
+        arrivalPoint: new THREE.Vector3(5, 3.0, -24),
+        companionState: 'sprint' as const,
+        actionVerb: '让千夏登上二层弹响高音风铃竖琴',
+        label: '高音风铃竖琴',
+        radius: 2.6,
+        ringRadius: 1.05,
+        enabled: false
+      }
+    ];
+
+    const fallbackCommandTargets: CrosshairCommandTarget[] = staticCommandSpecs.map((spec) => ({
+      id: spec.id,
+      position: spec.position,
+      ringPosition: spec.ringPosition,
+      actionVerb: spec.actionVerb,
+      label: spec.label,
+      object: spec.object,
+      radius: spec.radius,
+      ringRadius: spec.ringRadius,
+      enabled: spec.enabled,
+      onDispatch: () => {
+        dispatchTargetById(spec.id);
+      }
+    }));
+
+    if (usesRuntimeCommandRegistry) {
+      for (const spec of staticCommandSpecs) {
+        ctx.registerCommandTarget!(spec);
+      }
+    }
+
+    function syncCommandTargets(): void {
+      const enabledById: Record<string, boolean> = {
+        d21_cmd_bridge1: !bridge1Locked && !finaleAwakened,
+        d21_cmd_bridge2: bridge1Locked && !bridge2Locked && !finaleAwakened,
+        d21_cmd_pitch: bridge2Locked && !upperStairsLocked && !finaleAwakened,
+        d21_cmd_harp: upperStairsLocked && !companionAtHarp && !finaleAwakened
+      };
+      for (const target of fallbackCommandTargets) {
+        const nextEnabled = Boolean(enabledById[target.id]);
+        target.enabled = nextEnabled;
+        if (usesRuntimeCommandRegistry) {
+          ctx.setCommandTargetEnabled?.(target.id, nextEnabled);
+        }
+      }
+    }
+
+    ctx.audio.startAmbience('bells');
 
     // Wire PR #48 co-op hooks
     const unsubTool = ctx.onActiveToolUse?.((info: ActiveToolUseInfo) => {
@@ -813,6 +914,7 @@ export const d21EchoResonance: DioramaModule = {
           const cz = companion.root.position.z;
           if (router.isRouting() && !router.isRetreating() && cz > 6.8 && cz < 13.2) {
             retreatCount++;
+            ctx.audio.playRetreatCue?.();
             router.retreatTo(
               new THREE.Vector3(1.5, 0, 15.5),
               '呀！声桥的回响消散啦！我先跳回南岸，再打一次声呐脉冲吧！'
@@ -828,6 +930,7 @@ export const d21EchoResonance: DioramaModule = {
           const cz = companion.root.position.z;
           if (router.isRouting() && !router.isRetreating() && cz > -5.2 && cz < 1.2) {
             retreatCount++;
+            ctx.audio.playRetreatCue?.();
             router.retreatTo(
               new THREE.Vector3(0, 0, 4.5),
               '2 号声桥消散了！我跳回中岛啦，再来一道声呐！'
@@ -908,87 +1011,13 @@ export const d21EchoResonance: DioramaModule = {
         sonar.clear();
       }
 
-      // Update shared crosshair command targets & semantic [F] HUD prompt
-      const commandTargetSpecs = [
-        {
-          id: 'd21_cmd_bridge1',
-          position: new THREE.Vector3(0, 0.2, 10),
-          ringPosition: new THREE.Vector3(0, 0.0, 5),
-          arrivalPoint: new THREE.Vector3(0, 0, 5),
-          safeRetreatAnchor: new THREE.Vector3(1.5, 0, 15.5),
-          companionState: 'cross_hazard' as const,
-          actionVerb: bridge1Timer > 0 ? '让千夏穿越 1 号声桥并锚定' : '先按 [Q] 声呐现形 1 号声桥再指派',
-          label: '1 号声桥锚点',
-          object: bridge1Vis.group,
-          radius: 2.8,
-          ringRadius: 1.1,
-          enabled: !bridge1Locked && !finaleAwakened
-        },
-        {
-          id: 'd21_cmd_bridge2',
-          position: new THREE.Vector3(0, 0.2, -2),
-          ringPosition: new THREE.Vector3(0, 0.0, -7),
-          arrivalPoint: new THREE.Vector3(0, 0, -7),
-          safeRetreatAnchor: new THREE.Vector3(0, 0, 4.5),
-          companionState: 'cross_hazard' as const,
-          actionVerb: bridge2Timer > 0 ? '让千夏穿越 2 号声桥并锚定' : '先按 [Q] 声呐现形 2 号声桥再指派',
-          label: '2 号声桥锚点',
-          object: bridge2Vis.group,
-          radius: 2.8,
-          ringRadius: 1.1,
-          enabled: bridge1Locked && !bridge2Locked && !finaleAwakened
-        },
-        {
-          id: 'd21_cmd_pitch',
-          position: new THREE.Vector3(-4, 0.5, -10),
-          ringPosition: new THREE.Vector3(-4, 0.0, -10),
-          arrivalPoint: new THREE.Vector3(-4, 0, -10),
-          companionState: 'sprint' as const,
-          actionVerb: '让千夏到钢琴节点切换高音调性',
-          label: '和声钢琴节点',
-          object: pitchPad.group,
-          radius: 2.2,
-          ringRadius: 1.0,
-          enabled: bridge2Locked && !upperStairsLocked && !finaleAwakened
-        },
-        {
-          id: 'd21_cmd_harp',
-          position: new THREE.Vector3(5, 3.2, -24),
-          ringPosition: new THREE.Vector3(5, 3.0, -24),
-          arrivalPoint: new THREE.Vector3(5, 3.0, -24),
-          companionState: 'sprint' as const,
-          actionVerb: '让千夏登上二层弹响高音风铃竖琴',
-          label: '高音风铃竖琴',
-          radius: 2.6,
-          ringRadius: 1.05,
-          enabled: upperStairsLocked && !companionAtHarp && !finaleAwakened
-        }
-      ];
-
-      if (usesRuntimeCommandRegistry) {
-        for (const spec of commandTargetSpecs) {
-          ctx.registerCommandTarget!(spec);
-        }
-      } else if (crosshairController) {
+      // Update fallback crosshair controller when runtime registry is absent (zero per-frame allocations)
+      if (!usesRuntimeCommandRegistry && crosshairController) {
         if (state.cameraMode === 'photo' || finaleAwakened) {
           crosshairController.clearHover();
         } else {
           const aimRay = getPulseRay(state);
-          const commandTargets: CrosshairCommandTarget[] = commandTargetSpecs.map((spec) => ({
-            id: spec.id,
-            position: spec.position,
-            ringPosition: spec.ringPosition,
-            actionVerb: spec.actionVerb,
-            label: spec.label,
-            object: spec.object,
-            radius: spec.radius,
-            ringRadius: spec.ringRadius,
-            enabled: spec.enabled,
-            onDispatch: () => {
-              dispatchTargetById(spec.id);
-            }
-          }));
-          crosshairController.update(safeDt, aimRay.origin, aimRay.direction, commandTargets);
+          crosshairController.update(safeDt, aimRay.origin, aimRay.direction, fallbackCommandTargets);
         }
       }
 

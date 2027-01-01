@@ -76,6 +76,7 @@ export interface RuntimeDiagnostics {
 
 export interface RuntimeCallbacks {
   onInteractableFocus: (spec: InteractableSpec | null) => void;
+  onCommandTargetFocus?: (spec: CommandTargetSpec | null) => void;
   onCameraModeChange: (mode: CameraMode) => void;
   onDiagnostics: (diag: RuntimeDiagnostics) => void;
   onPhotoFlash: () => void;
@@ -100,6 +101,8 @@ export class DioramaRuntime {
   private commandTargets = new CommandTargetRegistry();
   private commandCrosshair: CrosshairCommandController | null = null;
   private hoveredCommandTarget: CommandTargetSpec | null = null;
+  private commandFocusOrigin = new THREE.Vector3();
+  private commandFocusDir = new THREE.Vector3();
   private activeMaterials: MaterialToolkit | null = null;
   private baseHudHint = DEFAULT_HUD_HINT;
   private companions: CompanionController[] = [];
@@ -213,6 +216,10 @@ export class DioramaRuntime {
     }
     if ((mode !== 'first-person' || prevMode === 'photo') && this.isPointerLocked()) {
       document.exitPointerLock();
+    }
+    if (mode !== 'first-person') {
+      this.commandCrosshair?.clearHover();
+      this.setHoveredCommandTarget(null);
     }
     this.callbacks.onCameraModeChange(mode);
   }
@@ -621,13 +628,13 @@ export class DioramaRuntime {
       unregisterCommandTarget: (id) => {
         this.ensureCommandTargets().unregister(id);
         if (this.hoveredCommandTarget?.id === id) {
-          this.hoveredCommandTarget = null;
+          this.setHoveredCommandTarget(null);
         }
       },
       setCommandTargetEnabled: (id, enabled) => {
         this.ensureCommandTargets().setEnabled(id, enabled);
         if (!enabled && this.hoveredCommandTarget?.id === id) {
-          this.hoveredCommandTarget = null;
+          this.setHoveredCommandTarget(null);
         }
       },
       getHoveredCommandTarget: () => this.hoveredCommandTarget,
@@ -725,7 +732,7 @@ export class DioramaRuntime {
       this.commandCrosshair = null;
     }
     this.commandTargets?.clear();
-    this.hoveredCommandTarget = null;
+    this.setHoveredCommandTarget(null);
     this.activeMaterials = null;
     this.photoHandlers.clear();
     this.continuousInput.clearAll();
@@ -818,33 +825,45 @@ export class DioramaRuntime {
     return this.commandCrosshair;
   }
 
+  private setHoveredCommandTarget(next: CommandTargetSpec | null): void {
+    const prevId = this.hoveredCommandTarget?.id ?? null;
+    const nextId = next?.id ?? null;
+    this.hoveredCommandTarget = next;
+    if (prevId !== nextId) {
+      this.callbacks?.onCommandTargetFocus?.(next);
+      if (next && this.cameraMode === 'first-person') {
+        this.audio?.playTargetLock?.();
+      }
+    }
+  }
+
   private updateCommandTargetFocus(dt: number): void {
     const registry = this.ensureCommandTargets();
     if (registry.size === 0) {
       if (this.commandCrosshair) {
         this.commandCrosshair.clearHover();
       }
-      this.hoveredCommandTarget = null;
+      this.setHoveredCommandTarget(null);
       return;
     }
 
     const controller = this.ensureCommandCrosshair();
     if (!controller) return;
 
-    if (this.cameraMode === 'photo') {
+    if (this.cameraMode !== 'first-person') {
       controller.clearHover();
-      this.hoveredCommandTarget = null;
+      this.setHoveredCommandTarget(null);
       return;
     }
 
     this.camera.updateMatrixWorld();
-    const origin = new THREE.Vector3();
-    const direction = new THREE.Vector3();
+    const origin = (this.commandFocusOrigin ??= new THREE.Vector3());
+    const direction = (this.commandFocusDir ??= new THREE.Vector3());
     this.camera.getWorldPosition(origin);
     this.camera.getWorldDirection(direction).normalize();
 
     const hovered = controller.update(dt, origin, direction, this.toCrosshairTargets(registry.list()));
-    this.hoveredCommandTarget = hovered ? (registry.get(hovered.id) ?? null) : null;
+    this.setHoveredCommandTarget(hovered ? (registry.get(hovered.id) ?? null) : null);
   }
 
   private dispatchCompanionCommand(): boolean {

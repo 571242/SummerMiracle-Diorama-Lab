@@ -269,6 +269,9 @@ export interface AudioBridge {
   playAwakenChord: () => void;
   playShutter: () => void;
   playFootstep: () => void;
+  playTargetLock?: () => void;
+  playCommandDispatch?: () => void;
+  playRetreatCue?: () => void;
   startAmbience: (kind: 'wind' | 'waves' | 'cicadas' | 'bells') => void;
   stopAmbience: () => void;
 }
