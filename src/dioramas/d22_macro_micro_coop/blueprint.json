@@ -1,0 +1,116 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d22_macro_micro_coop",
+  "title": "D22 · 巨型沙盘机关盒（Macro-Micro Puzzle Box Co-op）",
+  "archetype": "custom",
+  "gridM": 2.0,
+  "minPassageClearanceM": 2.0,
+  "boundsRadiusM": 36,
+  "placements": [
+    {
+      "id": "d22_puzzle_dome_6m",
+      "semanticId": "obs_slotted_dome_shell_6m",
+      "position": [0, 0, 0],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Central 6m coastal observatory puzzle box and parting slotted dome"
+    },
+    {
+      "id": "d22_star_projector_core",
+      "semanticId": "obs_mechanical_star_projector",
+      "position": [0, 0, 0],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Inner chamber mechanical star projector awakened in Beat 4"
+    },
+    {
+      "id": "d22_outer_ring_console",
+      "semanticId": "puz_constellation_align_ring",
+      "position": [0, 0, 6],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "South exterior constellation ring crank controlling the outer puzzle ring"
+    },
+    {
+      "id": "d22_louver_brake_lever",
+      "semanticId": "puz_windmill_brake_lever",
+      "position": [-6, 0, 0],
+      "rotationYDeg": 90,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "West exterior brake lever opening roof skylight louvers and tilting gravity chute"
+    },
+    {
+      "id": "d22_north_brass_refractor",
+      "semanticId": "obs_giant_brass_refractor",
+      "position": [0, 0, -10],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "North observatory terrace giant brass refractor telescope"
+    },
+    {
+      "id": "d22_west_engawa_veranda",
+      "semanticId": "engawa_veranda_bay_4m",
+      "position": [-10, 0, 4],
+      "rotationYDeg": 90,
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "West coastal engawa veranda overlook"
+    },
+    {
+      "id": "d22_east_engawa_veranda",
+      "semanticId": "engawa_veranda_bay_4m",
+      "position": [10, 0, 4],
+      "rotationYDeg": -90,
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "East coastal engawa veranda overlook"
+    },
+    {
+      "id": "d22_west_shoji_wall",
+      "semanticId": "engawa_shoji_sliding_wall",
+      "position": [-12, 0, -2],
+      "rotationYDeg": 90,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "West timber-and-shoji studio backdrop screen"
+    },
+    {
+      "id": "d22_east_shoji_wall",
+      "semanticId": "engawa_shoji_sliding_wall",
+      "position": [12, 0, -2],
+      "rotationYDeg": -90,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "East timber-and-shoji studio backdrop screen"
+    },
+    {
+      "id": "d22_east_watchmaker_desk",
+      "semanticId": "atelier_watchmaker_desk_set",
+      "position": [8, 0, 8],
+      "rotationYDeg": -45,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Watchmaker tool bench beside the sliding drawer compartment"
+    },
+    {
+      "id": "d22_west_pottery_wheel",
+      "semanticId": "atelier_pottery_wheel_clay",
+      "position": [-8, 0, 8],
+      "rotationYDeg": 30,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Artisan pottery wheel in the west workshop corner"
+    },
+    {
+      "id": "d22_south_maquette_box",
+      "semanticId": "cozy_miniature_dollhouse_box",
+      "position": [4, 0, 10],
+      "rotationYDeg": -25,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Miniature dollhouse puzzle-box maquette at the arrival promenade"
+    }
+  ],
+  "requestedAssets": []
+}
