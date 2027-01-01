@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import type { DioramaBlueprint } from '../../engine/blueprint';
 import {
   CompanionWaypointRouter,
+  CrosshairCommandController,
   createMeshOcclusionChecker,
   evaluateMultiCone,
   type ConeTargetSpec,
+  type CrosshairCommandTarget,
   type DirectionalConeQuery
 } from '../../engine/coop-mechanics';
 import { hasOpenModalDialog } from '../../engine/controls';
@@ -586,9 +588,28 @@ export const d20ChronoFlashlight: DioramaModule = {
       refreshHud();
     };
 
+    const D20_DEFAULT_HINT = 'WASD 移动 · [Q]/左键 开关时停手电筒 · [F] 指派同伴协同 · [V] 切换视角';
+    const crosshairController = new CrosshairCommandController({
+      parent: root,
+      materials: ctx.materials,
+      hud: ctx.hud,
+      defaultHint: D20_DEFAULT_HINT,
+      raycast: ctx.raycast,
+      maxRange: 30,
+      coneHalfAngleRad: THREE.MathUtils.degToRad(18),
+      ringColor: CHRONO_COLORS.auroraMint,
+      router,
+      companion
+    });
+
     const issueCompanionCommand = (_info?: CompanionCommandInfo) => {
       companionCmdCount++;
       ctx.audio.playInteract();
+
+      // Prefer aimed crosshair command target when hovering an active co-op point
+      if (crosshairController.getHoveredTarget() && crosshairController.dispatch()) {
+        return;
+      }
 
       // Beat 1: Cross frozen open tidal gate to pull inner bolt
       if (!gate1Locked) {
@@ -726,7 +747,7 @@ export const d20ChronoFlashlight: DioramaModule = {
       onInteract: () => issueCompanionCommand()
     });
 
-    ctx.hud.setHint('WASD 移动 · [Q]/左键 开关时停手电筒 · [F] 指派同伴协同 · [V] 切换视角');
+    ctx.hud.setHint(D20_DEFAULT_HINT);
     refreshHud();
     companion.say('这是时停手电筒灯塔！先在潮汐石门升起时按 [Q] 照停它，再按 [F] 派我过去开锁！');
 
@@ -943,6 +964,145 @@ export const d20ChronoFlashlight: DioramaModule = {
         auroraGroup.rotation.y += safeDt * 0.28;
       }
 
+      // Update shared crosshair command ring & semantic [F] HUD prompt
+      if (state.cameraMode === 'photo' || finaleAwakened) {
+        crosshairController.clearHover();
+      } else {
+        const commandTargets: CrosshairCommandTarget[] = [
+          {
+            id: 'd20_cmd_gate1',
+            position: new THREE.Vector3(0, 1.8, 12.0),
+            ringPosition: new THREE.Vector3(0, 0.0, 12.0),
+            actionVerb: gate1Frozen && gate1OpenRatio >= 0.55 ? '让千夏穿越冻结潮汐门拉栓' : '先用 [Q] 照停潮汐石门再指派',
+            label: '潮汐石门',
+            object: gate1Group,
+            radius: 2.2,
+            ringRadius: 1.15,
+            enabled: !gate1Locked,
+            onDispatch: () => {
+              if (gate1Frozen && gate1OpenRatio >= 0.55) {
+                router.setRoute(
+                  [
+                    { id: 'b1_gate_mid', position: new THREE.Vector3(0, 0, 12), speech: '稳住光锥！我趁现在冲过去！' },
+                    { id: 'b1_bolt', position: new THREE.Vector3(0, 0, 8), onArrive: lockBeat1Gate }
+                  ],
+                  { holdAtEnd: true }
+                );
+              } else {
+                companion.say('石门还在猛烈压合呢！等它升起时用手电筒 [Q] 照停再派我过去！');
+                ctx.hud.showToast('提示：先在闸门开启时按 [Q] 照停它，再按 [F] 派同伴冲过去');
+              }
+            }
+          },
+          {
+            id: 'd20_cmd_pendulum',
+            position: new THREE.Vector3(0, 1.4, pendulumSwingZ),
+            ringPosition: new THREE.Vector3(0, 0.0, pendulumSwingZ),
+            actionVerb: companionOnPendulum ? '让千夏跃上二层放下木栈桥' : '让千夏登上定格钟摆',
+            label: '海崖钟摆',
+            radius: 2.4,
+            ringRadius: 1.1,
+            enabled: gate1Locked && !ropeBridgeLowered,
+            onDispatch: () => {
+              if (!companionOnPendulum) {
+                if (pendulumFrozen && pendulumSwingZ >= 1.5) {
+                  router.setRoute(
+                    [
+                      {
+                        id: 'b2_board',
+                        position: new THREE.Vector3(0, 0.0, pendulumSwingZ),
+                        toleranceM: 1.2,
+                        speech: '钟摆定住了！我跳上去啦，等会儿松手让我荡过去！',
+                        onArrive: () => {
+                          companionOnPendulum = true;
+                          ctx.hud.showToast('同伴已登上钟摆！关闭手电筒 [Q] 让钟摆荡向对岸，到高点再照停！');
+                        }
+                      }
+                    ],
+                    { holdAtEnd: true }
+                  );
+                } else {
+                  companion.say('等黄铜钟摆荡到南侧近岸时照停它，我才能跳上去！');
+                  ctx.hud.showToast('提示：等钟摆荡到近岸时按 [Q] 定格，再按 [F] 让同伴登桥');
+                }
+              } else if (pendulumFrozen && pendulumSwingZ <= -2.5) {
+                companionOnPendulum = false;
+                router.setRoute(
+                  [
+                    {
+                      id: 'b2_north_terrace',
+                      position: new THREE.Vector3(2.0, 3.0, -8.0),
+                      toleranceM: 1.1,
+                      speech: '完美接力！我跳上二层去放木栈桥！',
+                      onArrive: lowerBeat2Bridge
+                    }
+                  ],
+                  { holdAtEnd: true }
+                );
+              } else {
+                companion.say('快松开手电筒让我随钟摆荡到北岸高点，再照停接我上岸！');
+              }
+            }
+          },
+          {
+            id: 'd20_cmd_waterfall',
+            position: new THREE.Vector3(8, 4.5, -17.0),
+            ringPosition: new THREE.Vector3(8, 3.0, -14.0),
+            actionVerb: waterfallFrozen ? '让千夏攀登凝冰瀑布拉配重' : '先用 [Q] 凝固瀑布成冰阶再指派',
+            label: '东侧瀑布冰阶',
+            radius: 2.6,
+            ringRadius: 1.1,
+            enabled: ropeBridgeLowered && !counterweightUnlocked,
+            onDispatch: () => {
+              if (waterfallFrozen) {
+                router.setRoute(
+                  [
+                    { id: 'b3_wf_base', position: new THREE.Vector3(8, 3.0, -14.0), speech: '瀑布冻成琥珀冰阶了！别松手，我往上跑！' },
+                    { id: 'b3_wf_mid', position: new THREE.Vector3(8, 4.5, -17.0) },
+                    { id: 'b3_counterweight', position: new THREE.Vector3(8, 6.0, -21.5), toleranceM: 1.1, onArrive: unlockBeat3Counterweight }
+                  ],
+                  { holdAtEnd: true }
+                );
+              } else {
+                companion.say('水流太急上不去！用手电筒 [Q] 把东侧瀑布照成凝固冰阶吧！');
+                ctx.hud.showToast('提示：瞄准东侧瀑布按 [Q] 凝固成冰阶，再按 [F] 派同伴登顶');
+              }
+            }
+          },
+          {
+            id: 'd20_cmd_prism',
+            position: new THREE.Vector3(0, 7.6, -24.0),
+            ringPosition: new THREE.Vector3(0, 6.0, -23.0),
+            actionVerb: '让千夏举起折射棱镜分光',
+            label: '中央棱镜台',
+            object: prismCrystal,
+            radius: 1.8,
+            ringRadius: 0.95,
+            enabled: counterweightUnlocked && !companionAtPrism && !finaleAwakened,
+            onDispatch: () => {
+              router.setRoute(
+                [
+                  {
+                    id: 'b4_prism',
+                    position: new THREE.Vector3(0, 6.0, -23.0),
+                    toleranceM: 1.1,
+                    speech: '我去中央折射台举起棱镜！把时停光束照向我手里！',
+                    onArrive: () => {
+                      companionAtPrism = true;
+                      companion.say('棱镜举好了！用手电筒照向我，就能一分为二同时冻住左右双闸！');
+                      ctx.hud.showToast('同伴已举起分光棱镜！用时停手电筒 [Q] 照射中央棱镜！');
+                      refreshHud();
+                    }
+                  }
+                ],
+                { holdAtEnd: true }
+              );
+            }
+          }
+        ];
+        crosshairController.update(safeDt, beamRay.origin, beamRay.direction, commandTargets);
+      }
+
       router.update();
     };
 
@@ -1001,6 +1161,7 @@ export const d20ChronoFlashlight: DioramaModule = {
           companionCmdCount,
           lastHitIds,
           lastOccludedIds,
+          hoveredCommandTargetId: crosshairController.getHoveredTarget()?.id ?? null,
           companionState: companion.getState(),
           _debug: debugHandle
         };
@@ -1103,6 +1264,7 @@ export const d20ChronoFlashlight: DioramaModule = {
       dispose() {
         unsubTool?.();
         unsubCompanion?.();
+        crosshairController.dispose();
         router.cancel();
         ctx.hud.setCustomActions([]);
         atmosphere?.dispose();
