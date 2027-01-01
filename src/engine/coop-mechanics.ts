@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { LOFI_SUMMER_PALETTE, disposeObjectTree } from './palette';
-import type { CompanionController, DioramaHudBridge, MaterialToolkit } from './types';
+import type { CompanionController, CompanionState, DioramaHudBridge, MaterialToolkit } from './types';
 
 // ============================================================================
 // 1. Occluded Directional Cone Targeting (Chrono-Flashlight & Split-Beam Prism)
@@ -357,6 +357,8 @@ export interface CompanionWaypoint {
   toleranceM?: number;
   /** Optional speech line spoken when heading toward this waypoint. */
   speech?: string;
+  /** Optional companion movement state for this waypoint (defaults to 'hold'). */
+  companionState?: CompanionState;
   /** Optional callback fired once when the companion reaches this waypoint. */
   onArrive?: () => void;
   /** Optional parent frame to attach the companion to before navigating to this waypoint. */
@@ -423,6 +425,7 @@ export class CompanionWaypointRouter {
         position: safePosition.clone(),
         toleranceM: 0.9,
         speech: speechLine,
+        companionState: 'retreat',
         onArrive: onSafeArrive
       }
     ];
@@ -516,10 +519,12 @@ export class CompanionWaypointRouter {
       }
     }
     const space = wp.localSpace ? 'local' : 'world';
-    if (this.companion.commandHold) {
+    if (wp.companionState && this.companion.commandState) {
+      this.companion.commandState(wp.companionState, wp.position, wp.speech, space);
+    } else if (this.companion.commandHold) {
       this.companion.commandHold(wp.position, wp.speech, space);
     } else {
-      this.companion.setState('hold');
+      this.companion.setState(wp.companionState ?? 'hold');
       this.companion.setTarget(wp.position, space);
       if (wp.speech) this.companion.say(wp.speech);
     }

@@ -13,7 +13,17 @@ export type CameraMode = 'first-person' | 'orbit' | 'photo';
 
 export type PlayerMovementMode = 'grounded' | 'airborne' | 'climbing' | 'gliding' | 'riding';
 
-export type CompanionState = 'follow' | 'lead' | 'curious' | 'celebrate' | 'wait' | 'hold';
+export type CompanionState =
+  | 'follow'
+  | 'lead'
+  | 'curious'
+  | 'celebrate'
+  | 'wait'
+  | 'hold'
+  | 'sprint'
+  | 'cross_hazard'
+  | 'hold_mirror'
+  | 'retreat';
 
 export type AtmosphereMood = 'daytime' | 'sunset' | 'twilight' | 'coastal';
 
@@ -158,6 +168,38 @@ export interface PointerDragInfo {
   locked: boolean;
 }
 
+export interface CommandTargetSpec {
+  id: string;
+  /** Short display label for the commandable target. */
+  label: string;
+  /** Semantic action verb shown in the `[F]` HUD prompt before pressing `[F]`. */
+  actionVerb?: string;
+  /** Optional Three.js object used for direct camera raycast matching. */
+  object?: THREE.Object3D;
+  /** World-space position of the target for cone fallback and default ring placement. */
+  position: THREE.Vector3;
+  /** Optional explicit ground ring position (defaults to `position`). */
+  ringPosition?: THREE.Vector3;
+  /** Optional arrival point where the companion navigates when commanded (defaults to `position`). */
+  arrivalPoint?: THREE.Vector3;
+  /** Optional safe retreat anchor registered for support-loss recovery during this target action. */
+  safeRetreatAnchor?: THREE.Vector3;
+  /** Optional companion movement state to use when dispatched to this target. */
+  companionState?: CompanionState;
+  /** Forgiving angular selection radius in meters (default 1.5m). */
+  radius?: number;
+  /** Optional ground ring scale radius in meters (default 0.68m). */
+  ringRadius?: number;
+  /** Optional enabled flag (default true). */
+  enabled?: boolean;
+  /** Optional speech line spoken by the companion when dispatched. */
+  speech?: string;
+  /** Optional support predicate monitored while the companion executes this command. */
+  supportPredicate?: () => boolean;
+  /** Optional direct callback fired when `[F]` is pressed while aiming at this target. */
+  onCommand?: (info: CompanionCommandInfo) => void;
+}
+
 export interface CompanionCommandInfo {
   /** World-space camera origin when [F] was pressed. */
   origin: THREE.Vector3;
@@ -173,6 +215,10 @@ export interface CompanionCommandInfo {
   hitObject: THREE.Object3D | null;
   /** Active camera mode when the companion command was issued. */
   cameraMode: CameraMode;
+  /** Resolved ID of the aimed registered command target, or null if none was aimed. */
+  targetId?: string | null;
+  /** Resolved registered command target spec, or null if none was aimed. */
+  target?: CommandTargetSpec | null;
 }
 
 export type ActiveToolSource = 'key' | 'pointer-lock' | 'pointer-click';
@@ -256,6 +302,16 @@ export interface CompanionController {
   dispose: () => void;
   commandHold?: (target: THREE.Vector3, speechLine?: string, space?: 'world' | 'local') => void;
   commandWait?: (speechLine?: string) => void;
+  commandState?: (
+    state: CompanionState,
+    target?: THREE.Vector3 | null,
+    speechLine?: string,
+    space?: 'world' | 'local'
+  ) => void;
+  setSafeAnchor?: (anchor: THREE.Vector3 | null) => void;
+  getLastSafePosition?: () => THREE.Vector3;
+  setSupportPredicate?: (predicate: (() => boolean) | null, retreatSpeech?: string) => void;
+  triggerRetreat?: (safeTarget?: THREE.Vector3, speechLine?: string) => void;
   release?: (nextState?: CompanionState, speechLine?: string) => void;
   isAtTarget?: (toleranceM?: number) => boolean;
   getTarget?: () => THREE.Vector3 | null;
@@ -419,6 +475,10 @@ export interface DioramaContext {
   onPointerDrag?: (handler: (info: PointerDragInfo) => void) => () => void;
   onCompanionCommand?: (handler: (info: CompanionCommandInfo) => void) => () => void;
   onActiveToolUse?: (handler: (info: ActiveToolUseInfo) => void) => () => void;
+  registerCommandTarget?: (spec: CommandTargetSpec) => void;
+  unregisterCommandTarget?: (id: string) => void;
+  setCommandTargetEnabled?: (id: string, enabled: boolean) => void;
+  getHoveredCommandTarget?: () => CommandTargetSpec | null;
   setGlobalClippingPlanes?: (planes: THREE.Plane[]) => void;
 }
 
