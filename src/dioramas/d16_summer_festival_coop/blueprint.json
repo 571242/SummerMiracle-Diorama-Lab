@@ -1,0 +1,456 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d16_summer_festival_coop",
+  "title": "D16 · 夏夜祭典山道双人协同（Summer Festival Co-op）",
+  "archetype": "spiral_climb",
+  "gridM": 2,
+  "minPassageClearanceM": 2,
+  "boundsRadiusM": 46,
+  "placements": [
+    {
+      "id": "d16_entry_torii",
+      "semanticId": "exp_shrine_torii_gate",
+      "position": [
+        0,
+        0,
+        20
+      ],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Mountain shrine red torii gate welcoming players at Tier 1"
+    },
+    {
+      "id": "d16_entry_lantern_gate",
+      "semanticId": "fest_lantern_pillar_gate",
+      "position": [
+        0,
+        0,
+        16
+      ],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Illuminated festival lantern pillar gate framing the climb"
+    },
+    {
+      "id": "d16_toro_pair_south",
+      "semanticId": "fest_stone_toro_path_pair",
+      "position": [
+        -4,
+        0,
+        24
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Stone lantern pair flanking the shrine arrival plaza"
+    },
+    {
+      "id": "d16_stone_lantern_west",
+      "semanticId": "exp_shrine_stone_lantern_tall",
+      "position": [
+        -6,
+        0,
+        22
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Tall shrine stone lantern on west flank"
+    },
+    {
+      "id": "d16_stone_lantern_east",
+      "semanticId": "exp_shrine_stone_lantern_tall",
+      "position": [
+        6,
+        0,
+        22
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Tall shrine stone lantern on east flank"
+    },
+    {
+      "id": "d16_retro_vending",
+      "semanticId": "exp_retro_vending_machine",
+      "position": [
+        -8,
+        0,
+        24
+      ],
+      "rotationYDeg": 90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Retro drink vending machine at mountain trailhead"
+    },
+    {
+      "id": "d16_retro_phone_booth",
+      "semanticId": "exp_retro_phone_booth",
+      "position": [
+        8,
+        0,
+        24
+      ],
+      "rotationYDeg": -90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Retro shrine-foot telephone booth"
+    },
+    {
+      "id": "d16_retro_postbox",
+      "semanticId": "exp_retro_postbox_pillar",
+      "position": [
+        8,
+        0,
+        20
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Classic red postbox beside the approach"
+    },
+    {
+      "id": "d16_retro_bicycle",
+      "semanticId": "exp_retro_bicycle_parked",
+      "position": [
+        -8,
+        0,
+        18
+      ],
+      "rotationYDeg": 35,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Summer bicycle parked by the torii gate"
+    },
+    {
+      "id": "d16_beat1_taiko_drum",
+      "semanticId": "exp_festival_taiko_drum",
+      "position": [
+        4,
+        0,
+        18
+      ],
+      "rotationYDeg": -30,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 1 ceremonial taiko drum ignited by lantern-spark baton"
+    },
+    {
+      "id": "d16_string_banners_mid",
+      "semanticId": "fest_string_banner_poles",
+      "position": [
+        0,
+        0,
+        4
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Festive overhead banner poles marking Tier 2 stall street"
+    },
+    {
+      "id": "d16_arcade_sign_west",
+      "semanticId": "exp_arcade_shop_awning_sign",
+      "position": [
+        -8,
+        0,
+        2
+      ],
+      "rotationYDeg": 90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Retro festival arcade awning sign"
+    },
+    {
+      "id": "d16_beat2_goldfish_stall",
+      "semanticId": "fest_goldfish_scoop_stall",
+      "position": [
+        -6,
+        0,
+        -2
+      ],
+      "rotationYDeg": 90,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 2 goldfish scoop stall overlooking the koi reflection basin"
+    },
+    {
+      "id": "d16_koi_trio",
+      "semanticId": "fauna_koi_fish_trio",
+      "position": [
+        -4,
+        0,
+        -2
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Koi fish trio swimming in the lantern reflection pond"
+    },
+    {
+      "id": "d16_goldfish_bowl",
+      "semanticId": "fauna_goldfish_bowl_duo",
+      "position": [
+        -4,
+        0,
+        0
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Goldfish bowl duo beside the scoop stall"
+    },
+    {
+      "id": "d16_lotus_frog",
+      "semanticId": "fauna_lotus_leaf_frog",
+      "position": [
+        -4,
+        0,
+        -4
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Lotus leaf frog resting near the pond edge"
+    },
+    {
+      "id": "d16_firefly_swarm_tier2",
+      "semanticId": "fauna_firefly_glow_swarm",
+      "position": [
+        0,
+        4.4,
+        -4
+      ],
+      "floating": true,
+      "role": "effect",
+      "notes": "Glowing firefly trail awakened between goldfish stall and yatai street"
+    },
+    {
+      "id": "d16_drink_ice_tub",
+      "semanticId": "fest_drink_ice_tub_stand",
+      "position": [
+        6,
+        0,
+        0
+      ],
+      "rotationYDeg": -90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Chilled ramune drink ice-tub stall on east side"
+    },
+    {
+      "id": "d16_mask_display_wall",
+      "semanticId": "fest_mask_display_wall",
+      "position": [
+        6,
+        0,
+        -4
+      ],
+      "rotationYDeg": -90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Fox & festival mask display wall"
+    },
+    {
+      "id": "d16_beat3_ring_toss_booth",
+      "semanticId": "fest_ring_toss_booth",
+      "position": [
+        -6,
+        0,
+        -8
+      ],
+      "rotationYDeg": 90,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 3 ring-toss booth with co-op wind-lantern release"
+    },
+    {
+      "id": "d16_beat3_yatai_stall",
+      "semanticId": "exp_festival_yatai_stall",
+      "position": [
+        6,
+        0,
+        -8
+      ],
+      "rotationYDeg": -90,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 3 lantern yatai stall operated with companion lever"
+    },
+    {
+      "id": "d16_umbrella_canopy",
+      "semanticId": "fest_paper_umbrella_canopy",
+      "position": [
+        -6,
+        0,
+        -12
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Wagasa paper umbrella canopy near upper stairs"
+    },
+    {
+      "id": "d16_acc_dango",
+      "semanticId": "acc_glazed_dango_skewer",
+      "position": [
+        4,
+        0,
+        -8
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Festival glazed dango skewer display"
+    },
+    {
+      "id": "d16_acc_ramune",
+      "semanticId": "acc_ramune_marble_bottle",
+      "position": [
+        4,
+        0,
+        0
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Ramune marble bottle at drink stand"
+    },
+    {
+      "id": "d16_acc_pinwheel",
+      "semanticId": "acc_handheld_paper_pinwheel",
+      "position": [
+        -4,
+        0,
+        -8
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Festival paper pinwheel prize at ring-toss booth"
+    },
+    {
+      "id": "d16_acc_tambourine",
+      "semanticId": "acc_mini_tambourine_ribbon",
+      "position": [
+        4,
+        0,
+        16
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Rhythm tambourine beside the taiko stage"
+    },
+    {
+      "id": "d16_acc_hand_fan",
+      "semanticId": "acc_folded_hand_fan_lace",
+      "position": [
+        4,
+        0,
+        -4
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Lace folding fan near the mask stall"
+    },
+    {
+      "id": "d16_acc_sunhat",
+      "semanticId": "acc_pastel_visor_sunhat",
+      "position": [
+        -4,
+        0,
+        -12
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Summer festival sunhat beneath the umbrella canopy"
+    },
+    {
+      "id": "d16_lucky_cat_teru",
+      "semanticId": "fauna_lucky_cat_teru_set",
+      "position": [
+        4,
+        0,
+        -24
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Lucky cat & teru-teru bozu charm at upper plaza"
+    },
+    {
+      "id": "d16_cicada_bark",
+      "semanticId": "fauna_summer_cicada_bark",
+      "position": [
+        -8,
+        0,
+        -26
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Summer cicada resting on bamboo grove bark"
+    },
+    {
+      "id": "d16_beat4_bon_stage",
+      "semanticId": "fest_wooden_bon_stage_6m",
+      "position": [
+        0,
+        0,
+        -28
+      ],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Beat 4 central wooden bon-dance stage for the fireworks finale"
+    },
+    {
+      "id": "d16_tanzaku_tree",
+      "semanticId": "fest_bamboo_tanzaku_tree",
+      "position": [
+        -8,
+        0,
+        -28
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Wish-paper bamboo tanzaku tree framing the bon plaza"
+    },
+    {
+      "id": "d16_ema_wish_rack",
+      "semanticId": "exp_ema_wish_rack",
+      "position": [
+        8,
+        0,
+        -28
+      ],
+      "rotationYDeg": -90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Wooden ema wish plaque rack overlooking the plaza"
+    },
+    {
+      "id": "d16_omikuji_box",
+      "semanticId": "fest_lucky_omikuji_box",
+      "position": [
+        8,
+        0,
+        -24
+      ],
+      "rotationYDeg": -90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Festival fortune omikuji draw box"
+    },
+    {
+      "id": "d16_firework_bench_west",
+      "semanticId": "fest_firework_viewing_bench",
+      "position": [
+        -6,
+        0,
+        -32
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "West fireworks viewing bench on upper overlook"
+    },
+    {
+      "id": "d16_firework_bench_east",
+      "semanticId": "fest_firework_viewing_bench",
+      "position": [
+        6,
+        0,
+        -32
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "East fireworks viewing bench on upper overlook"
+    }
+  ],
+  "requestedAssets": []
+}
