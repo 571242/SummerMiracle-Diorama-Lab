@@ -359,6 +359,12 @@ export interface CompanionWaypoint {
   speech?: string;
   /** Optional callback fired once when the companion reaches this waypoint. */
   onArrive?: () => void;
+  /** Optional parent frame to attach the companion to before navigating to this waypoint. */
+  frame?: THREE.Object3D;
+  /** Interpret `position` in the active/target parent frame's local space (default false = world space). */
+  localSpace?: boolean;
+  /** Optional frame-local floor Y height when attaching to `frame`. */
+  localFloorY?: number;
 }
 
 export interface WaypointRouteOptions {
@@ -370,7 +376,7 @@ export interface WaypointRouteOptions {
 
 /**
  * Coordinates multi-waypoint AI companion navigation on top of `CompanionController.commandHold()`,
- * supporting sequential platform relays and immediate zero-frustration safe retreat.
+ * supporting sequential platform relays, moving parent frames, and immediate zero-frustration safe retreat.
  */
 export class CompanionWaypointRouter {
   private readonly companion: CompanionController;
@@ -380,6 +386,7 @@ export class CompanionWaypointRouter {
   private onComplete?: () => void;
   private active = false;
   private retreating = false;
+  private readonly _worldPos = new THREE.Vector3();
 
   constructor(companion: CompanionController) {
     this.companion = companion;
@@ -434,7 +441,10 @@ export class CompanionWaypointRouter {
 
     const current = this.waypoints[this.currentIndex];
     const tol = current.toleranceM ?? 0.8;
-    const pos = this.companion.root.position;
+    const pos =
+      current.localSpace || !this.companion.getWorldPosition
+        ? this.companion.root.position
+        : this.companion.getWorldPosition(this._worldPos);
     const horizDist = Math.hypot(current.position.x - pos.x, current.position.z - pos.z);
     const vertDist = Math.abs(current.position.y - pos.y);
     const reached =
@@ -496,11 +506,21 @@ export class CompanionWaypointRouter {
   }
 
   private dispatchWaypoint(wp: CompanionWaypoint): void {
+    if (wp.frame && this.companion.attachToFrame) {
+      if (this.companion.getAttachedFrame?.() !== wp.frame) {
+        this.companion.attachToFrame(wp.frame, {
+          preserveWorldPose: true,
+          localFloorY: wp.localFloorY,
+          ignoreWorldObstacles: true
+        });
+      }
+    }
+    const space = wp.localSpace ? 'local' : 'world';
     if (this.companion.commandHold) {
-      this.companion.commandHold(wp.position, wp.speech);
+      this.companion.commandHold(wp.position, wp.speech, space);
     } else {
       this.companion.setState('hold');
-      this.companion.setTarget(wp.position);
+      this.companion.setTarget(wp.position, space);
       if (wp.speech) this.companion.say(wp.speech);
     }
   }
@@ -849,5 +869,381 @@ export class CrosshairCommandController {
       this.ringGroup.parent.remove(this.ringGroup);
     }
     disposeObjectTree(this.ringGroup);
+  }
+}
+
+// ============================================================================
+// 5. Macro-Micro Puzzle-Box Articulated Frame Graph & Portal Handoffs (D22+)
+// ============================================================================
+
+export type PuzzleFrameKind = 'ring' | 'drawer' | 'louver' | 'chute' | 'static';
+
+export interface LocalWalkBounds {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+export interface PuzzleFrameSpec {
+  id: string;
+  kind: PuzzleFrameKind;
+  object: THREE.Object3D;
+  /** Local Y floor elevation inside this frame (default 0). */
+  localFloorY?: number;
+  /** Safe standing point in frame-local space used as default handoff destination. */
+  safeLocalPoint?: THREE.Vector3;
+  /** Optional local rectangular bounds to keep the companion inside the room without clipping. */
+  localBounds?: LocalWalkBounds;
+  /** Initial angle in radians (for 'ring', 'louver', or 'chute'). */
+  initialAngleRad?: number;
+  /** Angular interpolation speed in rad/s (default Math.PI * 1.6). */
+  angularSpeedRad?: number;
+  /** Min/max angle clamp in radians (for 'louver' or 'chute'). */
+  minAngleRad?: number;
+  maxAngleRad?: number;
+  /** Local tilt axis for 'louver' or 'chute' (default 'x'). */
+  tiltAxis?: 'x' | 'z';
+  /** Slide axis in parent space for 'drawer' (default (1, 0, 0)). */
+  slideAxis?: THREE.Vector3;
+  /** Initial slide offset in meters for 'drawer' (default 0). */
+  initialSlideOffset?: number;
+  /** Min/max slide clamp in meters for 'drawer' (default [0, 2.0]). */
+  minSlideOffset?: number;
+  maxSlideOffset?: number;
+  /** Linear slide speed in m/s for 'drawer' (default 2.4). */
+  slideSpeed?: number;
+}
+
+export interface FramePortalSpec {
+  id: string;
+  frameId: string;
+  /** Doorway center in the parent frame's local space. */
+  localPosition: THREE.Vector3;
+  /** Outward-pointing doorway normal in the parent frame's local space. */
+  localNormal: THREE.Vector3;
+}
+
+export interface PortalAlignmentOptions {
+  /** Maximum world-space distance between portal centers to count as aligned (default 1.25m). */
+  maxDistanceM?: number;
+  /** Minimum opposing-normal dot magnitude: -dot(nA, nB) >= minFacingDot (default 0.65). */
+  minFacingDot?: number;
+}
+
+export interface PortalAlignmentResult {
+  aligned: boolean;
+  distanceM: number;
+  facingDot: number;
+  worldPosA: THREE.Vector3;
+  worldPosB: THREE.Vector3;
+}
+
+export interface FrameHandoffOptions {
+  /** Optional portal pair [fromPortalId, toPortalId] that must be aligned before handoff. */
+  viaPortals?: [string, string];
+  portalOptions?: PortalAlignmentOptions;
+  /** Target point in the destination frame's local space after handoff. */
+  targetLocalPos?: THREE.Vector3;
+  /** Optional speech line spoken by the companion during handoff. */
+  speech?: string;
+  /** Preserve world pose via Object3D.attach (default true). */
+  preserveWorldPose?: boolean;
+  /** Explicit local position override on attach (only when preserveWorldPose is false). */
+  localPosition?: THREE.Vector3;
+}
+
+export interface FrameHandoffResult {
+  ok: boolean;
+  frameId: string | null;
+  reason?: 'frame_not_found' | 'portals_misaligned' | 'unsupported_companion';
+  alignment?: PortalAlignmentResult;
+}
+
+interface InternalFrameNode {
+  id: string;
+  kind: PuzzleFrameKind;
+  object: THREE.Object3D;
+  localFloorY: number;
+  safeLocalPoint: THREE.Vector3;
+  localBounds?: LocalWalkBounds;
+  angleRad: number;
+  targetAngleRad: number;
+  angularSpeedRad: number;
+  minAngleRad: number;
+  maxAngleRad: number;
+  tiltAxis: 'x' | 'z';
+  basePosition: THREE.Vector3;
+  slideAxis: THREE.Vector3;
+  slideOffset: number;
+  targetSlideOffset: number;
+  minSlideOffset: number;
+  maxSlideOffset: number;
+  slideSpeed: number;
+}
+
+function moveToward(current: number, target: number, maxDelta: number): number {
+  const diff = target - current;
+  if (Math.abs(diff) <= maxDelta) return target;
+  return current + Math.sign(diff) * maxDelta;
+}
+
+/**
+ * Reusable scene-graph frame manager for Macro-Micro puzzle-box co-op dioramas.
+ * Drives articulated ring rotations, drawer slides, skylight louver angles, and gravity chute tilts,
+ * evaluates world-space doorway portal alignment, and performs zero-drift companion handoffs.
+ */
+export class MacroMicroFrameGraph {
+  private readonly frames = new Map<string, InternalFrameNode>();
+  private readonly portals = new Map<string, FramePortalSpec>();
+  private companionFrameId: string | null = null;
+
+  public addFrame(spec: PuzzleFrameSpec): void {
+    const slideAxis = (spec.slideAxis ?? new THREE.Vector3(1, 0, 0)).clone();
+    if (slideAxis.lengthSq() > 1e-8) {
+      slideAxis.normalize();
+    } else {
+      slideAxis.set(1, 0, 0);
+    }
+
+    const initialAngle = spec.initialAngleRad ?? 0;
+    const initialSlide = spec.initialSlideOffset ?? 0;
+    const node: InternalFrameNode = {
+      id: spec.id,
+      kind: spec.kind,
+      object: spec.object,
+      localFloorY: spec.localFloorY ?? 0,
+      safeLocalPoint: (spec.safeLocalPoint ?? new THREE.Vector3(0, spec.localFloorY ?? 0, 0)).clone(),
+      localBounds: spec.localBounds ? { ...spec.localBounds } : undefined,
+      angleRad: initialAngle,
+      targetAngleRad: initialAngle,
+      angularSpeedRad: Math.max(0.1, spec.angularSpeedRad ?? Math.PI * 1.6),
+      minAngleRad: spec.minAngleRad ?? -Math.PI,
+      maxAngleRad: spec.maxAngleRad ?? Math.PI,
+      tiltAxis: spec.tiltAxis ?? 'x',
+      basePosition: spec.object.position.clone(),
+      slideAxis,
+      slideOffset: initialSlide,
+      targetSlideOffset: initialSlide,
+      minSlideOffset: spec.minSlideOffset ?? 0,
+      maxSlideOffset: spec.maxSlideOffset ?? 2.0,
+      slideSpeed: Math.max(0.1, spec.slideSpeed ?? 2.4)
+    };
+
+    this.frames.set(spec.id, node);
+    this.applyNodeTransform(node);
+  }
+
+  public addPortal(spec: FramePortalSpec): void {
+    const normal = spec.localNormal.clone();
+    if (normal.lengthSq() > 1e-8) {
+      normal.normalize();
+    } else {
+      normal.set(0, 0, -1);
+    }
+    this.portals.set(spec.id, {
+      id: spec.id,
+      frameId: spec.frameId,
+      localPosition: spec.localPosition.clone(),
+      localNormal: normal
+    });
+  }
+
+  public getFrameObject(frameId: string): THREE.Object3D | null {
+    return this.frames.get(frameId)?.object ?? null;
+  }
+
+  public getCompanionFrameId(): string | null {
+    return this.companionFrameId;
+  }
+
+  public setRingTargetAngle(frameId: string, angleRad: number): boolean {
+    const node = this.frames.get(frameId);
+    if (!node || node.kind !== 'ring') return false;
+    node.targetAngleRad = angleRad;
+    return true;
+  }
+
+  public rotateRingBy(frameId: string, deltaRad: number): boolean {
+    const node = this.frames.get(frameId);
+    if (!node || node.kind !== 'ring') return false;
+    node.targetAngleRad += deltaRad;
+    return true;
+  }
+
+  public getRingAngle(frameId: string): number {
+    return this.frames.get(frameId)?.angleRad ?? 0;
+  }
+
+  public getRingTargetAngle(frameId: string): number {
+    return this.frames.get(frameId)?.targetAngleRad ?? 0;
+  }
+
+  public setDrawerTargetOffset(frameId: string, offsetM: number): boolean {
+    const node = this.frames.get(frameId);
+    if (!node || node.kind !== 'drawer') return false;
+    node.targetSlideOffset = THREE.MathUtils.clamp(offsetM, node.minSlideOffset, node.maxSlideOffset);
+    return true;
+  }
+
+  public getDrawerOffset(frameId: string): number {
+    return this.frames.get(frameId)?.slideOffset ?? 0;
+  }
+
+  public setLouverTargetAngle(frameId: string, angleRad: number): boolean {
+    const node = this.frames.get(frameId);
+    if (!node || node.kind !== 'louver') return false;
+    node.targetAngleRad = THREE.MathUtils.clamp(angleRad, node.minAngleRad, node.maxAngleRad);
+    return true;
+  }
+
+  public getLouverAngle(frameId: string): number {
+    return this.frames.get(frameId)?.angleRad ?? 0;
+  }
+
+  public setChuteTargetTilt(frameId: string, tiltRad: number): boolean {
+    const node = this.frames.get(frameId);
+    if (!node || node.kind !== 'chute') return false;
+    node.targetAngleRad = THREE.MathUtils.clamp(tiltRad, node.minAngleRad, node.maxAngleRad);
+    return true;
+  }
+
+  public getChuteTilt(frameId: string): number {
+    return this.frames.get(frameId)?.angleRad ?? 0;
+  }
+
+  public isSettled(frameId: string, epsilon = 0.01): boolean {
+    const node = this.frames.get(frameId);
+    if (!node) return true;
+    if (node.kind === 'drawer') {
+      return Math.abs(node.slideOffset - node.targetSlideOffset) <= epsilon;
+    }
+    if (node.kind === 'ring' || node.kind === 'louver' || node.kind === 'chute') {
+      return Math.abs(node.angleRad - node.targetAngleRad) <= epsilon;
+    }
+    return true;
+  }
+
+  public step(dt: number): void {
+    const safeDt = Math.max(0, dt);
+    for (const node of this.frames.values()) {
+      if (node.kind === 'ring' || node.kind === 'louver' || node.kind === 'chute') {
+        node.angleRad = moveToward(node.angleRad, node.targetAngleRad, node.angularSpeedRad * safeDt);
+      } else if (node.kind === 'drawer') {
+        node.slideOffset = moveToward(node.slideOffset, node.targetSlideOffset, node.slideSpeed * safeDt);
+      }
+      this.applyNodeTransform(node);
+    }
+  }
+
+  public arePortalsAligned(
+    portalAId: string,
+    portalBId: string,
+    options: PortalAlignmentOptions = {}
+  ): PortalAlignmentResult {
+    const pA = this.portals.get(portalAId);
+    const pB = this.portals.get(portalBId);
+    const worldPosA = new THREE.Vector3();
+    const worldPosB = new THREE.Vector3();
+
+    if (!pA || !pB) {
+      return { aligned: false, distanceM: Infinity, facingDot: 0, worldPosA, worldPosB };
+    }
+    const fA = this.frames.get(pA.frameId);
+    const fB = this.frames.get(pB.frameId);
+    if (!fA || !fB) {
+      return { aligned: false, distanceM: Infinity, facingDot: 0, worldPosA, worldPosB };
+    }
+
+    fA.object.updateMatrixWorld(true);
+    fB.object.updateMatrixWorld(true);
+
+    worldPosA.copy(pA.localPosition).applyMatrix4(fA.object.matrixWorld);
+    worldPosB.copy(pB.localPosition).applyMatrix4(fB.object.matrixWorld);
+
+    const quatA = new THREE.Quaternion();
+    const quatB = new THREE.Quaternion();
+    fA.object.getWorldQuaternion(quatA);
+    fB.object.getWorldQuaternion(quatB);
+
+    const worldNormA = pA.localNormal.clone().applyQuaternion(quatA).normalize();
+    const worldNormB = pB.localNormal.clone().applyQuaternion(quatB).normalize();
+
+    const distanceM = worldPosA.distanceTo(worldPosB);
+    const facingDot = worldNormA.dot(worldNormB);
+    const maxDistanceM = options.maxDistanceM ?? 1.25;
+    const minFacingDot = options.minFacingDot ?? 0.65;
+
+    const aligned = distanceM <= maxDistanceM && -facingDot >= minFacingDot;
+    return { aligned, distanceM, facingDot, worldPosA, worldPosB };
+  }
+
+  public handoffCompanion(
+    companion: CompanionController,
+    targetFrameId: string,
+    options: FrameHandoffOptions = {}
+  ): FrameHandoffResult {
+    const targetNode = this.frames.get(targetFrameId);
+    if (!targetNode) {
+      return { ok: false, frameId: this.companionFrameId, reason: 'frame_not_found' };
+    }
+    if (!companion.attachToFrame) {
+      return { ok: false, frameId: this.companionFrameId, reason: 'unsupported_companion' };
+    }
+
+    let alignment: PortalAlignmentResult | undefined;
+    if (options.viaPortals) {
+      alignment = this.arePortalsAligned(options.viaPortals[0], options.viaPortals[1], options.portalOptions);
+      if (!alignment.aligned) {
+        return { ok: false, frameId: this.companionFrameId, reason: 'portals_misaligned', alignment };
+      }
+    }
+
+    const bounds = targetNode.localBounds;
+    const resolveLocalObstacle = bounds
+      ? (_px: number, _pz: number, nx: number, nz: number) => {
+          const cx = THREE.MathUtils.clamp(nx, bounds.minX, bounds.maxX);
+          const cz = THREE.MathUtils.clamp(nz, bounds.minZ, bounds.maxZ);
+          return { x: cx, z: cz, collided: cx !== nx || cz !== nz };
+        }
+      : undefined;
+
+    companion.attachToFrame(targetNode.object, {
+      preserveWorldPose: options.preserveWorldPose ?? true,
+      localPosition: options.localPosition,
+      localFloorY: targetNode.localFloorY,
+      resolveLocalObstacle,
+      ignoreWorldObstacles: true
+    });
+
+    this.companionFrameId = targetFrameId;
+
+    const dest = options.targetLocalPos ?? targetNode.safeLocalPoint;
+    if (companion.commandHold) {
+      companion.commandHold(dest, options.speech, 'local');
+    } else {
+      companion.setState('hold');
+      companion.setTarget(dest, 'local');
+      if (options.speech) companion.say(options.speech);
+    }
+
+    return { ok: true, frameId: targetFrameId, alignment };
+  }
+
+  private applyNodeTransform(node: InternalFrameNode): void {
+    if (node.kind === 'ring') {
+      node.object.rotation.y = node.angleRad;
+    } else if (node.kind === 'louver' || node.kind === 'chute') {
+      if (node.tiltAxis === 'z') {
+        node.object.rotation.z = node.angleRad;
+      } else {
+        node.object.rotation.x = node.angleRad;
+      }
+    } else if (node.kind === 'drawer') {
+      node.object.position
+        .copy(node.basePosition)
+        .addScaledVector(node.slideAxis, node.slideOffset);
+    }
+    node.object.updateMatrixWorld(true);
   }
 }

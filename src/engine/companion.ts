@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { LOFI_SUMMER_PALETTE, disposeObjectTree } from './palette';
 import type {
   CompanionController,
+  CompanionFrameAttachOptions,
   CompanionState,
   DioramaHudBridge,
   MaterialToolkit,
@@ -113,12 +114,67 @@ export function createCompanionActor(
   let speechTimer = 0;
   let curiousAngle = 0;
   let currentBaseY = startPos[1];
+  let attachedFrame: THREE.Object3D | null = null;
+  let defaultParent: THREE.Object3D | null = null;
+  let frameOptions: CompanionFrameAttachOptions | null = null;
+
+  const _tmpVecA = new THREE.Vector3();
+  const _tmpVecB = new THREE.Vector3();
+  const _tmpVecC = new THREE.Vector3();
+  const _tmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+  const _localPlayerPos = new THREE.Vector3();
+  const _localPlayerForward = new THREE.Vector3();
 
   const sampleHeight = (x: number, z: number, fromY: number): number => {
     if (options.sampleSurfaceHeight) {
       return options.sampleSurfaceHeight(x, z, fromY);
     }
     return getTerrainHeight(x, z);
+  };
+
+  const sampleActiveFloorY = (x: number, z: number, fromY: number): number => {
+    if (!attachedFrame) {
+      return sampleHeight(x, z, fromY);
+    }
+    if (typeof frameOptions?.localFloorY === 'number') {
+      return frameOptions.localFloorY;
+    }
+    if (typeof frameOptions?.localFloorY === 'function') {
+      return frameOptions.localFloorY(x, z, fromY);
+    }
+    _tmpVecA.set(x, fromY, z);
+    attachedFrame.localToWorld(_tmpVecA);
+    const worldY = sampleHeight(_tmpVecA.x, _tmpVecA.z, _tmpVecA.y);
+    _tmpVecA.y = worldY;
+    attachedFrame.worldToLocal(_tmpVecA);
+    return _tmpVecA.y;
+  };
+
+  const resolveActiveObstacle = (
+    prevX: number,
+    prevZ: number,
+    nextX: number,
+    nextZ: number,
+    feetY: number
+  ): { x: number; z: number; collided: boolean } | null => {
+    if (attachedFrame) {
+      if (frameOptions?.resolveLocalObstacle) {
+        return frameOptions.resolveLocalObstacle(prevX, prevZ, nextX, nextZ, feetY);
+      }
+      if (frameOptions?.ignoreWorldObstacles || !options.resolveObstacle) {
+        return null;
+      }
+      _tmpVecA.set(prevX, feetY, prevZ);
+      attachedFrame.localToWorld(_tmpVecA);
+      _tmpVecB.set(nextX, feetY, nextZ);
+      attachedFrame.localToWorld(_tmpVecB);
+      const worldRes = options.resolveObstacle(_tmpVecA.x, _tmpVecA.z, _tmpVecB.x, _tmpVecB.z, _tmpVecA.y);
+      _tmpVecC.set(worldRes.x, _tmpVecA.y, worldRes.z);
+      attachedFrame.worldToLocal(_tmpVecC);
+      return { x: _tmpVecC.x, z: _tmpVecC.z, collided: worldRes.collided };
+    }
+    if (!options.resolveObstacle) return null;
+    return options.resolveObstacle(prevX, prevZ, nextX, nextZ, feetY);
   };
 
   const say = (line: string, durationSec = 4.2) => {
@@ -133,6 +189,107 @@ export function createCompanionActor(
     return horiz <= toleranceM && vert <= 1.35;
   };
 
+  const setTarget = (target: THREE.Vector3 | null, space: 'world' | 'local' = 'world') => {
+    if (!target) {
+      leadTarget = null;
+      return;
+    }
+    const next = target.clone();
+    if (attachedFrame && space === 'world') {
+      attachedFrame.updateMatrixWorld(true);
+      attachedFrame.worldToLocal(next);
+    }
+    leadTarget = next;
+  };
+
+  const getWorldPosition = (target?: THREE.Vector3): THREE.Vector3 => {
+    const out = target ?? new THREE.Vector3();
+    root.parent?.updateMatrixWorld(true);
+    root.updateMatrixWorld(true);
+    return root.getWorldPosition(out);
+  };
+
+  const attachToFrame = (frame: THREE.Object3D, attachOpts: CompanionFrameAttachOptions = {}) => {
+    if (!attachedFrame && root.parent) {
+      defaultParent = root.parent;
+    }
+
+    let worldTarget: THREE.Vector3 | null = null;
+    if (leadTarget) {
+      if (attachedFrame) {
+        attachedFrame.updateMatrixWorld(true);
+        worldTarget = attachedFrame.localToWorld(leadTarget.clone());
+      } else {
+        worldTarget = leadTarget.clone();
+      }
+    }
+
+    root.parent?.updateMatrixWorld(true);
+    root.updateMatrixWorld(true);
+    frame.updateMatrixWorld(true);
+
+    if (attachOpts.preserveWorldPose !== false) {
+      frame.attach(root);
+    } else {
+      frame.add(root);
+    }
+
+    // Keep companion upright in the parent frame while preserving local yaw
+    _tmpEuler.setFromQuaternion(root.quaternion, 'YXZ');
+    root.rotation.set(0, _tmpEuler.y, 0);
+    root.scale.set(1, 1, 1);
+
+    if (attachOpts.localPosition) {
+      root.position.copy(attachOpts.localPosition);
+    }
+
+    if (typeof attachOpts.localFloorY === 'number') {
+      currentBaseY = attachOpts.localFloorY;
+      root.position.y = currentBaseY;
+    } else if (typeof attachOpts.localFloorY === 'function') {
+      currentBaseY = attachOpts.localFloorY(root.position.x, root.position.z, root.position.y);
+      root.position.y = currentBaseY;
+    } else {
+      currentBaseY = root.position.y;
+    }
+
+    attachedFrame = frame;
+    frameOptions = attachOpts;
+
+    if (worldTarget) {
+      frame.worldToLocal(worldTarget);
+      leadTarget = worldTarget;
+    }
+
+    root.updateMatrixWorld(true);
+  };
+
+  const detachFromFrame = (worldParent?: THREE.Object3D) => {
+    if (!attachedFrame) return;
+
+    attachedFrame.updateMatrixWorld(true);
+    root.updateMatrixWorld(true);
+
+    if (leadTarget) {
+      attachedFrame.localToWorld(leadTarget);
+    }
+
+    const targetParent = worldParent ?? defaultParent;
+    if (targetParent) {
+      targetParent.updateMatrixWorld(true);
+      targetParent.attach(root);
+    }
+
+    _tmpEuler.setFromQuaternion(root.quaternion, 'YXZ');
+    root.rotation.set(0, _tmpEuler.y, 0);
+    root.scale.set(1, 1, 1);
+
+    currentBaseY = root.position.y;
+    attachedFrame = null;
+    frameOptions = null;
+    root.updateMatrixWorld(true);
+  };
+
   return {
     root,
     setState(next) {
@@ -141,11 +298,9 @@ export function createCompanionActor(
         holdRing.visible = false;
       }
     },
-    setTarget(target) {
-      leadTarget = target ? target.clone() : null;
-    },
-    commandHold(target, speechLine) {
-      leadTarget = target.clone();
+    setTarget,
+    commandHold(target, speechLine, space = 'world') {
+      setTarget(target, space);
       state = 'hold';
       if (speechLine) say(speechLine);
     },
@@ -162,8 +317,19 @@ export function createCompanionActor(
     },
     isAtTarget,
     getTarget() {
-      return leadTarget ? leadTarget.clone() : null;
+      if (!leadTarget) return null;
+      if (attachedFrame) {
+        attachedFrame.updateMatrixWorld(true);
+        return attachedFrame.localToWorld(leadTarget.clone());
+      }
+      return leadTarget.clone();
     },
+    attachToFrame,
+    detachFromFrame,
+    getAttachedFrame() {
+      return attachedFrame;
+    },
+    getWorldPosition,
     say,
     getState() {
       return state;
@@ -177,7 +343,25 @@ export function createCompanionActor(
       }
 
       const pos = root.position;
-      const player = runtime.playerPosition;
+      let player = runtime.playerPosition;
+      let playerForward = runtime.playerForward;
+
+      if (attachedFrame) {
+        attachedFrame.updateMatrixWorld(true);
+        _localPlayerPos.copy(runtime.playerPosition);
+        attachedFrame.worldToLocal(_localPlayerPos);
+        _tmpVecA.copy(runtime.playerPosition).add(runtime.playerForward);
+        attachedFrame.worldToLocal(_tmpVecA);
+        _localPlayerForward.subVectors(_tmpVecA, _localPlayerPos);
+        if (_localPlayerForward.lengthSq() > 1e-8) {
+          _localPlayerForward.normalize();
+        } else {
+          _localPlayerForward.set(0, 0, -1);
+        }
+        player = _localPlayerPos;
+        playerForward = _localPlayerForward;
+      }
+
       const distToPlayer = Math.hypot(player.x - pos.x, player.z - pos.z);
 
       let desiredX = pos.x;
@@ -207,8 +391,8 @@ export function createCompanionActor(
         moveSpeed = 1.4;
       } else if (state === 'follow') {
         if (distToPlayer > 3.2) {
-          desiredX = player.x - runtime.playerForward.x * 1.4;
-          desiredZ = player.z - runtime.playerForward.z * 1.4;
+          desiredX = player.x - playerForward.x * 1.4;
+          desiredZ = player.z - playerForward.z * 1.4;
           moveSpeed = Math.min(4.2, 2.2 + distToPlayer * 0.25);
         }
       }
@@ -226,8 +410,8 @@ export function createCompanionActor(
         let nextX = pos.x + dirX * step;
         let nextZ = pos.z + dirZ * step;
 
-        if (options.resolveObstacle) {
-          const direct = options.resolveObstacle(pos.x, pos.z, nextX, nextZ, currentBaseY);
+        const direct = resolveActiveObstacle(pos.x, pos.z, nextX, nextZ, currentBaseY);
+        if (direct) {
           if (direct.collided) {
             // Try tangential steering at +45°, -45°, +90°, -90° around the obstacle
             const baseAngle = Math.atan2(dirZ, dirX);
@@ -236,13 +420,14 @@ export function createCompanionActor(
             let bestProgress = Math.hypot(direct.x - pos.x, direct.z - pos.z);
             for (const offset of [Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2]) {
               const ang = baseAngle + offset;
-              const cand = options.resolveObstacle(
+              const cand = resolveActiveObstacle(
                 pos.x,
                 pos.z,
                 pos.x + Math.cos(ang) * step,
                 pos.z + Math.sin(ang) * step,
                 currentBaseY
               );
+              if (!cand) continue;
               const progress = Math.hypot(cand.x - pos.x, cand.z - pos.z);
               if (!cand.collided || progress > bestProgress + 0.01) {
                 steeredX = cand.x;
@@ -284,7 +469,7 @@ export function createCompanionActor(
         state === 'hold' && leadTarget && moveDist < 1.2
           ? Math.max(currentBaseY, leadTarget.y)
           : currentBaseY;
-      const targetGroundY = sampleHeight(pos.x, pos.z, referenceY);
+      const targetGroundY = sampleActiveFloorY(pos.x, pos.z, referenceY);
       currentBaseY = THREE.MathUtils.lerp(currentBaseY, targetGroundY, Math.min(1, dt * 10));
 
       const holdingOnTarget = state === 'hold' && isAtTarget(0.75);
