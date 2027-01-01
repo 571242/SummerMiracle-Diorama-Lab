@@ -327,6 +327,10 @@ function renderStage(entry: RegisteredDiorama): void {
         interactPrompt.classList.remove('hidden');
       }
     },
+    onCommandTargetFocus(spec) {
+      const isLocked = Boolean(spec) && runtime?.getCameraMode() === 'first-person';
+      crosshair.classList.toggle('locked', isLocked);
+    },
     onCameraModeChange(mode) {
       const isOrbit = mode === 'orbit';
       const isPhoto = mode === 'photo';
@@ -338,6 +342,9 @@ function renderStage(entry: RegisteredDiorama): void {
       cameraZoomGroup.classList.toggle('hidden', !isOrbit);
       photoFrame.classList.toggle('hidden', !isPhoto);
       crosshair.classList.toggle('hidden', mode !== 'first-person');
+      if (mode !== 'first-person') {
+        crosshair.classList.remove('locked');
+      }
     },
     onDiagnostics(diag) {
       diagPill.textContent = `FPS ${diag.fps} | Tris ${diag.triangles} | Pos (${diag.playerPosition.join(', ')})`;

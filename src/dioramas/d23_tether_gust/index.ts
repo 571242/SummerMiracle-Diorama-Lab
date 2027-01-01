@@ -769,6 +769,7 @@ export const d23TetherGust: DioramaModule = {
       });
 
       ctx.hud.setCustomActions(actions);
+      syncCommandTargets();
     };
 
     const completeBeat1 = () => {
@@ -850,110 +851,98 @@ export const d23TetherGust: DioramaModule = {
     // =========================================================================
     // 5. Co-op Dispatch ([F]) & Active Tether Tool ([Q] / Left Click)
     // =========================================================================
-    const issueCompanionCommand = (_info?: CompanionCommandInfo) => {
-      companionCmdCount++;
-      ctx.audio.playInteract();
-
-      if (glideController.getGlideState() === 'gliding' || glideController.getGlideState() === 'retreating') {
-        companion.say('我正在气流里滑翔呢，稳住牵引线别松手！');
-        return;
+    const dispatchGlideBeat1 = () => {
+      if (glideController.isColumnActive('d23_updraft_1')) {
+        companion.say('上升气流起来了！撑伞起飞，去二层西岬放绳梯！');
+        glideController.startGlide(
+          {
+            id: 'glide_beat1',
+            requiredColumnIds: ['d23_updraft_1'],
+            waypoints: [
+              new THREE.Vector3(-6.0, 0.0, 8.2),
+              new THREE.Vector3(-6.0, 4.4, 5.2),
+              new THREE.Vector3(-6.0, 3.0, -1.6)
+            ],
+            safeLedgePosition: new THREE.Vector3(-4.2, 0.0, 11.5),
+            speedMps: 6.2,
+            onComplete: completeBeat1,
+            onRetreat: () => {
+              ctx.audio.playRetreatCue?.();
+              companion.say('气流停了！我先滑回海滩安全区，拉满绞盘再试一次！');
+              ctx.hud.showToast('气流中断：同伴已安全滑回海滩，无软锁风险', 2800);
+            }
+          },
+          companion.root.position
+        );
+      } else {
+        companion.say('海崖太高上不去！先用牵引钩索 [Q] 拉动西侧风筝绞盘制造上升气流吧！');
+        ctx.hud.showToast('提示：瞄准西侧风筝绞盘按 [Q] 激活气流，再按 [F] 派同伴滑翔', 3200);
       }
+    };
 
-      // Beat 1: Glide from Beach Station to Tier 2 West Headland
-      if (!beat1Complete) {
-        if (glideController.isColumnActive('d23_updraft_1')) {
-          companion.say('上升气流起来了！撑伞起飞，去二层西岬放绳梯！');
-          glideController.startGlide(
-            {
-              id: 'glide_beat1',
-              requiredColumnIds: ['d23_updraft_1'],
-              waypoints: [
-                new THREE.Vector3(-6.0, 0.0, 8.2),
-                new THREE.Vector3(-6.0, 4.4, 5.2),
-                new THREE.Vector3(-6.0, 3.0, -1.6)
-              ],
-              safeLedgePosition: new THREE.Vector3(-4.2, 0.0, 11.5),
-              speedMps: 6.2,
-              onComplete: completeBeat1,
-              onRetreat: () => {
-                companion.say('气流停了！我先滑回海滩安全区，拉满绞盘再试一次！');
-                ctx.hud.showToast('气流中断：同伴已安全滑回海滩，无软锁风险', 2800);
-              }
-            },
-            companion.root.position
-          );
-        } else {
-          companion.say('海崖太高上不去！先用牵引钩索 [Q] 拉动西侧风筝绞盘制造上升气流吧！');
-          ctx.hud.showToast('提示：瞄准西侧风筝绞盘按 [Q] 激活气流，再按 [F] 派同伴滑翔', 3200);
-        }
-        return;
+    const dispatchGlideBeat2 = () => {
+      if (glideController.isColumnActive('d23_updraft_2')) {
+        companion.say('挡风板升起来了！拉紧配重别松手，我这就飞过裂谷！');
+        glideController.startGlide(
+          {
+            id: 'glide_beat2',
+            requiredColumnIds: ['d23_updraft_2'],
+            waypoints: [
+              new THREE.Vector3(-2.6, 3.0, -3.5),
+              new THREE.Vector3(1.0, 5.6, -4.0),
+              new THREE.Vector3(7.6, 3.0, -4.0)
+            ],
+            safeLedgePosition: new THREE.Vector3(-5.0, 3.0, -2.0),
+            speedMps: 4.8,
+            onComplete: completeBeat2,
+            onRetreat: () => {
+              ctx.audio.playRetreatCue?.();
+              companion.say('配重松开了、挡风板落下来啦！我借余风安全撤回西岬！');
+              ctx.hud.showToast('配重提前释放：同伴已乘余风安全撤回二层西岬', 3200);
+            }
+          },
+          companion.root.position
+        );
+      } else {
+        companion.say('挡风闸板还压着风道呢！用 [Q] 拉住西岬配重滑轮，再按 [F] 送我过崖！');
+        ctx.hud.showToast('提示：按 [Q] 拉住配重升起挡风板，再按 [F] 派同伴滑翔', 3200);
       }
+    };
 
-      // Beat 2: Glide across Wind Chasm while player holds counterweight
-      if (!beat2Complete) {
-        if (glideController.isColumnActive('d23_updraft_2')) {
-          companion.say('挡风板升起来了！拉紧配重别松手，我这就飞过裂谷！');
-          glideController.startGlide(
-            {
-              id: 'glide_beat2',
-              requiredColumnIds: ['d23_updraft_2'],
-              waypoints: [
-                new THREE.Vector3(-2.6, 3.0, -3.5),
-                new THREE.Vector3(1.0, 5.6, -4.0),
-                new THREE.Vector3(7.6, 3.0, -4.0)
-              ],
-              safeLedgePosition: new THREE.Vector3(-5.0, 3.0, -2.0),
-              speedMps: 4.8,
-              onComplete: completeBeat2,
-              onRetreat: () => {
-                companion.say('配重松开了、挡风板落下来啦！我借余风安全撤回西岬！');
-                ctx.hud.showToast('配重提前释放：同伴已乘余风安全撤回二层西岬', 3200);
-              }
-            },
-            companion.root.position
-          );
-        } else {
-          companion.say('挡风闸板还压着风道呢！用 [Q] 拉住西岬配重滑轮，再按 [F] 送我过崖！');
-          ctx.hud.showToast('提示：按 [Q] 拉住配重升起挡风板，再按 [F] 派同伴滑翔', 3200);
-        }
-        return;
+    const dispatchGlideBeat3 = () => {
+      if (
+        glideController.isColumnActive('d23_updraft_3a') &&
+        glideController.isColumnActive('d23_updraft_3b')
+      ) {
+        companion.say('两段导流热流接通了！一口气滑翔上观星山顶解锁缆车！');
+        glideController.startGlide(
+          {
+            id: 'glide_beat3_relay',
+            requiredColumnIds: ['d23_updraft_3a', 'd23_updraft_3b'],
+            waypoints: [
+              new THREE.Vector3(2.8, 3.0, -9.2),
+              new THREE.Vector3(0.0, 6.2, -11.5),
+              new THREE.Vector3(0.0, 8.2, -15.5),
+              new THREE.Vector3(0.0, 6.0, -20.5)
+            ],
+            safeLedgePosition: new THREE.Vector3(6.2, 3.0, -6.0),
+            speedMps: 5.4,
+            onComplete: completeBeat3,
+            onRetreat: () => {
+              ctx.audio.playRetreatCue?.();
+              companion.say('中继热流断了！我先滑回东崖安全平台！');
+              ctx.hud.showToast('中继气流中断：同伴已安全返回二层东崖', 3000);
+            }
+          },
+          companion.root.position
+        );
+      } else {
+        companion.say('需要把西风帆调到 45°、东风帆调到 -45°，两段热流才会连成山顶接力！');
+        ctx.hud.showToast('提示：用 [Q] 或 [E] 偏转东西双风帆至 45° / -45° 对齐热流', 3400);
       }
+    };
 
-      // Beat 3: Chained two-stage wind-vane thermal relay to Tier 3 Summit
-      if (!beat3Complete) {
-        if (
-          glideController.isColumnActive('d23_updraft_3a') &&
-          glideController.isColumnActive('d23_updraft_3b')
-        ) {
-          companion.say('两段导流热流接通了！一口气滑翔上观星山顶解锁缆车！');
-          glideController.startGlide(
-            {
-              id: 'glide_beat3_relay',
-              requiredColumnIds: ['d23_updraft_3a', 'd23_updraft_3b'],
-              waypoints: [
-                new THREE.Vector3(2.8, 3.0, -9.2),
-                new THREE.Vector3(0.0, 6.2, -11.5),
-                new THREE.Vector3(0.0, 8.2, -15.5),
-                new THREE.Vector3(0.0, 6.0, -20.5)
-              ],
-              safeLedgePosition: new THREE.Vector3(6.2, 3.0, -6.0),
-              speedMps: 5.4,
-              onComplete: completeBeat3,
-              onRetreat: () => {
-                companion.say('中继热流断了！我先滑回东崖安全平台！');
-                ctx.hud.showToast('中继气流中断：同伴已安全返回二层东崖', 3000);
-              }
-            },
-            companion.root.position
-          );
-        } else {
-          companion.say('需要把西风帆调到 45°、东风帆调到 -45°，两段热流才会连成山顶接力！');
-          ctx.hud.showToast('提示：用 [Q] 或 [E] 偏转东西双风帆至 45° / -45° 对齐热流', 3400);
-        }
-        return;
-      }
-
-      // Beat 4: Summit beacon celebration
+    const dispatchSummitRally = () => {
       router.setRoute(
         [
           {
@@ -964,6 +953,59 @@ export const d23TetherGust: DioramaModule = {
         ],
         { holdAtEnd: true }
       );
+    };
+
+    const issueCompanionCommand = (info?: CompanionCommandInfo) => {
+      companionCmdCount++;
+      if (ctx.audio.playCommandDispatch) {
+        ctx.audio.playCommandDispatch();
+      } else {
+        ctx.audio.playInteract();
+      }
+
+      if (glideController.getGlideState() === 'gliding' || glideController.getGlideState() === 'retreating') {
+        companion.say('我正在气流里滑翔呢，稳住牵引线别松手！');
+        return;
+      }
+
+      const aimedId = info?.targetId ?? ctx.getHoveredCommandTarget?.()?.id ?? null;
+      if (aimedId === 'd23_cmd_glide_b1' && !beat1Complete) {
+        dispatchGlideBeat1();
+        return;
+      }
+      if (aimedId === 'd23_cmd_glide_b2' && beat1Complete && !beat2Complete) {
+        dispatchGlideBeat2();
+        return;
+      }
+      if (aimedId === 'd23_cmd_glide_b3' && beat2Complete && !beat3Complete) {
+        dispatchGlideBeat3();
+        return;
+      }
+      if (aimedId === 'd23_cmd_summit_b4' && beat3Complete && !beat4Complete) {
+        dispatchSummitRally();
+        return;
+      }
+
+      // Beat 1: Glide from Beach Station to Tier 2 West Headland
+      if (!beat1Complete) {
+        dispatchGlideBeat1();
+        return;
+      }
+
+      // Beat 2: Glide across Wind Chasm while player holds counterweight
+      if (!beat2Complete) {
+        dispatchGlideBeat2();
+        return;
+      }
+
+      // Beat 3: Chained two-stage wind-vane thermal relay to Tier 3 Summit
+      if (!beat3Complete) {
+        dispatchGlideBeat3();
+        return;
+      }
+
+      // Beat 4: Summit beacon celebration
+      dispatchSummitRally();
     };
 
     const handleActiveToolUse = (info: ActiveToolUseInfo) => {
@@ -994,6 +1036,72 @@ export const d23TetherGust: DioramaModule = {
         refreshHud();
       }
     };
+
+    // Register static command targets once at setup (toggled via setCommandTargetEnabled on beat transitions)
+    ctx.registerCommandTarget?.({
+      id: 'd23_cmd_glide_b1',
+      label: '海岸上升气流',
+      actionVerb: '派同伴乘气流滑翔上西岬',
+      object: beat1AnchorRig.group,
+      position: new THREE.Vector3(-6.0, 1.5, 5.2),
+      ringPosition: new THREE.Vector3(-6.0, 0.0, 5.2),
+      arrivalPoint: new THREE.Vector3(-6.0, 3.0, -1.6),
+      safeRetreatAnchor: new THREE.Vector3(-4.2, 0.0, 11.5),
+      companionState: 'cross_hazard',
+      radius: 2.8,
+      ringRadius: 1.15,
+      enabled: true
+    });
+    ctx.registerCommandTarget?.({
+      id: 'd23_cmd_glide_b2',
+      label: '跨谷风道气流',
+      actionVerb: '派同伴乘跨谷气流飞往东崖',
+      object: beat2AnchorRig.group,
+      position: new THREE.Vector3(1.0, 3.6, -4.0),
+      ringPosition: new THREE.Vector3(1.0, 3.0, -4.0),
+      arrivalPoint: new THREE.Vector3(7.6, 3.0, -4.0),
+      safeRetreatAnchor: new THREE.Vector3(-5.0, 3.0, -2.0),
+      companionState: 'cross_hazard',
+      radius: 3.0,
+      ringRadius: 1.15,
+      enabled: false
+    });
+    ctx.registerCommandTarget?.({
+      id: 'd23_cmd_glide_b3',
+      label: '山顶热流中继',
+      actionVerb: '派同伴乘双段热流滑翔登顶',
+      object: vaneWestRig.group,
+      position: new THREE.Vector3(0.0, 4.2, -11.5),
+      ringPosition: new THREE.Vector3(0.0, 3.0, -11.5),
+      arrivalPoint: new THREE.Vector3(0.0, 6.0, -20.5),
+      safeRetreatAnchor: new THREE.Vector3(6.2, 3.0, -6.0),
+      companionState: 'cross_hazard',
+      radius: 3.2,
+      ringRadius: 1.2,
+      enabled: false
+    });
+    ctx.registerCommandTarget?.({
+      id: 'd23_cmd_summit_b4',
+      label: '山顶风筝信标',
+      actionVerb: '派同伴到山顶信标会合',
+      object: summitBeaconRig.group,
+      position: new THREE.Vector3(-1.4, 7.2, -22.2),
+      ringPosition: new THREE.Vector3(-1.4, 6.0, -22.2),
+      arrivalPoint: new THREE.Vector3(-1.4, 6.0, -22.2),
+      companionState: 'hold',
+      radius: 2.8,
+      ringRadius: 1.05,
+      enabled: false
+    });
+
+    function syncCommandTargets(): void {
+      ctx.setCommandTargetEnabled?.('d23_cmd_glide_b1', !beat1Complete);
+      ctx.setCommandTargetEnabled?.('d23_cmd_glide_b2', beat1Complete && !beat2Complete);
+      ctx.setCommandTargetEnabled?.('d23_cmd_glide_b3', beat2Complete && !beat3Complete);
+      ctx.setCommandTargetEnabled?.('d23_cmd_summit_b4', beat3Complete && !beat4Complete);
+    }
+
+    ctx.audio.startAmbience('wind');
 
     const unsubTool = ctx.onActiveToolUse?.(handleActiveToolUse);
     const unsubCompanion = ctx.onCompanionCommand?.(issueCompanionCommand);

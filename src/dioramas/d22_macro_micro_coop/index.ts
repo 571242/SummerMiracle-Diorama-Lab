@@ -8,7 +8,6 @@ import {
 import { disposeObjectTree } from '../../engine/palette';
 import type {
   ActiveToolUseInfo,
-  CommandTargetSpec,
   CompanionCommandInfo,
   CustomActionButton,
   DioramaContext,
@@ -37,9 +36,10 @@ const NON_BLOCKING_MICRO_PROP_IDS = [
   'd22_micro_ceramic_mug'
 ];
 
-const CMD_TARGET_DRAWER_PORTAL = 'd22_cmd_drawer_portal';
+const CMD_TARGET_DRAWER_HANDOFF = 'd22_cmd_drawer_handoff';
 const CMD_TARGET_INTERNAL_LATCH = 'd22_cmd_internal_latch';
-const CMD_TARGET_INNER_PROJECTOR = 'd22_cmd_inner_projector';
+const CMD_TARGET_INNER_HANDOFF = 'd22_cmd_inner_handoff';
+const CMD_TARGET_STAR_PROJECTOR = 'd22_cmd_star_projector';
 
 const PUZZLE_FLOOR_Y = 0.35;
 const OUTER_RING_INITIAL_ANGLE = Math.PI / 2; // 90 deg (misaligned)
@@ -556,9 +556,6 @@ export const d22MacroMicroCoop: DioramaModule = {
     let pulseAligned = false;
     let lastHandoff: FrameHandoffResult | null = null;
 
-    const scratchDrawerPortalWorld = new THREE.Vector3();
-    const scratchLatchWorld = new THREE.Vector3();
-    const scratchProjectorWorld = new THREE.Vector3();
     const scratchCompanionWorld = new THREE.Vector3();
 
     const getOuterDrawerAlignment = () =>
@@ -696,6 +693,7 @@ export const d22MacroMicroCoop: DioramaModule = {
         }
       ];
       ctx.hud.setCustomActions(actions);
+      syncCommandTargets();
     };
 
     const rotateOuterRingByDeg = (deg: number) => {
@@ -790,163 +788,115 @@ export const d22MacroMicroCoop: DioramaModule = {
       syncHud();
     };
 
-    const syncCommandTargets = () => {
-      if (typeof ctx.registerCommandTarget !== 'function') return;
+    const dispatchDrawerHandoff = () => {
+      const res = frameGraph.handoffCompanion(companion, 'drawer_atelier', {
+        viaPortals: ['outer_east', 'drawer_west'],
+        portalOptions: { maxDistanceM: 0.85, minFacingDot: 0.75 },
+        targetLocalPos: DRAWER_ENTRY_LOCAL,
+        speech: '门洞对齐了！我跨进抽屉工坊啦！'
+      });
+      lastHandoff = res;
+      if (res.ok) {
+        companionInDrawer = true;
+        ctx.audio.playChime(1);
+        ctx.hud.showToast('同伴已平滑跨帧进入抽屉工坊！', 2400);
+      } else {
+        ctx.audio.playInteract();
+        companion.say('门洞还没对上呢！先把外环转到 0° 并拉出 2m 抽屉！', 3.2);
+        ctx.hud.showToast('外环与抽屉门洞尚未对齐', 2000);
+      }
+      syncHud();
+    };
 
-      drawerGroup.updateMatrixWorld();
-      innerRingGroup.updateMatrixWorld();
+    const dispatchInternalLatch = () => {
+      companion.commandHold?.(
+        DRAWER_LATCH_LOCAL,
+        louverOpen
+          ? '我按住内部卡扣了！现在从外面旋转内环吧！'
+          : '我先站到卡扣旁，帮我拨开屋顶天窗照亮棘爪！',
+        'local'
+      );
+      if (ctx.audio.playCommandDispatch) {
+        ctx.audio.playCommandDispatch();
+      } else {
+        ctx.audio.playInteract();
+      }
+      syncHud();
+    };
 
-      scratchDrawerPortalWorld.copy(DRAWER_ENTRY_LOCAL);
-      drawerGroup.localToWorld(scratchDrawerPortalWorld);
+    const dispatchInnerRingHandoff = () => {
+      if (!starCoreDelivered) {
+        companion.say('内环门开了，但星核还没滚下来！先倾斜北侧重力滑槽吧！', 3.4);
+        ctx.audio.playInteract();
+        return;
+      }
+      const res = frameGraph.handoffCompanion(companion, 'ring_inner', {
+        viaPortals: ['drawer_west', 'inner_entry'],
+        portalOptions: { maxDistanceM: 1.5, minFacingDot: 0.75 },
+        targetLocalPos: INNER_PROJECTOR_LOCAL,
+        speech: '我进到内环了！马上把星核装进天文投影仪！'
+      });
+      lastHandoff = res;
+      if (res.ok) {
+        companionInInnerRing = true;
+        ctx.audio.playChime(3);
+      } else {
+        companion.say('内环门洞还没对齐，请再转一下内环！', 3.0);
+      }
+      syncHud();
+    };
 
-      scratchLatchWorld.copy(DRAWER_LATCH_LOCAL);
-      drawerGroup.localToWorld(scratchLatchWorld);
-
-      scratchProjectorWorld.copy(INNER_PROJECTOR_LOCAL);
-      innerRingGroup.localToWorld(scratchProjectorWorld);
-
-      const currentFrame = frameGraph.getCompanionFrameId();
-      const outerDrawerAlign = getOuterDrawerAlignment();
-
-      const specs: CommandTargetSpec[] = [
-        {
-          id: CMD_TARGET_DRAWER_PORTAL,
-          label: '抽屉工坊门洞',
-          actionVerb: outerDrawerAlign.aligned
-            ? '送同伴跨帧进入抽屉工坊'
-            : '先对齐外环与抽屉门洞再派入',
-          object: drawerFloor,
-          position: scratchDrawerPortalWorld.clone().add(new THREE.Vector3(0, 0.75, 0)),
-          ringPosition: scratchDrawerPortalWorld.clone(),
-          radius: 1.8,
-          ringRadius: 0.75,
-          enabled: currentFrame === 'ring_outer' && !domeUnlocked
-        },
-        {
-          id: CMD_TARGET_INTERNAL_LATCH,
-          label: '抽屉内部黄铜卡扣',
-          actionVerb: louverOpen ? '让同伴按住内部卡扣解锁内环' : '先开屋顶天窗照亮内卡扣再按住',
-          object: latchPin,
-          position: scratchLatchWorld.clone().add(new THREE.Vector3(0, 0.55, 0)),
-          ringPosition: scratchLatchWorld.clone(),
-          radius: 1.6,
-          ringRadius: 0.65,
-          enabled: currentFrame === 'drawer_atelier' && !innerRingAligned && !domeUnlocked
-        },
-        {
-          id: CMD_TARGET_INNER_PROJECTOR,
-          label: '内环机械星象投影仪',
-          actionVerb: starCoreDelivered
-            ? '派同伴进内环装入星核点亮穹顶'
-            : '先倾斜滑槽送入星核再派入内环',
-          object: projectorSphere,
-          position: scratchProjectorWorld.clone().add(new THREE.Vector3(0, 1.0, 0)),
-          ringPosition: scratchProjectorWorld.clone(),
-          radius: 1.9,
-          ringRadius: 0.85,
-          enabled:
-            ((currentFrame === 'drawer_atelier' && innerRingAligned) || currentFrame === 'ring_inner') &&
-            !domeUnlocked
-        }
-      ];
-
-      for (const spec of specs) {
-        ctx.registerCommandTarget(spec);
+    const dispatchStarProjector = () => {
+      companion.commandHold?.(INNER_PROJECTOR_LOCAL, '星核就位，准备开启天文穹顶！', 'local');
+      if (ctx.audio.playCommandDispatch) {
+        ctx.audio.playCommandDispatch();
+      } else {
+        ctx.audio.playInteract();
       }
     };
 
     const handleCompanionCommand = (info?: CompanionCommandInfo) => {
       companionCmdCount++;
       const currentFrame = frameGraph.getCompanionFrameId();
-      const targetId = info?.targetId ?? null;
+      const aimedId = info?.targetId ?? ctx.getHoveredCommandTarget?.()?.id ?? null;
+
+      // Prefer aimed registered command target when valid for current frame/beat
+      if (aimedId === CMD_TARGET_DRAWER_HANDOFF && currentFrame === 'ring_outer') {
+        dispatchDrawerHandoff();
+        return;
+      }
+      if (aimedId === CMD_TARGET_INTERNAL_LATCH && currentFrame === 'drawer_atelier' && !innerRingAligned) {
+        dispatchInternalLatch();
+        return;
+      }
+      if (aimedId === CMD_TARGET_INNER_HANDOFF && currentFrame === 'drawer_atelier' && innerRingAligned) {
+        dispatchInnerRingHandoff();
+        return;
+      }
+      if (aimedId === CMD_TARGET_STAR_PROJECTOR && currentFrame === 'ring_inner' && !domeUnlocked) {
+        dispatchStarProjector();
+        return;
+      }
 
       // Step 1: Companion in ring_outer -> cross into drawer_atelier once portals align
-      if (targetId === CMD_TARGET_DRAWER_PORTAL || (!targetId && currentFrame === 'ring_outer')) {
-        if (currentFrame !== 'ring_outer') {
-          ctx.audio.playInteract();
-          companion.say('我已经离开外环啦！', 2.4);
-          return;
-        }
-        const res = frameGraph.handoffCompanion(companion, 'drawer_atelier', {
-          viaPortals: ['outer_east', 'drawer_west'],
-          portalOptions: { maxDistanceM: 0.85, minFacingDot: 0.75 },
-          targetLocalPos: DRAWER_ENTRY_LOCAL,
-          speech: '门洞对齐了！我跨进抽屉工坊啦！'
-        });
-        lastHandoff = res;
-        if (res.ok) {
-          companionInDrawer = true;
-          ctx.audio.playChime(1);
-          ctx.hud.showToast('同伴已平滑跨帧进入抽屉工坊！', 2400);
-        } else {
-          ctx.audio.playInteract();
-          companion.say('门洞还没对上呢！先把外环转到 0° 并拉出 2m 抽屉！', 3.2);
-          ctx.hud.showToast('外环与抽屉门洞尚未对齐', 2000);
-        }
-        syncHud();
+      if (currentFrame === 'ring_outer') {
+        dispatchDrawerHandoff();
         return;
       }
 
-      // Step 2: Companion in drawer_atelier -> hold internal latch (Beat 3)
-      if (
-        targetId === CMD_TARGET_INTERNAL_LATCH ||
-        (!targetId && currentFrame === 'drawer_atelier' && !innerRingAligned)
-      ) {
-        if (currentFrame !== 'drawer_atelier') {
-          ctx.audio.playInteract();
-          companion.say('先让我跨进抽屉工坊才能按住内部卡扣！', 2.8);
+      // Step 2: Companion in drawer_atelier -> hold internal latch (Beat 3) OR cross into ring_inner (Beat 4)
+      if (currentFrame === 'drawer_atelier') {
+        if (!innerRingAligned) {
+          dispatchInternalLatch();
           return;
         }
-        companion.commandHold?.(
-          DRAWER_LATCH_LOCAL,
-          louverOpen
-            ? '我按住内部卡扣了！现在从外面旋转内环吧！'
-            : '我先站到卡扣旁，帮我拨开屋顶天窗照亮棘爪！',
-          'local'
-        );
-        ctx.audio.playInteract();
-        syncHud();
+        dispatchInnerRingHandoff();
         return;
       }
 
-      // Step 3: Companion in drawer_atelier (inner aligned) -> cross into ring_inner, or in ring_inner -> socket star core
-      if (
-        targetId === CMD_TARGET_INNER_PROJECTOR ||
-        (!targetId && (currentFrame === 'drawer_atelier' || currentFrame === 'ring_inner'))
-      ) {
-        if (currentFrame === 'drawer_atelier') {
-          if (!innerRingAligned) {
-            companion.say('内环还没对齐呢！先开天窗按住卡扣并旋转内环！', 3.2);
-            ctx.audio.playInteract();
-            return;
-          }
-          if (!starCoreDelivered) {
-            companion.say('内环门开了，但星核还没滚下来！先倾斜北侧重力滑槽吧！', 3.4);
-            ctx.audio.playInteract();
-            return;
-          }
-
-          const res = frameGraph.handoffCompanion(companion, 'ring_inner', {
-            viaPortals: ['drawer_west', 'inner_entry'],
-            portalOptions: { maxDistanceM: 1.5, minFacingDot: 0.75 },
-            targetLocalPos: INNER_PROJECTOR_LOCAL,
-            speech: '我进到内环了！马上把星核装进天文投影仪！'
-          });
-          lastHandoff = res;
-          if (res.ok) {
-            companionInInnerRing = true;
-            ctx.audio.playChime(3);
-          } else {
-            companion.say('内环门洞还没对齐，请再转一下内环！', 3.0);
-          }
-          syncHud();
-          return;
-        }
-
-        if (currentFrame === 'ring_inner' && !domeUnlocked) {
-          companion.commandHold?.(INNER_PROJECTOR_LOCAL, '星核就位，准备开启天文穹顶！', 'local');
-          ctx.audio.playInteract();
-        }
+      // Step 3: Companion in ring_inner -> socket star core
+      if (currentFrame === 'ring_inner' && !domeUnlocked) {
+        dispatchStarProjector();
       }
     };
 
@@ -996,10 +946,75 @@ export const d22MacroMicroCoop: DioramaModule = {
       onInteract: () => toggleChute()
     });
 
+    // === Register Static Command Targets Once at Setup ===
+    ctx.registerCommandTarget?.({
+      id: CMD_TARGET_DRAWER_HANDOFF,
+      label: '东侧抽屉门洞',
+      actionVerb: '指挥同伴跨入抽屉工坊',
+      object: drawerGroup,
+      position: new THREE.Vector3(3.6, 1.0, 0),
+      ringPosition: new THREE.Vector3(3.6, 0.0, 0),
+      companionState: 'sprint',
+      radius: 2.2,
+      ringRadius: 0.95,
+      enabled: true
+    });
+    ctx.registerCommandTarget?.({
+      id: CMD_TARGET_INTERNAL_LATCH,
+      label: '抽屉内黄铜卡扣',
+      actionVerb: '指挥同伴按住内部卡扣',
+      object: latchPin,
+      position: new THREE.Vector3(4.0, 1.0, 0),
+      ringPosition: new THREE.Vector3(4.0, 0.0, 0),
+      companionState: 'hold',
+      radius: 2.2,
+      ringRadius: 0.9,
+      enabled: false
+    });
+    ctx.registerCommandTarget?.({
+      id: CMD_TARGET_INNER_HANDOFF,
+      label: '内环入口门洞',
+      actionVerb: '指挥同伴跨入内环星象室',
+      object: innerRingGroup,
+      position: new THREE.Vector3(1.5, 1.0, 0),
+      ringPosition: new THREE.Vector3(1.5, 0.0, 0),
+      companionState: 'sprint',
+      radius: 2.0,
+      ringRadius: 0.95,
+      enabled: false
+    });
+    ctx.registerCommandTarget?.({
+      id: CMD_TARGET_STAR_PROJECTOR,
+      label: '天文星象投影仪',
+      actionVerb: '指挥同伴装入星核点亮穹顶',
+      object: projectorSphere,
+      position: new THREE.Vector3(0, 1.5, 0),
+      ringPosition: new THREE.Vector3(0, 0.0, 0),
+      companionState: 'hold',
+      radius: 2.0,
+      ringRadius: 0.95,
+      enabled: false
+    });
+
+    function syncCommandTargets(): void {
+      const currentFrame = frameGraph.getCompanionFrameId();
+      ctx.setCommandTargetEnabled?.(CMD_TARGET_DRAWER_HANDOFF, currentFrame === 'ring_outer' && !domeUnlocked);
+      ctx.setCommandTargetEnabled?.(
+        CMD_TARGET_INTERNAL_LATCH,
+        currentFrame === 'drawer_atelier' && !innerRingAligned && !domeUnlocked
+      );
+      ctx.setCommandTargetEnabled?.(
+        CMD_TARGET_INNER_HANDOFF,
+        currentFrame === 'drawer_atelier' && innerRingAligned && !domeUnlocked
+      );
+      ctx.setCommandTargetEnabled?.(CMD_TARGET_STAR_PROJECTOR, currentFrame === 'ring_inner' && !domeUnlocked);
+    }
+
+    ctx.audio.startAmbience('bells');
+
     const unsubTool = ctx.onActiveToolUse?.((_info: ActiveToolUseInfo) => {
       triggerInspectionPulse();
     });
-
     const unsubCompanion = ctx.onCompanionCommand?.((info) => {
       handleCompanionCommand(info);
     });
@@ -1131,7 +1146,6 @@ export const d22MacroMicroCoop: DioramaModule = {
 
       outerConsoleWheel.rotation.z = frameGraph.getRingAngle('ring_outer');
       innerGear.rotation.z = frameGraph.getRingAngle('ring_inner');
-      syncCommandTargets();
     };
 
     const debugHandle: D22DebugHandle = {
@@ -1287,9 +1301,10 @@ export const d22MacroMicroCoop: DioramaModule = {
       dispose() {
         unsubTool?.();
         unsubCompanion?.();
-        ctx.unregisterCommandTarget?.(CMD_TARGET_DRAWER_PORTAL);
+        ctx.unregisterCommandTarget?.(CMD_TARGET_DRAWER_HANDOFF);
         ctx.unregisterCommandTarget?.(CMD_TARGET_INTERNAL_LATCH);
-        ctx.unregisterCommandTarget?.(CMD_TARGET_INNER_PROJECTOR);
+        ctx.unregisterCommandTarget?.(CMD_TARGET_INNER_HANDOFF);
+        ctx.unregisterCommandTarget?.(CMD_TARGET_STAR_PROJECTOR);
         companion.detachFromFrame?.(ctx.scene);
         ctx.hud.setCustomActions([]);
         atmosphere?.dispose();

@@ -1,0 +1,247 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d09_firefly_shrine_garden",
+  "title": "D09 · 夏祭萤火虫神社阶梯（Firefly Shrine Garden Co-op）",
+  "archetype": "spiral_climb",
+  "gridM": 2,
+  "minPassageClearanceM": 2,
+  "boundsRadiusM": 46,
+  "placements": [
+    {
+      "id": "d09_torii_entrance",
+      "semanticId": "exp_shrine_torii_gate",
+      "position": [0, 0, 18],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Shrine torii entrance welcoming players into the twilight firefly steps"
+    },
+    {
+      "id": "d09_koi_basin",
+      "semanticId": "garden_koi_water_basin",
+      "position": [-6, 0, 14],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Garden koi water basin where the calico cat rests"
+    },
+    {
+      "id": "d09_calico_cat",
+      "semanticId": "fauna_cat_calico_sit",
+      "position": [-4, 0, 16],
+      "rotationYDeg": 35,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Shrine calico cat that triggers companion curious idle dialogue"
+    },
+    {
+      "id": "d09_lantern_tier1_west",
+      "semanticId": "exp_shrine_stone_lantern_tall",
+      "position": [-4, 0, 10],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 1 companion stone lantern on Tier 1 courtyard"
+    },
+    {
+      "id": "d09_lantern_tier1_east",
+      "semanticId": "exp_shrine_stone_lantern_tall",
+      "position": [4, 0, 10],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 1 player stone lantern on Tier 1 courtyard"
+    },
+    {
+      "id": "d09_iron_gate_tier1",
+      "semanticId": "garden_arched_iron_gate",
+      "position": [0, 0, 8],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Garden iron archway opening onto the mossy shrine stairway"
+    },
+    {
+      "id": "d09_bamboo_west",
+      "semanticId": "exp_nat_bamboo_grove_cluster",
+      "position": [-10, 0, 12],
+      "role": "foliage",
+      "groundSnap": true,
+      "notes": "Bamboo grove flanking Tier 1 west edge"
+    },
+    {
+      "id": "d09_bamboo_east",
+      "semanticId": "exp_nat_bamboo_grove_cluster",
+      "position": [10, 0, 12],
+      "role": "foliage",
+      "groundSnap": true,
+      "notes": "Bamboo grove flanking Tier 1 east edge"
+    },
+    {
+      "id": "d09_hydrangea_west",
+      "semanticId": "exp_nat_hydrangea_bush",
+      "position": [-8, 0, 18],
+      "role": "foliage",
+      "groundSnap": true,
+      "notes": "Summer hydrangea bush beside torii entrance"
+    },
+    {
+      "id": "d09_hydrangea_east",
+      "semanticId": "exp_nat_hydrangea_bush",
+      "position": [8, 0, 18],
+      "role": "foliage",
+      "groundSnap": true,
+      "notes": "Summer hydrangea bush beside torii entrance"
+    },
+    {
+      "id": "d09_moss_stones_1",
+      "semanticId": "clutter_moss_cushion_stones",
+      "position": [-6, 0, 10],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Mossy cushion stones along shrine path"
+    },
+    {
+      "id": "d09_fallen_leaves_1",
+      "semanticId": "clutter_fallen_leaves_patch_a",
+      "position": [6, 0, 14],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Fallen leaves scatter near east bamboo"
+    },
+    {
+      "id": "d09_fairy_jars_1",
+      "semanticId": "decor_fairy_light_mason_jars",
+      "position": [6, 0, 10],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Warm fairy light mason jars welcoming summer festival night"
+    },
+    {
+      "id": "d09_stepping_arc",
+      "semanticId": "exp_nat_mossy_stepping_arc",
+      "position": [0, 0, 12],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "Mossy stepping arc leading to the shrine gate"
+    },
+    {
+      "id": "d09_ema_wish_rack",
+      "semanticId": "exp_ema_wish_rack",
+      "position": [6, 0, -4],
+      "rotationYDeg": -25,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Tier 2 wooden ema wish rack inspected by curious companion"
+    },
+    {
+      "id": "d09_citrus_trellis",
+      "semanticId": "garden_citrus_trellis_arch",
+      "position": [-6, 0, -4],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Tier 2 citrus trellis arch framing the west lantern"
+    },
+    {
+      "id": "d09_lantern_tier2_west",
+      "semanticId": "exp_shrine_stone_lantern_tall",
+      "position": [-6, 0, -8],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 2 companion stone lantern on Tier 2 Ema Courtyard"
+    },
+    {
+      "id": "d09_lantern_tier2_east",
+      "semanticId": "exp_shrine_stone_lantern_tall",
+      "position": [6, 0, -8],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 2 player stone lantern on Tier 2 Ema Courtyard"
+    },
+    {
+      "id": "d09_swing_bench",
+      "semanticId": "garden_white_swing_bench",
+      "position": [-10, 0, -2],
+      "rotationYDeg": 60,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "White garden swing bench overlooking the bamboo grove"
+    },
+    {
+      "id": "d09_petal_scatter",
+      "semanticId": "clutter_petal_scatter_patch",
+      "position": [0, 0, -6],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Scattered summer petals across Tier 2 courtyard"
+    },
+    {
+      "id": "d09_mushroom_log",
+      "semanticId": "clutter_mushroom_log_mini",
+      "position": [-8, 0, -10],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Mossy mushroom log along forest border"
+    },
+    {
+      "id": "d09_wind_chime",
+      "semanticId": "decor_bamboo_wind_chime_window",
+      "position": [8, 0, -2],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Bamboo wind chime beside the ema wish rack"
+    },
+    {
+      "id": "d09_incense_holder",
+      "semanticId": "decor_ceramic_incense_holder",
+      "position": [4, 0, -10],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Ceramic summer incense holder"
+    },
+    {
+      "id": "d09_willow_tree",
+      "semanticId": "exp_nat_weeping_willow",
+      "position": [-10, 0, -24],
+      "role": "foliage",
+      "groundSnap": true,
+      "notes": "Weeping willow sheltering the upper Firefly Sanctuary"
+    },
+    {
+      "id": "d09_orangery_sanctuary",
+      "semanticId": "garden_glass_orangery_dome",
+      "position": [0, 0, -26],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Tier 3 Firefly Sanctuary pavilion dome"
+    },
+    {
+      "id": "d09_lantern_tier3_west",
+      "semanticId": "exp_shrine_stone_lantern_tall",
+      "position": [-4, 0, -22],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 3 companion sanctuary lantern"
+    },
+    {
+      "id": "d09_lantern_tier3_east",
+      "semanticId": "exp_shrine_stone_lantern_tall",
+      "position": [4, 0, -22],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 3 player sanctuary lantern"
+    },
+    {
+      "id": "d09_jute_rug",
+      "semanticId": "decor_woven_jute_round_rug",
+      "position": [0, 0, -22],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Cozy woven jute rug at the sanctuary overlook"
+    },
+    {
+      "id": "d09_firefly_swarm",
+      "semanticId": "fauna_firefly_glow_swarm",
+      "position": [0, 0, -24],
+      "role": "effect",
+      "groundSnap": true,
+      "notes": "Firefly glow swarm hovering at the sanctuary heart"
+    }
+  ],
+  "requestedAssets": []
+}
