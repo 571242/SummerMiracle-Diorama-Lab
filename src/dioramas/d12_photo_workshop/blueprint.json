@@ -1,0 +1,212 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d12_photo_workshop",
+  "title": "D12 · 实体化相机工坊（Viewfinder Photo Workshop Co-op）",
+  "archetype": "sunken_arcade",
+  "gridM": 2,
+  "minPassageClearanceM": 2,
+  "boundsRadiusM": 42,
+  "placements": [
+    {
+      "id": "d12_workshop_easel",
+      "semanticId": "exp_camera_workshop_easel",
+      "position": [-4, 0, 10],
+      "rotationYDeg": 25,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 1 camera workshop easel illuminated by companion"
+    },
+    {
+      "id": "d12_reflector_umbrella",
+      "semanticId": "photo_studio_reflector_umbrella",
+      "position": [6, 0, 10],
+      "rotationYDeg": -30,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Studio reflector umbrella lighting the bridge blueprint"
+    },
+    {
+      "id": "d12_tripod_lamp",
+      "semanticId": "photo_vintage_tripod_lamp",
+      "position": [-8, 0, 12],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Vintage studio tripod lamp"
+    },
+    {
+      "id": "d12_cozy_sofa",
+      "semanticId": "exp_int_cozy_sofa_loveseat",
+      "position": [-10, 0, 16],
+      "rotationYDeg": 90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Cozy workshop lounge sofa"
+    },
+    {
+      "id": "d12_espresso_bar",
+      "semanticId": "exp_int_cafe_espresso_bar",
+      "position": [10, 0, 14],
+      "rotationYDeg": -90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Atelier espresso bar counter"
+    },
+    {
+      "id": "d12_gramophone",
+      "semanticId": "exp_int_gramophone_stand",
+      "position": [10, 0, 18],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Warm gramophone stand in the studio lounge"
+    },
+    {
+      "id": "d12_window_daybed",
+      "semanticId": "exp_int_window_daybed_nook",
+      "position": [-10, 0, 8],
+      "rotationYDeg": 90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Sunlit window daybed nook"
+    },
+    {
+      "id": "d12_desk_typewriter",
+      "semanticId": "exp_desk_retro_typewriter",
+      "position": [6, 0, 16],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Retro typewriter on studio desk corner"
+    },
+    {
+      "id": "d12_desk_boombox",
+      "semanticId": "exp_desk_cassette_boombox",
+      "position": [-6, 0, 16],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Cassette boombox playing lofi atelier tracks"
+    },
+    {
+      "id": "d12_desk_bonsai",
+      "semanticId": "exp_desk_mini_bonsai_pot",
+      "position": [4, 0, 12],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Mini desktop bonsai pot"
+    },
+    {
+      "id": "d12_desk_snowglobe",
+      "semanticId": "exp_desk_snowglobe_lighthouse",
+      "position": [-6, 0, 12],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Lighthouse snowglobe photographic subject"
+    },
+    {
+      "id": "d12_desk_globe_brass",
+      "semanticId": "exp_desk_table_globe_brass",
+      "position": [8, 0, 12],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Brass table globe"
+    },
+    {
+      "id": "d12_photo_bokeh_lens",
+      "semanticId": "photo_heart_bokeh_lens_kit",
+      "position": [-2, 0, 12],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Heart bokeh lens kit on studio floor"
+    },
+    {
+      "id": "d12_photo_film_tray",
+      "semanticId": "photo_retro_film_canister_tray",
+      "position": [2, 0, 12],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Retro 35mm film canister tray"
+    },
+    {
+      "id": "d12_spiral_loft_stairs",
+      "semanticId": "exp_int_spiral_loft_stairs",
+      "position": [-2, 0, -10],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "Beat 2 architectural stair motif photographed to materialize the mezzanine ramp"
+    },
+    {
+      "id": "d12_photo_prism",
+      "semanticId": "photo_rainbow_crystal_prism",
+      "position": [2, 0, -8],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 2 crystal prism aligned by companion beside the loft stair"
+    },
+    {
+      "id": "d12_posing_stool",
+      "semanticId": "photo_pastel_posing_stool",
+      "position": [2, 0, -6],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Studio posing stool"
+    },
+    {
+      "id": "d12_painting_corner",
+      "semanticId": "exp_int_painting_studio_corner",
+      "position": [10, 0, -6],
+      "rotationYDeg": -90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "North annex painting studio corner"
+    },
+    {
+      "id": "d12_wardrobe_armoire",
+      "semanticId": "exp_int_wardrobe_armoire",
+      "position": [-10, 0, -10],
+      "rotationYDeg": 90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Mezzanine costume & prop wardrobe armoire"
+    },
+    {
+      "id": "d12_vanity_mirror",
+      "semanticId": "exp_int_vanity_mirror_table",
+      "position": [-10, 0, -6],
+      "rotationYDeg": 90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "West mezzanine vanity mirror table"
+    },
+    {
+      "id": "d12_starry_projector",
+      "semanticId": "photo_starry_dome_projector",
+      "position": [-6, 0, -8],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 3 starry dome projector on West Mezzanine"
+    },
+    {
+      "id": "d12_polaroid_string",
+      "semanticId": "photo_polaroid_drying_string",
+      "position": [8, 0, -10],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "East Mezzanine Polaroid exhibition string"
+    },
+    {
+      "id": "d12_desk_music_box",
+      "semanticId": "exp_desk_music_box_carousel",
+      "position": [8, 0, -6],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "East Mezzanine carousel music box prize"
+    },
+    {
+      "id": "d12_photo_acrylic_frames",
+      "semanticId": "photo_acrylic_cube_frame_trio",
+      "position": [10, 0, -8],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Acrylic cube photo frame display"
+    }
+  ],
+  "requestedAssets": []
+}

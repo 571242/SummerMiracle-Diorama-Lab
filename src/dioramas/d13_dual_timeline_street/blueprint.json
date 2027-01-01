@@ -1,0 +1,217 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d13_dual_timeline_street",
+  "title": "D13 · 时光回响旧商店街（1998 vs Ruin Dual-Timeline Street）",
+  "archetype": "sunken_arcade",
+  "gridM": 2,
+  "minPassageClearanceM": 2,
+  "boundsRadiusM": 56,
+  "placements": [
+    {
+      "id": "d13_bus_stop",
+      "semanticId": "exp_campus_bus_stop_shelter",
+      "position": [-6, 0, 14],
+      "rotationYDeg": 90,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 1 1998 bus stop shelter housing the arcade power relay"
+    },
+    {
+      "id": "d13_utility_pole",
+      "semanticId": "clutter_poster_utility_pole",
+      "position": [6, 0, 18],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Retro poster utility pole along the shopping street entrance"
+    },
+    {
+      "id": "d13_leaning_bike",
+      "semanticId": "clutter_leaning_shared_bike",
+      "position": [6, 0, 14],
+      "rotationYDeg": -25,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Leaning shared bicycle outside the closed arcade shutter"
+    },
+    {
+      "id": "d13_mail_drop",
+      "semanticId": "clutter_weathered_mail_drop",
+      "position": [-6, 0, 18],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Weathered street mail drop"
+    },
+    {
+      "id": "d13_milk_crates",
+      "semanticId": "clutter_plastic_milk_crates",
+      "position": [8, 0, 10],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Stacked plastic milk crates outside shopfront"
+    },
+    {
+      "id": "d13_trash_bins",
+      "semanticId": "clutter_street_trash_bin_pair",
+      "position": [-8, 0, 10],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Pair of Japanese street recycling bins"
+    },
+    {
+      "id": "d13_broom_lean",
+      "semanticId": "clutter_broom_dustpan_lean",
+      "position": [6, 0, 12],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Shopkeeper broom and dustpan"
+    },
+    {
+      "id": "d13_newspapers",
+      "semanticId": "clutter_folded_newspapers_bundle",
+      "position": [-4, 0, 16],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "1998 summer newspaper bundle"
+    },
+    {
+      "id": "d13_mem_ticket_case",
+      "semanticId": "mem_vintage_train_ticket_case",
+      "position": [-4, 0, 14],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "1998 vintage seaside train ticket keepsake"
+    },
+    {
+      "id": "d13_mem_ramune_jar",
+      "semanticId": "mem_glass_marbles_ramune_jar",
+      "position": [4, 0, 16],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Glass marbles ramune jar keepsake"
+    },
+    {
+      "id": "d13_ac_unit",
+      "semanticId": "clutter_ac_unit_drip_basin",
+      "position": [-8, 0, 2],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Humming summer AC unit in mid arcade"
+    },
+    {
+      "id": "d13_rainwater_barrel",
+      "semanticId": "clutter_rainwater_catch_barrel",
+      "position": [8, 0, 2],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Rainwater catch barrel beside shutter alley"
+    },
+    {
+      "id": "d13_rusted_grate",
+      "semanticId": "clutter_rusted_drain_grate",
+      "position": [0, 0, 4],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Rusted street drain grate marking the arcade center"
+    },
+    {
+      "id": "d13_hanging_vines",
+      "semanticId": "clutter_corner_hanging_vines",
+      "position": [-8, 0, -4],
+      "role": "foliage",
+      "groundSnap": true,
+      "notes": "Overgrown hanging vines reclaiming the ruin arcade"
+    },
+    {
+      "id": "d13_brick_paint_cans",
+      "semanticId": "clutter_brick_stack_paint_cans",
+      "position": [8, 0, -4],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Brick stack and faded paint cans"
+    },
+    {
+      "id": "d13_chalkboard_wall",
+      "semanticId": "exp_campus_chalkboard_wall",
+      "position": [6, 0, -8],
+      "rotationYDeg": -90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Summer 1998 nostalgic message chalkboard wall"
+    },
+    {
+      "id": "d13_shoe_lockers",
+      "semanticId": "exp_campus_shoe_locker_bank",
+      "position": [-6, 0, -8],
+      "rotationYDeg": 90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Retro arcade/campus locker bank"
+    },
+    {
+      "id": "d13_upright_piano",
+      "semanticId": "exp_campus_piano_upright",
+      "position": [-4, 0, -10],
+      "rotationYDeg": 20,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 2 rooftop upright piano anchor linking Ruin ramp and 1998 skywalk"
+    },
+    {
+      "id": "d13_mem_compass",
+      "semanticId": "mem_copper_compass_enamel_case",
+      "position": [4, 0, -10],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Copper compass memory keepsake on rooftop deck"
+    },
+    {
+      "id": "d13_mem_lighthouse_lamp",
+      "semanticId": "mem_ceramic_lighthouse_lamp",
+      "position": [-6, 0, -12],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Ceramic lighthouse lamp keepsake"
+    },
+    {
+      "id": "d13_water_tank",
+      "semanticId": "exp_campus_rooftop_water_tank",
+      "position": [8, 0, -22],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Classic Japanese rooftop water tank silhouette"
+    },
+    {
+      "id": "d13_carousel_gazebo",
+      "semanticId": "exp_campus_carousel_gazebo",
+      "position": [-8, 0, -22],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "Nostalgic summer carousel gazebo overlooking the town"
+    },
+    {
+      "id": "d13_starlight_bench",
+      "semanticId": "exp_campus_starlight_arch_bench",
+      "position": [0, 0, -24],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 3 Starlight Arch Bench for Dual-Timeline Convergence finale"
+    },
+    {
+      "id": "d13_mem_diary_key",
+      "semanticId": "mem_ribbon_wrapped_diary_key",
+      "position": [2, 0, -22],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Ribbon-wrapped 1998 diary key keepsake"
+    },
+    {
+      "id": "d13_mem_music_locket",
+      "semanticId": "mem_seashell_music_locket",
+      "position": [-2, 0, -22],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Seashell music locket keepsake"
+    }
+  ],
+  "requestedAssets": []
+}
