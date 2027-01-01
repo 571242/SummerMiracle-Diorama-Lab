@@ -46,15 +46,23 @@ const d08BookshopObservatory: DioramaModule = {
 
     // Register & build Godot-aligned modular kit pieces from blueprint.json;
     // skip custom hero/furniture pieces that we build with rich interactive geometry below.
-    ctx.applyBlueprint(blueprintData as DioramaBlueprint, [
-      'miniature_desk',
-      'bookshelf_west',
-      'bookshelf_east',
-      'reading_lamp',
-      'rooftop_starbridge',
-      'astrolabe_turntable',
-      'observatory_dome'
-    ]);
+    // Exclude rotating bridge/turntable from static auto-colliders since we bind dynamic volumes below.
+    ctx.applyBlueprint(
+      blueprintData as DioramaBlueprint,
+      [
+        'miniature_desk',
+        'bookshelf_west',
+        'bookshelf_east',
+        'reading_lamp',
+        'rooftop_starbridge',
+        'astrolabe_turntable',
+        'observatory_dome'
+      ],
+      {
+        autoCollide: true,
+        excludeCollisionIds: ['rooftop_starbridge', 'astrolabe_turntable']
+      }
+    );
 
     // Deep twilight-indigo evening sky contrasting with the warm amber bookshop interior
     ctx.scene.background = new THREE.Color(0x232d54);
@@ -146,6 +154,15 @@ const d08BookshopObservatory: DioramaModule = {
     const windowGlass = new THREE.Mesh(new THREE.PlaneGeometry(5.1, 1.94), glassMat);
     windowGlass.position.set(-1.2, 1.75, 2.0);
     roomGroup.add(windowGlass);
+
+    // Explicit solid wall & panoramic bay window BlockingVolumes (balcony doorway x=2..4 stays open)
+    ctx.collision?.addBlocker({ id: 'd08_wall_west', center: [-5.0, 0, 6.0], size: [0.24, 3.0, 8.2] });
+    ctx.collision?.addBlocker({ id: 'd08_wall_east', center: [5.0, 0, 6.0], size: [0.24, 3.0, 8.2] });
+    ctx.collision?.addBlocker({ id: 'd08_wall_south', center: [0, 0, 10.0], size: [10.2, 3.0, 0.24] });
+    ctx.collision?.addBlocker({ id: 'd08_wall_north_west_pier', center: [-4.4, 0, 2.0], size: [1.2, 3.0, 0.26] });
+    ctx.collision?.addBlocker({ id: 'd08_bay_window_glass', center: [-1.2, 0, 2.0], size: [5.2, 3.0, 0.3] });
+    ctx.collision?.addBlocker({ id: 'd08_wall_north_mid_pier', center: [1.7, 0, 2.0], size: [0.6, 3.0, 0.26] });
+    ctx.collision?.addBlocker({ id: 'd08_wall_north_east_pier', center: [4.5, 0, 2.0], size: [1.0, 3.0, 0.26] });
 
     // Ceiling timber beams + roof perimeter (open skylight panel over center so orbit view looks crisp too)
     for (const bz of [2.5, 4.5, 6.5, 8.5]) {
@@ -579,6 +596,45 @@ const d08BookshopObservatory: DioramaModule = {
       d.macroGroup.rotation.y = d.currentRad;
     }
 
+    // Dynamic walkable decks and alignment-gated barriers for rotating starbridge & astrolabe turntable
+    ctx.collision?.addWalkable({
+      id: 'd08_starbridge_deck',
+      kind: 'platform',
+      center: [0, -0.2, -3],
+      size: [2.0, 0.28, 6.0],
+      object: macroStarbridge,
+      localOffset: [0, -0.2, 0],
+      enabled: false
+    });
+    ctx.collision?.addWalkable({
+      id: 'd08_astrolabe_deck',
+      kind: 'platform',
+      center: [0, -0.24, -8],
+      size: [4.0, 0.32, 4.0],
+      object: macroAstrolabe,
+      localOffset: [0, -0.24, 0],
+      enabled: false
+    });
+    ctx.collision?.addBlocker({
+      id: 'd08_starbridge_gate',
+      center: [0, 0, -0.15],
+      size: [2.0, 1.8, 0.3],
+      enabled: true
+    });
+    ctx.collision?.addBlocker({
+      id: 'd08_astrolabe_gate',
+      center: [0, 0, -6.0],
+      size: [2.0, 1.8, 0.3],
+      enabled: true
+    });
+
+    const syncBridgeColliders = () => {
+      ctx.collision?.setWalkableEnabled('d08_starbridge_deck', dials[0].aligned);
+      ctx.collision?.setBlockerEnabled('d08_starbridge_gate', !dials[0].aligned);
+      ctx.collision?.setWalkableEnabled('d08_astrolabe_deck', dials[1].aligned);
+      ctx.collision?.setBlockerEnabled('d08_astrolabe_gate', !dials[1].aligned);
+    };
+
     let walkwayAligned = false;
     let stargazingCompleted = false;
     let photoShimmerTriggered = false;
@@ -648,6 +704,7 @@ const d08BookshopObservatory: DioramaModule = {
       dial.targetRad += Math.PI / 2;
       dial.aligned = dial.stepIndex === 0;
 
+      syncBridgeColliders();
       updateDialVisualState(dial);
       ctx.audio.playChime(dial.aligned ? dial.chimeStep + 1 : dial.chimeStep);
 

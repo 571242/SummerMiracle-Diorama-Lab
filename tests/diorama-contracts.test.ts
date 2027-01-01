@@ -9,8 +9,10 @@ import {
   buildFromBlueprint,
   exportBlueprintJson,
   getAllGodotKitFootprints,
+  registerBlueprintColliders,
   type DioramaBlueprint
 } from '../src/engine/blueprint';
+import { CollisionWorld } from '../src/engine/collision';
 import { createCompanionActor } from '../src/engine/companion';
 import { LOFI_SUMMER_PALETTE, createMaterialToolkit, disposeObjectTree } from '../src/engine/palette';
 import type { DioramaContext, DioramaHudBridge, InteractableSpec, RuntimeState } from '../src/engine/types';
@@ -26,6 +28,7 @@ function createMockContext(scene: THREE.Scene, camera: THREE.PerspectiveCamera) 
   const assets = createAssetToolkit(materials);
   const interactables = new Map<string, InteractableSpec>();
   const companions: ReturnType<typeof createCompanionActor>[] = [];
+  const collision = new CollisionWorld();
   let terrainHeight: (x: number, z: number) => number = () => 0;
   let activeBlueprint: DioramaBlueprint | null = null;
 
@@ -78,12 +81,21 @@ function createMockContext(scene: THREE.Scene, camera: THREE.PerspectiveCamera) 
     setTerrainHeightSampler: (fn) => {
       terrainHeight = fn;
     },
-    applyBlueprint: (blueprint, skipIds = []) => {
+    applyBlueprint: (blueprint, skipIds = [], options) => {
       activeBlueprint = blueprint;
-      const built = buildFromBlueprint(blueprint, materials, assets, terrainHeight, new Set(skipIds));
+      const built = buildFromBlueprint(
+        blueprint,
+        materials,
+        assets,
+        terrainHeight,
+        new Set(skipIds),
+        options ? { ...options, collision } : undefined
+      );
       scene.add(built.group);
       return built;
     },
+    registerBlueprintColliders: (blueprint, excludeCollisionIds = []) =>
+      registerBlueprintColliders(blueprint, collision, terrainHeight, new Set(excludeCollisionIds)),
     setBlueprint: (blueprint) => {
       activeBlueprint = blueprint;
     },
@@ -96,13 +108,15 @@ function createMockContext(scene: THREE.Scene, camera: THREE.PerspectiveCamera) 
       if (!list.some((item) => item.semanticId === entry.semanticId)) {
         list.push(entry);
       }
-    }
+    },
+    collision
   };
 
   return {
     ctx,
     interactables,
     companions,
+    collision,
     getTerrainHeight: () => terrainHeight,
     getBlueprint: () => activeBlueprint
   };
@@ -308,9 +322,31 @@ describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
       it('mounts cleanly, validates blueprint portability and wishlist sync, simulates 90 frames, and passes self-test', () => {
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.1, 200);
-        const { ctx, interactables, companions, getTerrainHeight, getBlueprint } = createMockContext(scene, camera);
+        const { ctx, interactables, companions, collision, getTerrainHeight, getBlueprint } = createMockContext(scene, camera);
 
         const instance = entry.module.create(ctx);
+
+        // Must register blueprint-derived collision volumes and keep spawnPosition unblocked
+        const counts = collision.getCounts();
+        expect(
+          counts.walkables + counts.blockers,
+          `Diorama "${meta.id}" must register collision volumes with ctx.collision`
+        ).toBeGreaterThan(0);
+
+        const spawn = meta.spawnPosition ?? [0, 0, 15];
+        const spawnSupport = collision.sampleSupportHeight(spawn[0], spawn[2], spawn[1], 0.85, getTerrainHeight());
+        const spawnFeetY = Math.max(spawn[1], spawnSupport.height);
+        const spawnRes = collision.resolveHorizontalBlockers(
+          spawn[0],
+          spawn[2],
+          spawn[0],
+          spawn[2],
+          spawnFeetY
+        );
+        expect(
+          spawnRes.collided,
+          `Diorama "${meta.id}" spawnPosition ${JSON.stringify(spawn)} is blocked by: ${spawnRes.hitIds.join(', ')}`
+        ).toBe(false);
 
         // Must add actual 3D content to the scene
         let meshCount = 0;
@@ -383,4 +419,152 @@ describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
       });
     });
   }
+});
+
+describe('Blueprint Auto-Colliders & Structural Overrides (D08 / D15)', () => {
+  it('keeps buildFromBlueprint opt-in by default and maps walkables, blockers, exclusions, and archways when autoCollide is enabled', () => {
+    const materials = createMaterialToolkit();
+    const assets = createAssetToolkit(materials);
+    const bp: DioramaBlueprint = {
+      schemaVersion: '1.0',
+      dioramaId: 'test_colliders',
+      title: 'Collider Test',
+      placements: [
+        { id: 'slab_1', semanticId: 'paver_2m', position: [0, 0, 0], role: 'walkable' },
+        { id: 'stair_1', semanticId: 'stair_2m_1m', position: [0, 0, -4], role: 'walkable' },
+        { id: 'ramp_1', semanticId: 'ramp_2m_05m', position: [4, 0, -4], role: 'walkable' },
+        { id: 'solid_bench', semanticId: 'bench_cozy', position: [6, 0, 0], role: 'prop' },
+        { id: 'excluded_wall', semanticId: 'white_fence_2m', position: [-6, 0, 0], role: 'prop' },
+        { id: 'pass_foliage', semanticId: 'wildflower_cluster', position: [2, 0, 4], role: 'foliage' },
+        { id: 'pass_effect', semanticId: 'custom_fx', position: [-2, 0, 4], role: 'effect', sizeOverride: [2, 2, 2] },
+        { id: 'pass_floating', semanticId: 'bench_cozy', position: [0, 4, 4], floating: true },
+        { id: 'pass_low', semanticId: 'custom_mat', position: [4, 0, 4], role: 'prop', sizeOverride: [2, 0.3, 2] },
+        { id: 'gate_arch', semanticId: 'arch_frame_2m', position: [0, 0, 8], role: 'prop' }
+      ],
+      requestedAssets: []
+    };
+
+    // Omitting autoCollide registers zero volumes (backward compatible)
+    const defaultCollision = new CollisionWorld();
+    buildFromBlueprint(bp, materials, assets, () => 0, new Set());
+    expect(defaultCollision.getCounts()).toEqual({ walkables: 0, blockers: 0, climbables: 0, updrafts: 0 });
+
+    // Enabling autoCollide registers walkables, solid blockers, and archway side pillars
+    const collision = new CollisionWorld();
+    buildFromBlueprint(bp, materials, assets, () => 0, new Set(), {
+      autoCollide: true,
+      excludeCollisionIds: ['excluded_wall'],
+      collision
+    });
+
+    // Walkables: slab_1 (box), stair_1 (stairs), ramp_1 (ramp)
+    expect(collision.getCounts().walkables).toBe(3);
+    // Blockers: solid_bench + 2 pillars for gate_arch = 3 (excluded_wall, foliage, effect, floating, low are skipped)
+    expect(collision.getCounts().blockers).toBe(3);
+
+    // Stair slopes up along -z from 0 to 1m
+    const stairLow = collision.sampleSupportHeight(0, -3.1, 0.1);
+    const stairHigh = collision.sampleSupportHeight(0, -4.9, 0.9);
+    expect(stairLow.walkable?.kind).toBe('stairs');
+    expect(stairHigh.height).toBeGreaterThan(stairLow.height);
+
+    // Solid bench blocks at [6, 0, 0]; excluded_wall does not block at [-6, 0, 0]
+    expect(collision.resolveHorizontalBlockers(6, 1, 6, 0, 0).collided).toBe(true);
+    expect(collision.resolveHorizontalBlockers(-6, 1, -6, 0, 0).collided).toBe(false);
+
+    // Archway center at [0, 0, 8] is pass-through, while left/right pillars at x ≈ ±0.84 block
+    const archCenter = collision.resolveHorizontalBlockers(0, 9, 0, 8, 0);
+    expect(archCenter.collided).toBe(false);
+    const archLeft = collision.resolveHorizontalBlockers(-0.84, 9, -0.84, 8, 0);
+    const archRight = collision.resolveHorizontalBlockers(0.84, 9, 0.84, 8, 0);
+    expect(archLeft.collided).toBe(true);
+    expect(archRight.collided).toBe(true);
+  });
+
+  it('blocks bay window and misaligned bridges in d08_bookshop_observatory until dials align', () => {
+    const d08 = getRegisteredDioramas().find((r) => r.module.meta.id === 'd08_bookshop_observatory');
+    expect(d08).toBeDefined();
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.1, 200);
+    const { ctx, collision, companions } = createMockContext(scene, camera);
+    const instance = d08!.module.create(ctx);
+
+    // Bay window glass at x=-1.2, z=2.0 blocks player clipping
+    const windowHit = collision.resolveHorizontalBlockers(-1.2, 3.0, -1.2, 2.0, 0);
+    expect(windowHit.collided).toBe(true);
+    expect(windowHit.hitIds).toContain('d08_bay_window_glass');
+
+    // West wall at x=-5.0, z=6.0 blocks player clipping
+    const wallHit = collision.resolveHorizontalBlockers(-4.2, 6.0, -5.0, 6.0, 0);
+    expect(wallHit.collided).toBe(true);
+    expect(wallHit.hitIds).toContain('d08_wall_west');
+
+    // Balcony doorway center at x=3.0, z=2.0 stays passable
+    const doorPass = collision.resolveHorizontalBlockers(3.0, 3.0, 3.0, 2.0, 0);
+    expect(doorPass.collided).toBe(false);
+
+    // Before alignment, starbridge gate blocks crossing and starbridge walkable is disabled
+    const bridgeBlockedBefore = collision.resolveHorizontalBlockers(0, 0.6, 0, -0.15, 0);
+    expect(bridgeBlockedBefore.collided).toBe(true);
+    expect(bridgeBlockedBefore.hitIds).toContain('d08_starbridge_gate');
+    expect(collision.sampleSupportHeight(0, -3, 0.1).supportId).toBeNull();
+
+    // Run headless self-test to align all 3 dials
+    const selfTest = instance.runHeadlessSelfTest();
+    expect(selfTest.passed).toBe(true);
+
+    // After alignment, starbridge gate opens and starbridge/astrolabe walkables support the player
+    const bridgeBlockedAfter = collision.resolveHorizontalBlockers(0, 0.6, 0, -0.15, 0);
+    expect(bridgeBlockedAfter.collided).toBe(false);
+    expect(collision.sampleSupportHeight(0, -3, 0.1).supportId).toBe('d08_starbridge_deck');
+    expect(collision.sampleSupportHeight(0, -8, 0.1).supportId).toBe('d08_astrolabe_deck');
+
+    instance.dispose();
+    for (const c of companions) c.dispose();
+    disposeObjectTree(scene);
+  });
+
+  it('registers stacked decks, belfry guardrails, and alignment-gated catwalks in d15_clockwork_bell_tower', () => {
+    const d15 = getRegisteredDioramas().find((r) => r.module.meta.id === 'd15_clockwork_bell_tower');
+    expect(d15).toBeDefined();
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.1, 200);
+    const { ctx, collision, companions } = createMockContext(scene, camera);
+    const instance = d15!.module.create(ctx);
+
+    // Belfry deck at Y=12m is backed by WalkableVolume entries and protected by edge guardrails
+    const belfrySupport = collision.sampleSupportHeight(0, 0, 12.0);
+    expect(belfrySupport.height).toBeCloseTo(12.0, 2);
+    expect(belfrySupport.supportId).toBeTruthy();
+    expect(belfrySupport.walkable).not.toBeNull();
+
+    const belfryEastGuard = collision.resolveHorizontalBlockers(2.4, 0, 3.05, 0, 12.0);
+    expect(belfryEastGuard.collided).toBe(true);
+
+    // Before alignment, rotating gear catwalks are disabled and gated
+    expect(collision.sampleSupportHeight(8, -3.5, 3.0).supportId).toBeNull();
+    expect(collision.resolveHorizontalBlockers(8, 0.8, 8, 0.05, 3.0).collided).toBe(true);
+
+    // Align all 3 gear chambers via headless self-test
+    const selfTest = instance.runHeadlessSelfTest();
+    expect(selfTest.passed).toBe(true);
+
+    // After alignment, all 3 gear catwalks provide WalkableVolume support at Y=3m, 6m, 9m and gates open
+    const catwalk1 = collision.sampleSupportHeight(8, -3.5, 3.0);
+    const catwalk2 = collision.sampleSupportHeight(-6, -1.0, 6.0);
+    const catwalk3 = collision.sampleSupportHeight(4, 0.5, 9.0);
+    expect(catwalk1.supportId).toBe('d15_gear_catwalk_1');
+    expect(catwalk1.height).toBeCloseTo(3.0, 2);
+    expect(catwalk2.supportId).toBe('d15_gear_catwalk_2');
+    expect(catwalk2.height).toBeCloseTo(6.0, 2);
+    expect(catwalk3.supportId).toBe('d15_gear_catwalk_3');
+    expect(catwalk3.height).toBeCloseTo(9.0, 2);
+    expect(collision.resolveHorizontalBlockers(8, 0.8, 8, 0.05, 3.0).collided).toBe(false);
+
+    instance.dispose();
+    for (const c of companions) c.dispose();
+    disposeObjectTree(scene);
+  });
 });

@@ -35,14 +35,18 @@ const d01WindPlateau: DioramaModule = {
 
     // Build modular Godot-aligned structural blocks from blueprint.json
     // (skip animated hero/interactables that this script wires with custom state)
-    ctx.applyBlueprint(blueprintData as DioramaBlueprint, [
-      'hero_windmill',
-      'meadow_bench',
-      'chime_meadow',
-      'chime_ridge',
-      'chime_mill',
-      'wind_ribbons_vfx'
-    ]);
+    ctx.applyBlueprint(
+      blueprintData as DioramaBlueprint,
+      [
+        'hero_windmill',
+        'meadow_bench',
+        'chime_meadow',
+        'chime_ridge',
+        'chime_mill',
+        'wind_ribbons_vfx'
+      ],
+      { autoCollide: true }
+    );
 
     // Lighting — starts softly slumbering (cool lavender tint), warms on awaken
     const hemi = new THREE.HemisphereLight(0xdcebf7, 0x837aa6, 0.95);

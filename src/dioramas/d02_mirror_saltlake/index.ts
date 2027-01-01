@@ -75,6 +75,7 @@ const d02MirrorSaltLake: DioramaModule = {
 
     // Register full blueprint for Godot 1:1 export & audit (all visuals below match its coordinates)
     ctx.setBlueprint(blueprintData as DioramaBlueprint);
+    ctx.registerBlueprintColliders?.(blueprintData as DioramaBlueprint);
 
     const hemi = new THREE.HemisphereLight(0xe8f5fc, 0x8baad0, 1.0);
     const sun = new THREE.DirectionalLight(0xfff3d4, 1.5);
