@@ -24,6 +24,19 @@ export interface GodotKitFootprint {
   walkable?: boolean;
   anim?: string;
   snap?: string[];
+  tags?: string[];
+}
+
+export interface LocalFootprintQuery {
+  tags?: string[];
+  /** When true (default), item must contain every requested tag. When false, matching any tag suffices. */
+  matchAll?: boolean;
+  /** When true, matches if item contains at least one requested tag (takes precedence over matchAll). */
+  matchAny?: boolean;
+  kit?: string;
+  kind?: string;
+  renderMode?: string;
+  walkable?: boolean;
 }
 
 export interface BlueprintPlacement {
@@ -128,6 +141,126 @@ export function getAllGodotExpansionFootprints(): GodotKitFootprint[] {
 
 export function getAllLocalGodotFootprints(): GodotKitFootprint[] {
   return ALL_LOCAL_FOOTPRINT_ITEMS;
+}
+
+function compareAscii(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function resolveFootprintTags(item: GodotKitFootprint): string[] {
+  if (Array.isArray(item.tags) && item.tags.length > 0) {
+    return Array.from(
+      new Set(
+        item.tags
+          .map((t) => t.trim().toLowerCase())
+          .filter((t) => t.length > 0)
+      )
+    ).sort(compareAscii);
+  }
+
+  // Deterministic fallback tags for the 72 immutable baseline items in godot-kit-footprint.json
+  const tags = new Set<string>(['baseline', 'diorama-kit']);
+  if (item.delivery === 'glb+tscn') tags.add('glb-tscn');
+  if (item.delivery === 'procedural_effect') {
+    tags.add('procedural-effect');
+    tags.add('effect');
+  }
+  if (item.walkable) tags.add('walkable');
+
+  if (item.kit === 'kit_d01_windmill') {
+    tags.add('outdoor');
+    tags.add('rural');
+  } else if (item.kit === 'kit_d02_bay_expo') {
+    tags.add('coastal');
+    tags.add('botanical');
+    tags.add('outdoor');
+  } else if (item.kit === 'kit_d03_salt_lake') {
+    tags.add('coastal');
+    tags.add('water');
+    tags.add('outdoor');
+  } else if (item.kit === 'kit_d04_resort_peninsula') {
+    tags.add('coastal');
+    tags.add('summer');
+    tags.add('outdoor');
+  } else if (item.kit === 'kit_d05_sky_courtyard') {
+    tags.add('sky');
+    tags.add('ruins');
+    tags.add('outdoor');
+  }
+
+  const id = item.id.toLowerCase();
+  if (/(^|_)(lamp|lantern|projector)(_|$)/.test(id)) tags.add('lighting');
+  if (/(^|_)(arch|archway)(_|$)/.test(id)) tags.add('arch');
+  if (/(^|_)(stair|ramp|step)(_|$)/.test(id)) tags.add('stairs');
+  if (/(^|_)(boardwalk|aqueduct|causeway|pier)(_|$)/.test(id)) tags.add('bridge');
+  if (/(^|_)(bench|lounger)(_|$)/.test(id)) tags.add('seating');
+  if (/(^|_)(grass|flower|wildflower|shrub|palm|vine|bougainvillea)(_|$)/.test(id)) {
+    tags.add('foliage');
+    tags.add('botanical');
+  }
+  if (/(^|_)(water|pool|lake|fountain|waterfall|shore|pier)(_|$)/.test(id)) {
+    tags.add('water');
+    tags.add('coastal');
+  }
+  if (/(^|_)(tower|chapel|dome|altar|hero|pavilion|station|hut)(_|$)/.test(id)) {
+    tags.add('landmark');
+    tags.add('architecture');
+  }
+  if (/(^|_)(cliff|rock|island|terrace|paver|plaza|stone)(_|$)/.test(id)) tags.add('terrain');
+  if (/(^|_)(puzzle|pendulum|rotor|anemometer|funicular|skylight)(_|$)/.test(id)) tags.add('mechanism');
+  if (/(^|_)(cloud|dandelion|beam|caustics|jet|ribbon)(_|$)/.test(id)) tags.add('effect');
+  if (tags.size <= 3) tags.add('prop');
+
+  return Array.from(tags).sort(compareAscii);
+}
+
+const FOOTPRINT_TAGS_MAP = new Map<string, readonly string[]>(
+  ALL_LOCAL_FOOTPRINT_ITEMS.map((item) => [item.id, resolveFootprintTags(item)])
+);
+
+const ALL_LOCAL_FOOTPRINT_TAGS: readonly string[] = Array.from(
+  new Set(Array.from(FOOTPRINT_TAGS_MAP.values()).flat())
+).sort(compareAscii);
+
+export function getLocalFootprintTags(footprintOrId?: string | GodotKitFootprint): string[] {
+  if (footprintOrId === undefined) {
+    return [...ALL_LOCAL_FOOTPRINT_TAGS];
+  }
+  if (typeof footprintOrId === 'string') {
+    return [...(FOOTPRINT_TAGS_MAP.get(footprintOrId) ?? [])];
+  }
+  return [...(FOOTPRINT_TAGS_MAP.get(footprintOrId.id) ?? resolveFootprintTags(footprintOrId))];
+}
+
+export function queryLocalGodotFootprints(query: LocalFootprintQuery = {}): GodotKitFootprint[] {
+  const requestedTags = Array.isArray(query.tags)
+    ? Array.from(
+        new Set(
+          query.tags
+            .map((t) => t.trim().toLowerCase())
+            .filter((t) => t.length > 0)
+        )
+      )
+    : [];
+  const requireAll = query.matchAny === true ? false : query.matchAll ?? true;
+
+  return ALL_LOCAL_FOOTPRINT_ITEMS.filter((item) => {
+    if (query.kit !== undefined && item.kit !== query.kit) return false;
+    if (query.kind !== undefined && item.kind !== query.kind) return false;
+    if (query.renderMode !== undefined && item.renderMode !== query.renderMode) return false;
+    if (query.walkable !== undefined && Boolean(item.walkable) !== query.walkable) return false;
+
+    if (requestedTags.length > 0) {
+      const itemTags = FOOTPRINT_TAGS_MAP.get(item.id) ?? [];
+      if (requireAll) {
+        if (!requestedTags.every((tag) => itemTags.includes(tag))) return false;
+      } else {
+        if (!requestedTags.some((tag) => itemTags.includes(tag))) return false;
+      }
+    }
+
+    return true;
+  });
 }
 
 export function resolvePlacementSize(placement: BlueprintPlacement): [number, number, number] {

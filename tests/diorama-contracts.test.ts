@@ -1,4 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
@@ -8,7 +11,11 @@ import {
   auditBlueprint,
   buildFromBlueprint,
   exportBlueprintJson,
+  getAllGodotExpansionFootprints,
   getAllGodotKitFootprints,
+  getAllLocalGodotFootprints,
+  getLocalFootprintTags,
+  queryLocalGodotFootprints,
   registerBlueprintColliders,
   type DioramaBlueprint
 } from '../src/engine/blueprint';
@@ -419,6 +426,219 @@ describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
       });
     });
   }
+});
+
+describe('Expansion Asset Tags, Blueprint Tag Queries & Sync Contracts', () => {
+  const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
+  const SYNC_SCRIPT_PATH = path.join(REPO_ROOT, 'scripts/sync-asset-pack.mjs');
+  const TAG_RE = /^[a-z][a-z0-9-]*$/;
+
+  it('populates non-empty, sorted, lowercase schema-valid tags on all 653 expansion items', () => {
+    const expansion = getAllGodotExpansionFootprints();
+    expect(expansion.length).toBe(653);
+
+    const missingOrInvalid: string[] = [];
+    for (const item of expansion) {
+      const tags = item.tags;
+      if (!Array.isArray(tags) || tags.length === 0) {
+        missingOrInvalid.push(`${item.id}: missing or empty tags`);
+        continue;
+      }
+      const uniqueSorted = Array.from(new Set(tags)).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+      if (JSON.stringify(tags) !== JSON.stringify(uniqueSorted)) {
+        missingOrInvalid.push(`${item.id}: tags are not deduplicated and sorted`);
+      }
+      for (const tag of tags) {
+        if (!TAG_RE.test(tag)) {
+          missingOrInvalid.push(`${item.id}: invalid tag "${tag}"`);
+        }
+      }
+    }
+
+    expect(missingOrInvalid).toEqual([]);
+  });
+
+  it('supports multi-axis tag AND/OR queries and metadata filters across all 725 local assets', () => {
+    const allTags = getLocalFootprintTags();
+    expect(allTags.length).toBeGreaterThan(20);
+    for (const required of ['coastal', 'indoor', 'festival', 'observatory', 'botanical', 'walkable', 'lighting', 'prop', 'landmark', 'accessory']) {
+      expect(allTags).toContain(required);
+    }
+
+    // Empty query returns all 725 assets
+    expect(queryLocalGodotFootprints().length).toBe(getAllLocalGodotFootprints().length);
+    expect(queryLocalGodotFootprints().length).toBe(725);
+
+    // Multi-tag AND (matchAll: true)
+    const coastalLighting = queryLocalGodotFootprints({ tags: ['coastal', 'lighting'], matchAll: true });
+    expect(coastalLighting.length).toBeGreaterThanOrEqual(3);
+    const coastalLightingIds = coastalLighting.map((item) => item.id);
+    expect(coastalLightingIds).toContain('marina_beacon_buoy_lantern');
+    expect(coastalLightingIds).toContain('lh_fresnel_beacon_turret');
+    for (const item of coastalLighting) {
+      const itemTags = getLocalFootprintTags(item);
+      expect(itemTags).toContain('coastal');
+      expect(itemTags).toContain('lighting');
+    }
+
+    // Multi-tag OR (matchAll: false and matchAny: true)
+    const observatoryOrFestival = queryLocalGodotFootprints({ tags: ['observatory', 'festival'], matchAll: false });
+    const observatoryOrFestivalAny = queryLocalGodotFootprints({ tags: ['observatory', 'festival'], matchAny: true });
+    expect(observatoryOrFestival.length).toBe(observatoryOrFestivalAny.length);
+    const observatoryOnly = queryLocalGodotFootprints({ tags: ['observatory'], matchAll: true });
+    const festivalOnly = queryLocalGodotFootprints({ tags: ['festival'], matchAll: true });
+    expect(observatoryOrFestival.length).toBeGreaterThan(observatoryOnly.length);
+    expect(observatoryOrFestival.length).toBeGreaterThan(festivalOnly.length);
+
+    // Cross-baseline + expansion walkable query
+    const walkableAll = queryLocalGodotFootprints({ tags: ['walkable'], walkable: true });
+    const walkableIds = new Set(walkableAll.map((item) => item.id));
+    expect(walkableIds.has('stair_2m_1m')).toBe(true); // baseline 72
+    expect(walkableIds.has('marina_pontoon_straight_6m')).toBe(true); // expansion 653
+
+    // Combined kit / kind / renderMode filters
+    const weblabsCustom = queryLocalGodotFootprints({
+      kit: 'kit_weblabs_custom',
+      kind: 'weblabs_custom',
+      renderMode: 'diorama_kit'
+    });
+    expect(weblabsCustom.length).toBe(19);
+  });
+
+  it('ensures all 19 realized kit_weblabs_custom items are marked 已实现 in docs/ASSET_PRODUCTION_WISHLIST.md', () => {
+    const registry = loadAssetRegistry();
+    const rowById = new Map(registry.customRows.map((row) => [row.semantic_id, row]));
+    const realizedWeblabs = queryLocalGodotFootprints({ kit: 'kit_weblabs_custom' });
+    expect(realizedWeblabs.length).toBe(19);
+
+    const unreconciled: string[] = [];
+    for (const item of realizedWeblabs) {
+      const row = rowById.get(item.id);
+      if (!row) {
+        unreconciled.push(`${item.id} (missing from wishlist)`);
+      } else if (row.status !== '已实现') {
+        unreconciled.push(`${item.id} (status=${row.status})`);
+      }
+    }
+    expect(unreconciled).toEqual([]);
+
+    // Unrealized custom_* rows outside kit_weblabs_custom remain 待制作
+    const realizedIds = new Set(realizedWeblabs.map((item) => item.id));
+    const unrealizedPending = registry.customRows.filter(
+      (row) => !realizedIds.has(row.semantic_id) && row.status === '待制作'
+    );
+    expect(unrealizedPending.length).toBeGreaterThan(0);
+  });
+
+  it('passes scripts/sync-asset-pack.mjs --check on synced repo and detects drift, dry-run, overrides, and wishlist flips in isolated fixtures', () => {
+    // 1. Live repo must pass --check with exit code 0
+    const checkOut = execFileSync(process.execPath, [SYNC_SCRIPT_PATH, '--check'], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8'
+    });
+    expect(checkOut).toContain('[assets:sync:check] OK');
+
+    // 2. Isolated fixture tests for drift detection, dry-run immutability, owner tag override preservation, and wishlist flip
+    const tempDir = mkdtempSync(path.join(tmpdir(), 'asset-sync-test-'));
+    try {
+      const tempBaseline = path.join(tempDir, 'godot-kit-footprint.json');
+      const tempFootprint = path.join(tempDir, 'godot-expansion-footprint.json');
+      const tempIndex = path.join(tempDir, 'LOCAL_GODOT_EXPANSION_INDEX.md');
+      const tempWishlist = path.join(tempDir, 'ASSET_PRODUCTION_WISHLIST.md');
+      const tempInput = path.join(tempDir, 'export.json');
+
+      copyFileSync(path.join(REPO_ROOT, 'public/assets/godot-kit-footprint.json'), tempBaseline);
+      copyFileSync(path.join(REPO_ROOT, 'public/assets/godot-expansion-footprint.json'), tempFootprint);
+      copyFileSync(path.join(REPO_ROOT, 'docs/LOCAL_GODOT_EXPANSION_INDEX.md'), tempIndex);
+      copyFileSync(path.join(REPO_ROOT, 'docs/ASSET_PRODUCTION_WISHLIST.md'), tempWishlist);
+
+      // Simulate drift: revert custom_vinyl_sundial to 待制作 and add an owner-curated tag override on an item
+      const driftedWishlist = readFileSync(tempWishlist, 'utf8').replace(
+        /(\| `custom_vinyl_sundial` \|[^\n]*\| )`已实现`( \|)/,
+        '$1`待制作`$2'
+      );
+      expect(driftedWishlist).not.toBe(readFileSync(tempWishlist, 'utf8'));
+      writeFileSync(tempWishlist, driftedWishlist, 'utf8');
+
+      const fpData = JSON.parse(readFileSync(tempFootprint, 'utf8'));
+      fpData.items[0].tags = [...fpData.items[0].tags, 'owner-curated-tag'];
+      writeFileSync(tempFootprint, `${JSON.stringify(fpData, null, 2)}\n`, 'utf8');
+
+      const commonArgs = [
+        SYNC_SCRIPT_PATH,
+        '--baseline', tempBaseline,
+        '--footprint', tempFootprint,
+        '--index', tempIndex,
+        '--wishlist', tempWishlist
+      ];
+
+      // --check must exit non-zero on drifted fixtures
+      let checkFailed = false;
+      try {
+        execFileSync(process.execPath, [...commonArgs, '--check'], { cwd: REPO_ROOT, stdio: 'pipe' });
+      } catch {
+        checkFailed = true;
+      }
+      expect(checkFailed).toBe(true);
+
+      // --dry-run must NOT modify any fixture file on disk
+      const beforeDryRunWishlist = readFileSync(tempWishlist, 'utf8');
+      const beforeDryRunFootprint = readFileSync(tempFootprint, 'utf8');
+      const dryRunOut = execFileSync(process.execPath, [...commonArgs, '--dry-run'], {
+        cwd: REPO_ROOT,
+        encoding: 'utf8'
+      });
+      expect(dryRunOut).toContain('WOULD FLIP 1 rows (custom_vinyl_sundial)');
+      expect(readFileSync(tempWishlist, 'utf8')).toBe(beforeDryRunWishlist);
+      expect(readFileSync(tempFootprint, 'utf8')).toBe(beforeDryRunFootprint);
+
+      // Merge --input with 1 new item: must preserve all 653 existing items + owner-curated-tag + flip wishlist row
+      writeFileSync(
+        tempInput,
+        JSON.stringify({
+          items: [
+            {
+              id: 'marina_test_lantern_post',
+              kit: 'kit_g2_marina_floating_pier',
+              kind: 'scene_expansion',
+              renderMode: 'diorama_kit',
+              size: [1.0, 2.5, 1.0],
+              delivery: 'glb+tscn'
+            }
+          ]
+        }),
+        'utf8'
+      );
+
+      execFileSync(process.execPath, [...commonArgs, '--input', tempInput], {
+        cwd: REPO_ROOT,
+        encoding: 'utf8'
+      });
+
+      const syncedFp = JSON.parse(readFileSync(tempFootprint, 'utf8'));
+      expect(syncedFp.items.length).toBe(654);
+      const firstItem = syncedFp.items.find((i: { id: string }) => i.id === fpData.items[0].id);
+      expect(firstItem.tags).toContain('owner-curated-tag');
+      const addedItem = syncedFp.items.find((i: { id: string }) => i.id === 'marina_test_lantern_post');
+      expect(addedItem.tags).toContain('coastal');
+      expect(addedItem.tags).toContain('lighting');
+
+      const reconciledWishlist = parseAssetRegistryMarkdown(readFileSync(tempWishlist, 'utf8'));
+      expect(reconciledWishlist.errors).toEqual([]);
+      expect(
+        reconciledWishlist.customRows.find((r) => r.semantic_id === 'custom_vinyl_sundial')?.status
+      ).toBe('已实现');
+
+      // Now --check on the synced temp directory must pass with exit code 0
+      const postSyncCheck = execFileSync(process.execPath, [...commonArgs, '--check'], {
+        cwd: REPO_ROOT,
+        encoding: 'utf8'
+      });
+      expect(postSyncCheck).toContain('[assets:sync:check] OK');
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('Blueprint Auto-Colliders & Structural Overrides (D08 / D15)', () => {
