@@ -1,0 +1,667 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d24_coastal_atelier_stargazing_coop",
+  "title": "D24 · 海岸缘侧工坊与观星天文台协同（Coastal Atelier & Stargazing Co-op）",
+  "archetype": "dual_tier_peninsula",
+  "gridM": 2,
+  "minPassageClearanceM": 2,
+  "boundsRadiusM": 46,
+  "placements": [
+    {
+      "id": "d24_engawa_gate",
+      "semanticId": "engawa_wooden_garden_gate",
+      "position": [
+        0,
+        0,
+        18
+      ],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Coastal timber garden gate welcoming players into the engawa courtyard"
+    },
+    {
+      "id": "d24_stepping_path",
+      "semanticId": "engawa_stepping_stone_path",
+      "position": [
+        0,
+        0,
+        14
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Garden stepping stone path leading toward the veranda"
+    },
+    {
+      "id": "d24_engawa_veranda_west",
+      "semanticId": "engawa_veranda_bay_4m",
+      "position": [
+        -6,
+        0,
+        14
+      ],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "West coastal engawa veranda bay"
+    },
+    {
+      "id": "d24_engawa_veranda_east",
+      "semanticId": "engawa_veranda_bay_4m",
+      "position": [
+        6,
+        0,
+        14
+      ],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "East coastal engawa veranda bay"
+    },
+    {
+      "id": "d24_beat1_shoji_wall",
+      "semanticId": "engawa_shoji_sliding_wall",
+      "position": [
+        0,
+        0,
+        14
+      ],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 1 sliding shoji screen occluding the star-lens beam (hero overridden)"
+    },
+    {
+      "id": "d24_beat1_shishi_odoshi",
+      "semanticId": "engawa_bamboo_shishi_odoshi",
+      "position": [
+        4,
+        0,
+        16
+      ],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 1 bamboo shishi-odoshi water counterweight balanced by companion"
+    },
+    {
+      "id": "d24_tsukubai_basin",
+      "semanticId": "engawa_stone_tsukubai_basin",
+      "position": [
+        -4,
+        0,
+        16
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Stone tsukubai garden water basin"
+    },
+    {
+      "id": "d24_hinoki_tub",
+      "semanticId": "engawa_hinoki_cedar_tub",
+      "position": [
+        -10,
+        0,
+        16
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Outdoor hinoki cedar soaking tub overlooking the sea"
+    },
+    {
+      "id": "d24_chabudai_tea",
+      "semanticId": "engawa_low_chabudai_tea_set",
+      "position": [
+        -6,
+        0,
+        18
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Low chabudai tea table on the garden terrace"
+    },
+    {
+      "id": "d24_zabuton_pair",
+      "semanticId": "engawa_woven_zabuton_pair",
+      "position": [
+        -6,
+        0,
+        20
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Woven zabuton cushions beside the tea table"
+    },
+    {
+      "id": "d24_sudare_screen",
+      "semanticId": "engawa_bamboo_sudare_screen",
+      "position": [
+        8,
+        0,
+        18
+      ],
+      "rotationYDeg": -90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Bamboo sudare shade screen on the east garden flank"
+    },
+    {
+      "id": "d24_windchime_beam",
+      "semanticId": "engawa_eaves_windchime_beam",
+      "position": [
+        6,
+        0,
+        12
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Eaves windchime beam swaying in the coastal breeze"
+    },
+    {
+      "id": "d24_mosquito_pig",
+      "semanticId": "engawa_mosquito_pig_tray",
+      "position": [
+        4,
+        0,
+        18
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Summer ceramic mosquito-coil pig tray"
+    },
+    {
+      "id": "d24_fauna_butterflies",
+      "semanticId": "fauna_butterflies_cluster",
+      "position": [
+        -4,
+        0,
+        20
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Summer butterflies hovering near the engawa garden"
+    },
+    {
+      "id": "d24_fauna_dragonfly",
+      "semanticId": "fauna_dragonfly_reed_pair",
+      "position": [
+        4,
+        0,
+        20
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Dragonfly reed pair by the shishi-odoshi"
+    },
+    {
+      "id": "d24_fauna_crab",
+      "semanticId": "fauna_beach_crab_hermit",
+      "position": [
+        -10,
+        0,
+        22
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Hermit crab along the coastal stone terrace edge"
+    },
+    {
+      "id": "d24_fauna_turtle",
+      "semanticId": "fauna_sea_turtle_baby",
+      "position": [
+        10,
+        0,
+        22
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Baby sea turtle near the coastal tidepool edge"
+    },
+    {
+      "id": "d24_fauna_starfish",
+      "semanticId": "fauna_tidepool_starfish_anemone",
+      "position": [
+        10,
+        0,
+        18
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Tidepool starfish & anemone cluster"
+    },
+    {
+      "id": "d24_beat2_stained_glass",
+      "semanticId": "atelier_stained_glass_easel",
+      "position": [
+        -4,
+        0,
+        -4
+      ],
+      "rotationYDeg": 25,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 2 stained-glass easel refracting the star-lens beam"
+    },
+    {
+      "id": "d24_atelier_pottery_wheel",
+      "semanticId": "atelier_pottery_wheel_clay",
+      "position": [
+        -8,
+        0,
+        -2
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Artisan pottery wheel with clay vessel"
+    },
+    {
+      "id": "d24_atelier_kiln",
+      "semanticId": "atelier_mini_ceramic_kiln",
+      "position": [
+        -8,
+        0,
+        -6
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Mini ceramic kiln warming the artisan atelier"
+    },
+    {
+      "id": "d24_atelier_shelf",
+      "semanticId": "atelier_ceramic_display_shelf",
+      "position": [
+        -10,
+        0,
+        -4
+      ],
+      "rotationYDeg": 90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Ceramic glaze display shelf"
+    },
+    {
+      "id": "d24_atelier_apothecary",
+      "semanticId": "atelier_herbal_apothecary_chest",
+      "position": [
+        -10,
+        0,
+        0
+      ],
+      "rotationYDeg": 90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Herbal pigment & apothecary chest"
+    },
+    {
+      "id": "d24_atelier_violin_bench",
+      "semanticId": "atelier_luthier_violin_bench",
+      "position": [
+        -6,
+        0,
+        0
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Luthier violin crafting bench"
+    },
+    {
+      "id": "d24_atelier_loom",
+      "semanticId": "atelier_wooden_weaving_loom",
+      "position": [
+        -6,
+        0,
+        -8
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Wooden tabletop weaving loom"
+    },
+    {
+      "id": "d24_atelier_manuscript",
+      "semanticId": "atelier_music_manuscript_stand",
+      "position": [
+        -8,
+        0,
+        -10
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Artisan music manuscript stand"
+    },
+    {
+      "id": "d24_atelier_flower_press",
+      "semanticId": "atelier_botanical_flower_press",
+      "position": [
+        -4,
+        0,
+        0
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Botanical pressed-flower kit"
+    },
+    {
+      "id": "d24_atelier_watercolor",
+      "semanticId": "atelier_watercolor_wash_station",
+      "position": [
+        -4,
+        0,
+        -8
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Watercolor wash station beside the easel"
+    },
+    {
+      "id": "d24_treat_tea_stand",
+      "semanticId": "treat_afternoon_tea_tier_stand",
+      "position": [
+        6,
+        0,
+        -2
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Afternoon tea tiered stand on the bakery terrace"
+    },
+    {
+      "id": "d24_treat_cake_dome",
+      "semanticId": "treat_glass_dome_cake_stand",
+      "position": [
+        6,
+        0,
+        -4
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Glass dome cake stand at the café counter"
+    },
+    {
+      "id": "d24_treat_croissant",
+      "semanticId": "treat_croissant_wicker_basket",
+      "position": [
+        8,
+        0,
+        -2
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Fresh croissant wicker basket"
+    },
+    {
+      "id": "d24_treat_teapot",
+      "semanticId": "treat_floral_teapot_cup_duo",
+      "position": [
+        8,
+        0,
+        -4
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Floral teapot and cup duo"
+    },
+    {
+      "id": "d24_treat_fruit_tart",
+      "semanticId": "treat_fruit_tart_trio_board",
+      "position": [
+        6,
+        0,
+        -6
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Summer fruit tart trio board"
+    },
+    {
+      "id": "d24_treat_lemonade",
+      "semanticId": "treat_lemonade_pitcher_glasses",
+      "position": [
+        8,
+        0,
+        -6
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Chilled lemonade pitcher and glasses"
+    },
+    {
+      "id": "d24_treat_cinnamon",
+      "semanticId": "treat_cinnamon_roll_tin_tray",
+      "position": [
+        6,
+        0,
+        -8
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Cinnamon roll baking tin tray"
+    },
+    {
+      "id": "d24_treat_macarons",
+      "semanticId": "treat_cookie_jar_macaron_box",
+      "position": [
+        8,
+        0,
+        -8
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Cookie jar and pastel macaron box"
+    },
+    {
+      "id": "d24_camp_bell_tent",
+      "semanticId": "camp_canvas_bell_tent_4m",
+      "position": [
+        -10,
+        0,
+        -24
+      ],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Canvas stargazing bell tent on the upper headland"
+    },
+    {
+      "id": "d24_beat3_camp_dome_pier",
+      "semanticId": "camp_astronomical_dome_pier",
+      "position": [
+        6,
+        0,
+        -24
+      ],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 3 astronomical dome pier holding the camp beacon mirror"
+    },
+    {
+      "id": "d24_camp_overlook_deck",
+      "semanticId": "camp_timber_overlook_deck_6m",
+      "position": [
+        -8,
+        0,
+        -30
+      ],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "Timber stargazing overlook deck"
+    },
+    {
+      "id": "d24_camp_lantern_pole",
+      "semanticId": "camp_hurricane_lantern_pole",
+      "position": [
+        -4,
+        0,
+        -24
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Hurricane lantern pole marking the camp path"
+    },
+    {
+      "id": "d24_camp_meteor_sign",
+      "semanticId": "camp_meteor_signpost_board",
+      "position": [
+        10,
+        0,
+        -24
+      ],
+      "rotationYDeg": -45,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Meteor shower chart signpost board"
+    },
+    {
+      "id": "d24_camp_firepit",
+      "semanticId": "camp_tripod_kettle_firepit",
+      "position": [
+        -6,
+        0,
+        -26
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Tripod kettle campfire pit"
+    },
+    {
+      "id": "d24_camp_log_bench",
+      "semanticId": "camp_driftwood_log_bench",
+      "position": [
+        -6,
+        0,
+        -22
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Driftwood log seating bench"
+    },
+    {
+      "id": "d24_camp_picnic_blanket",
+      "semanticId": "camp_woven_picnic_blanket_set",
+      "position": [
+        8,
+        0,
+        -28
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Woven stargazing picnic blanket set"
+    },
+    {
+      "id": "d24_camp_chairs",
+      "semanticId": "camp_folding_canvas_chairs_2x",
+      "position": [
+        10,
+        0,
+        -30
+      ],
+      "rotationYDeg": -30,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Pair of folding canvas stargazing chairs"
+    },
+    {
+      "id": "d24_obs_dome_shell",
+      "semanticId": "obs_slotted_dome_shell_6m",
+      "position": [
+        0,
+        0,
+        -30
+      ],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Beat 4 slotted planetarium observatory dome shell"
+    },
+    {
+      "id": "d24_beat4_star_projector",
+      "semanticId": "obs_mechanical_star_projector",
+      "position": [
+        0,
+        0,
+        -30
+      ],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 4 mechanical star projector illuminated by star-lens dial"
+    },
+    {
+      "id": "d24_obs_zodiac_floor",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "position": [
+        0,
+        0,
+        -26
+      ],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "Celestial zodiac floor inlay at observatory entrance"
+    },
+    {
+      "id": "d24_obs_brass_refractor",
+      "semanticId": "obs_giant_brass_refractor",
+      "position": [
+        -4,
+        0,
+        -32
+      ],
+      "rotationYDeg": 20,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Giant brass refractor telescope aimed seaward"
+    },
+    {
+      "id": "d24_beat4_globe_pedestal",
+      "semanticId": "obs_bronze_globe_pedestal",
+      "position": [
+        4,
+        0,
+        -28
+      ],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 4 bronze celestial globe console operated by AI companion"
+    },
+    {
+      "id": "d24_obs_balcony_rail",
+      "semanticId": "obs_curved_balcony_rail_4m",
+      "position": [
+        0,
+        0,
+        -34
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Curved observatory balcony railing along the north cliff"
+    },
+    {
+      "id": "d24_obs_chart_table",
+      "semanticId": "obs_stone_chart_table_round",
+      "position": [
+        4,
+        0,
+        -32
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Round stone star-chart table"
+    },
+    {
+      "id": "d24_obs_pendulum_clock",
+      "semanticId": "obs_pendulum_clock_cabinet",
+      "position": [
+        -4,
+        0,
+        -28
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Sidereal observatory pendulum clock cabinet"
+    },
+    {
+      "id": "d24_obs_weather_vane",
+      "semanticId": "obs_weather_vane_anemometer",
+      "position": [
+        8,
+        0,
+        -32
+      ],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Coastal observatory weather vane & anemometer"
+    }
+  ],
+  "requestedAssets": []
+}
