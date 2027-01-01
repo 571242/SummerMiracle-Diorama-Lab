@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import footprintRaw from '../../public/assets/godot-kit-footprint.json';
+import expansionFootprintRaw from '../../public/assets/godot-expansion-footprint.json';
 import { LOFI_SUMMER_PALETTE } from './palette';
 import type { AssetToolkit, MaterialToolkit } from './types';
 
@@ -16,6 +17,9 @@ export interface GodotKitFootprint {
   kit: string;
   size: [number, number, number];
   delivery: string;
+  kind?: string;
+  renderMode?: string;
+  resPath?: string;
   walkable?: boolean;
   anim?: string;
   snap?: string[];
@@ -79,8 +83,13 @@ export interface BuiltBlueprintResult {
 }
 
 const FOOTPRINT_ITEMS = footprintRaw.items as GodotKitFootprint[];
+const EXPANSION_FOOTPRINT_ITEMS = expansionFootprintRaw.items as GodotKitFootprint[];
+const ALL_LOCAL_FOOTPRINT_ITEMS: GodotKitFootprint[] = [
+  ...FOOTPRINT_ITEMS,
+  ...EXPANSION_FOOTPRINT_ITEMS
+];
 const FOOTPRINT_MAP = new Map<string, GodotKitFootprint>(
-  FOOTPRINT_ITEMS.map((item) => [item.id, item])
+  ALL_LOCAL_FOOTPRINT_ITEMS.map((item) => [item.id, item])
 );
 
 export const SPATIAL_RULES = {
@@ -100,6 +109,14 @@ export function getGodotKitFootprint(semanticId: string): GodotKitFootprint | un
 
 export function getAllGodotKitFootprints(): GodotKitFootprint[] {
   return FOOTPRINT_ITEMS;
+}
+
+export function getAllGodotExpansionFootprints(): GodotKitFootprint[] {
+  return EXPANSION_FOOTPRINT_ITEMS;
+}
+
+export function getAllLocalGodotFootprints(): GodotKitFootprint[] {
+  return ALL_LOCAL_FOOTPRINT_ITEMS;
 }
 
 export function resolvePlacementSize(placement: BlueprintPlacement): [number, number, number] {
