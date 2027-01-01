@@ -900,3 +900,6 @@ export class MacroMicroFrameGraph {
     node.object.updateMatrixWorld(true);
   }
 }
+
+export * from './tether-gust';
+
