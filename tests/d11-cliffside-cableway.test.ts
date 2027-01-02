@@ -144,18 +144,26 @@ describe('D11 Cliffside Cableway', () => {
     // Power Segment 1 properly via [F] + [Q]
     const dbg = snap._debug as D11DebugHandle;
     dbg.commandCompanion();
-    for (let i = 0; i < 160; i++) {
+    for (let i = 0; i < 260; i++) {
       dbg.stepSimulation(1 / 30, new THREE.Vector3(0, 1.65, 28));
     }
+
+    // Even after companion releases the brake, [E] must not bypass [Q]
+    interactables.get('d11_station_seg1_lower')?.onInteract();
+    expect((instance.getStateSnapshot?.() as Record<string, unknown>).seg1Powered).toBe(false);
+
     dbg.fireTensionWinch();
+    for (let i = 0; i < 45; i++) {
+      dbg.stepSimulation(1 / 30, new THREE.Vector3(0, 1.65, 28));
+    }
 
     snap = instance.getStateSnapshot?.() as Record<string, unknown>;
     expect(snap.seg1Powered).toBe(true);
     expect(snap.seg2Powered).toBe(false);
     expect(snap.seg3Powered).toBe(false);
 
-    // Now [E] on Segment 1 boards the powered gondola
-    interactables.get('d11_interact_seg1')?.onInteract();
+    // Now [E] on Segment 1 lower station boards the powered gondola
+    interactables.get('d11_station_seg1_lower')?.onInteract();
     expect(attachToVehicle).toHaveBeenCalledTimes(1);
     expect((instance.getStateSnapshot?.() as Record<string, unknown>).ridingSegIndex).toBe(0);
 
