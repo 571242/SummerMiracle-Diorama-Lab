@@ -230,4 +230,187 @@ describe('Local Godot 725-Asset Expansion Footprint Alignment', () => {
 
     disposeObjectTree(built.group);
   });
+
+  it('resolves all kit_exp_* sub-prefixes and kits to dedicated non-exp categories while keeping generic exp fallback intact', () => {
+    const expansion = getAllGodotExpansionFootprints();
+    const kitExpItems = expansion.filter((item) => item.kit.startsWith('kit_exp_'));
+    expect(kitExpItems.length).toBe(100);
+
+    // Zero kit_exp_* assets may collapse to the generic 'exp' plinth category
+    const collapsedToExp = kitExpItems.filter(
+      (item) => resolveProxyCategory({ semanticId: item.id }, item) === 'exp'
+    );
+    expect(collapsedToExp).toEqual([]);
+
+    // Two-segment sub-prefixes resolve deterministically even without footprint metadata
+    const expectedSubPrefixes: Array<[string, string]> = [
+      ['exp_mh_cello_music_stand', 'marina'],
+      ['exp_nat_hydrangea_bush', 'garden'],
+      ['exp_town_bakery_rack', 'bookcafe'],
+      ['exp_campus_bus_stop_shelter', 'atelier'],
+      ['exp_desk_ceramic_tea_tray', 'tabletop'],
+      ['exp_int_cafe_espresso_bar', 'engawa'],
+      ['exp_dream_celestial_orrery', 'obs'],
+      ['exp_cableway_gondola_cabin', 'puz']
+    ];
+    for (const [semanticId, expectedCat] of expectedSubPrefixes) {
+      expect(resolveProxyCategory({ semanticId }), `${semanticId} sub-prefix resolution`).toBe(expectedCat);
+    }
+
+    // Generic unmatched exp_* IDs still fall back to 'exp'
+    expect(resolveProxyCategory({ semanticId: 'exp_unmatched_custom_plinth' })).toBe('exp');
+
+    // Tagged kit_weblabs_custom items resolve via TAG_CATEGORY_MAP instead of collapsing to 'exp'
+    const taggedWeblabs = [
+      'custom_prism_bloom_bed',
+      'custom_reef_causeway_slab',
+      'custom_rooftop_starbridge',
+      'custom_seaside_tram_car',
+      'custom_ticket_punch_kiosk',
+      'custom_station_sound_console'
+    ];
+    for (const id of taggedWeblabs) {
+      const fp = getGodotKitFootprint(id);
+      expect(fp).toBeDefined();
+      expect(resolveProxyCategory({ semanticId: id }, fp), `${id} should resolve via tags`).not.toBe('exp');
+    }
+  });
+
+  it('maps date_*, photo_*, and ward_* props to dedicated tabletop, photo_studio, and wardrobe builders inside exact footprints', () => {
+    const mats = createMaterialToolkit();
+    const assets = createAssetToolkit(mats);
+    const expansion = getAllGodotExpansionFootprints();
+
+    const kitExpectations: Array<{ kit: string; expectedCategory: 'tabletop' | 'photo_studio' | 'wardrobe' }> = [
+      { kit: 'kit_g2_firstperson_date_props', expectedCategory: 'tabletop' },
+      { kit: 'kit_g2_photo_mode_studio', expectedCategory: 'photo_studio' },
+      { kit: 'kit_g2_summer_wardrobe_display', expectedCategory: 'wardrobe' }
+    ];
+
+    const placements: DioramaBlueprint['placements'] = [];
+    const expectedById = new Map<string, { category: string; size: [number, number, number] }>();
+    let xOffset = 0;
+
+    for (const { kit, expectedCategory } of kitExpectations) {
+      const kitItems = expansion.filter((item) => item.kit === kit);
+      expect(kitItems.length, `Expected 12 items in ${kit}`).toBe(12);
+
+      for (const item of kitItems) {
+        expect(resolveProxyCategory({ semanticId: item.id }, item), `${item.id} category`).toBe(expectedCategory);
+        expect(resolveProxyColor({ semanticId: item.id }, item)).not.toBe(LOFI_SUMMER_PALETTE.wallCream);
+      }
+
+      const sample = kitItems[0]!;
+      const placementId = `sample_${expectedCategory}`;
+      placements.push({
+        id: placementId,
+        semanticId: sample.id,
+        position: [xOffset, 0, 0],
+        role: 'prop'
+      });
+      expectedById.set(placementId, { category: expectedCategory, size: sample.size });
+      xOffset += 4;
+    }
+
+    const bp: DioramaBlueprint = {
+      schemaVersion: '1.0',
+      dioramaId: 'test_split_prop_categories',
+      title: 'Split Prop Categories Test',
+      placements,
+      requestedAssets: []
+    };
+
+    const built = buildFromBlueprint(bp, mats, assets, () => 0);
+    expect(built.audit.passed).toBe(true);
+
+    for (const [placementId, { category, size }] of expectedById.entries()) {
+      const obj = built.objectsById.get(placementId)!;
+      expect(obj.userData.proxyCategory, `${placementId} proxyCategory`).toBe(category);
+
+      const meshes: THREE.Mesh[] = [];
+      obj.traverse((child) => {
+        if (child instanceof THREE.Mesh) meshes.push(child);
+      });
+      expect(meshes.length, `${placementId} should render multi-part silhouette`).toBeGreaterThan(1);
+
+      obj.updateMatrixWorld(true);
+      const localBox = new THREE.Box3().setFromObject(obj);
+      const [w, h, d] = size;
+      const boxSize = new THREE.Vector3();
+      localBox.getSize(boxSize);
+      expect(boxSize.x).toBeLessThanOrEqual(w + 0.02);
+      expect(boxSize.y).toBeLessThanOrEqual(h + 0.02);
+      expect(boxSize.z).toBeLessThanOrEqual(d + 0.02);
+      expect(localBox.min.y).toBeGreaterThanOrEqual(-0.02);
+    }
+
+    disposeObjectTree(built.group);
+  });
+
+  it('renders all 6 walkable non-stair kit_arch_seaside_villages structures as multi-part village_arch pavilions', () => {
+    const mats = createMaterialToolkit();
+    const assets = createAssetToolkit(mats);
+    const collision = new CollisionWorld();
+    const expansion = getAllGodotExpansionFootprints();
+
+    const walkableVillageBuildings = expansion.filter(
+      (item) =>
+        item.kit === 'kit_arch_seaside_villages' &&
+        item.walkable === true &&
+        !item.id.includes('stair') &&
+        !isWalkthroughArchway(item.id, item)
+    );
+    expect(walkableVillageBuildings.length).toBe(6);
+
+    const placements: DioramaBlueprint['placements'] = walkableVillageBuildings.map((item, idx) => ({
+      id: `walk_village_${idx}`,
+      semanticId: item.id,
+      position: [idx * 10, 0, 0],
+      role: 'walkable'
+    }));
+
+    const bp: DioramaBlueprint = {
+      schemaVersion: '1.0',
+      dioramaId: 'test_walkable_village_arch',
+      title: 'Walkable Village Arch Pavilions Test',
+      placements,
+      requestedAssets: []
+    };
+
+    const built = buildFromBlueprint(bp, mats, assets, () => 0);
+    expect(built.audit.passed).toBe(true);
+    expect(auditBlueprint(bp, () => 0).passed).toBe(true);
+
+    const colliders = registerBlueprintColliders(bp, collision, () => 0);
+
+    for (let i = 0; i < walkableVillageBuildings.length; i++) {
+      const item = walkableVillageBuildings[i]!;
+      const placementId = `walk_village_${i}`;
+      const obj = built.objectsById.get(placementId)!;
+
+      expect(obj).toBeInstanceOf(THREE.Group);
+      expect(obj.userData.proxyCategory, `${item.id} should use village_arch builder`).toBe('village_arch');
+
+      const meshes: THREE.Mesh[] = [];
+      obj.traverse((child) => {
+        if (child instanceof THREE.Mesh) meshes.push(child);
+      });
+      expect(meshes.length, `${item.id} should render multi-part pavilion, not bare BoxGeometry`).toBeGreaterThan(1);
+
+      obj.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(obj);
+      const boxSize = new THREE.Vector3();
+      box.getSize(boxSize);
+      const [w, h, d] = item.size;
+      expect(boxSize.x).toBeLessThanOrEqual(w + 0.02);
+      expect(boxSize.y).toBeLessThanOrEqual(h + 0.02);
+      expect(boxSize.z).toBeLessThanOrEqual(d + 0.02);
+      expect(box.min.y).toBeGreaterThanOrEqual(-0.02);
+
+      // Walkable role still registers walkable collider cleanly
+      expect(colliders.walkableIds).toContain(`bp_walk_${placementId}`);
+    }
+
+    disposeObjectTree(built.group);
+  });
 });

@@ -39,8 +39,17 @@ declare global {
   }
 }
 
+type HubFilter = 'all' | 'coop' | 'solo';
+
 const appRoot = document.getElementById('app')!;
 const dioramas = getRegisteredDioramas();
+
+function isCoopDiorama(entry: RegisteredDiorama): boolean {
+  return entry.module.meta.tags.includes('co-op');
+}
+
+const coopDioramas = dioramas.filter(isCoopDiorama);
+const soloDioramas = dioramas.filter((entry) => !isCoopDiorama(entry));
 
 let runtime: DioramaRuntime | null = null;
 let currentEntry: RegisteredDiorama | null = null;
@@ -48,6 +57,7 @@ let activeQualityTier: QualityTier = 'standard';
 let detectedHardwareTier: QualityTier | null = null;
 let sessionQualityOverride: QualityTier | null = null;
 let syncQualityButton: ((tier: QualityTier) => void) | null = null;
+let activeHubFilter: HubFilter = 'all';
 let customHotkeys = new Map<string, () => void>();
 let toastTimer = 0;
 
@@ -165,39 +175,91 @@ function renderHub(): void {
           <span class="stat-pill">已验证玩法原子：<strong>${totalMechanics}</strong> 种</span>
         </div>
       </header>
+      <div class="hub-filters" id="hub-filters" role="group" aria-label="箱庭模式筛选">
+        <button class="btn filter-pill" type="button" data-filter="all" aria-pressed="${activeHubFilter === 'all'}">全部 All (${dioramas.length})</button>
+        <button class="btn filter-pill" type="button" data-filter="coop" aria-pressed="${activeHubFilter === 'coop'}">双人协同 Co-op (${coopDioramas.length})</button>
+        <button class="btn filter-pill" type="button" data-filter="solo" aria-pressed="${activeHubFilter === 'solo'}">单人探索 Solo (${soloDioramas.length})</button>
+      </div>
       <section class="hub-grid" id="hub-grid"></section>
     </main>
   `;
 
+  const filtersBar = appRoot.querySelector('#hub-filters')!;
+  const filterButtons = Array.from(filtersBar.querySelectorAll<HTMLButtonElement>('[data-filter]'));
   const grid = appRoot.querySelector('#hub-grid')!;
-  for (const entry of dioramas) {
-    const { meta } = entry.module;
-    const card = document.createElement('article');
-    card.className = 'diorama-card';
-    card.dataset.dioramaId = meta.id;
-    card.innerHTML = `
-      <div class="card-top">
-        <span class="badge" data-status="${meta.status}">${meta.status}</span>
-        <span style="font-size:0.8rem;color:var(--ink-soft)">${meta.theme}</span>
-      </div>
-      <h2 class="card-title">${meta.title}</h2>
-      <p class="card-subtitle">${meta.subtitle}</p>
-      <div class="pill-row">
-        ${meta.mechanics.map((m) => `<span class="mech-pill">${m}</span>`).join('')}
-      </div>
-      <div class="card-actions">
-        <button class="btn btn-primary" type="button" data-action="enter">进入 3D 箱庭</button>
-        <button class="btn" type="button" data-action="notes">设计笔记</button>
-      </div>
-    `;
-    card.querySelector('[data-action="enter"]')!.addEventListener('click', () => {
-      location.hash = `#/diorama/${meta.id}`;
+
+  const renderCards = (filter: HubFilter): void => {
+    const visibleEntries =
+      filter === 'coop' ? coopDioramas : filter === 'solo' ? soloDioramas : dioramas;
+    grid.innerHTML = '';
+
+    for (const entry of visibleEntries) {
+      const { meta } = entry.module;
+      const isCoop = isCoopDiorama(entry);
+      const card = document.createElement('article');
+      card.className = isCoop ? 'diorama-card diorama-card--coop' : 'diorama-card';
+      card.dataset.dioramaId = meta.id;
+      card.dataset.coop = String(isCoop);
+      const verbBadgesHtml = isCoop
+        ? `
+          <div class="verb-badge-row" aria-label="主动协同操作">
+            <span class="verb-badge" data-verb="F">[F] 同伴指令</span>
+            <span class="verb-badge" data-verb="Q">[Q] 主动道具</span>
+          </div>
+        `
+        : '';
+      const tagsHtml =
+        meta.tags.length > 0
+          ? `
+            <div class="tag-row" aria-label="标签">
+              ${meta.tags
+                .map(
+                  (tag) =>
+                    `<span class="tag-pill${tag === 'co-op' ? ' tag-pill--coop' : ''}">#${tag}</span>`
+                )
+                .join('')}
+            </div>
+          `
+          : '';
+      card.innerHTML = `
+        <div class="card-top">
+          <span class="badge" data-status="${meta.status}">${meta.status}</span>
+          <span style="font-size:0.8rem;color:var(--ink-soft)">${meta.theme}</span>
+        </div>
+        <h2 class="card-title">${meta.title}</h2>
+        <p class="card-subtitle">${meta.subtitle}</p>
+        ${verbBadgesHtml}
+        <div class="pill-row">
+          ${meta.mechanics.map((m) => `<span class="mech-pill">${m}</span>`).join('')}
+        </div>
+        ${tagsHtml}
+        <div class="card-actions">
+          <button class="btn btn-primary" type="button" data-action="enter">进入 3D 箱庭</button>
+          <button class="btn" type="button" data-action="notes">设计笔记</button>
+        </div>
+      `;
+      card.querySelector('[data-action="enter"]')!.addEventListener('click', () => {
+        location.hash = `#/diorama/${meta.id}`;
+      });
+      card.querySelector('[data-action="notes"]')!.addEventListener('click', () => {
+        notesDialog.openWith(meta.title, entry.notesMarkdown);
+      });
+      grid.appendChild(card);
+    }
+  };
+
+  for (const btn of filterButtons) {
+    btn.addEventListener('click', () => {
+      const nextFilter = (btn.dataset.filter as HubFilter) || 'all';
+      activeHubFilter = nextFilter;
+      for (const b of filterButtons) {
+        b.setAttribute('aria-pressed', String(b.dataset.filter === nextFilter));
+      }
+      renderCards(nextFilter);
     });
-    card.querySelector('[data-action="notes"]')!.addEventListener('click', () => {
-      notesDialog.openWith(meta.title, entry.notesMarkdown);
-    });
-    grid.appendChild(card);
   }
+
+  renderCards(activeHubFilter);
 }
 
 function renderStage(entry: RegisteredDiorama): void {
@@ -216,12 +278,22 @@ function renderStage(entry: RegisteredDiorama): void {
           <div class="hud-group">
             <button class="btn btn-sm" id="btn-back" type="button">← 返回展厅</button>
             <select class="hud-select" id="diorama-switcher" aria-label="切换箱庭">
-              ${dioramas
-                .map(
-                  (d) =>
-                    `<option value="${d.module.meta.id}" ${d.module.meta.id === entry.module.meta.id ? 'selected' : ''}>${d.module.meta.title}</option>`
-                )
-                .join('')}
+              <optgroup label="双人协同 Co-op (${coopDioramas.length})">
+                ${coopDioramas
+                  .map(
+                    (d) =>
+                      `<option value="${d.module.meta.id}" ${d.module.meta.id === entry.module.meta.id ? 'selected' : ''}>${d.module.meta.title}</option>`
+                  )
+                  .join('')}
+              </optgroup>
+              <optgroup label="单人探索 Solo (${soloDioramas.length})">
+                ${soloDioramas
+                  .map(
+                    (d) =>
+                      `<option value="${d.module.meta.id}" ${d.module.meta.id === entry.module.meta.id ? 'selected' : ''}>${d.module.meta.title}</option>`
+                  )
+                  .join('')}
+              </optgroup>
             </select>
             <span class="hud-panel" id="status-badge" style="font-size:0.84rem;font-weight:600">${entry.module.meta.theme}</span>
           </div>
