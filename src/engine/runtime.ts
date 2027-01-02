@@ -606,6 +606,7 @@ export class DioramaRuntime {
       setGlideConfig: (config) => this.setGlideConfig(config),
       attachToVehicle: (attachment) => this.attachToVehicle(attachment),
       detachFromVehicle: () => this.detachFromVehicle(),
+      teleportPlayer: (x, y, z) => this.teleport(x, y, z),
       getMovementMode: () => this.getMovementMode(),
       qualityTier: this.qualityTier,
       applyAtmosphere: (mood, opts) => {

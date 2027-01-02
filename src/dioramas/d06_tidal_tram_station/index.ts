@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { DioramaBlueprint } from '../../engine/blueprint';
 import type {
+  AtmosphereHandle,
   CustomActionButton,
   DioramaContext,
   DioramaInstance,
@@ -356,16 +357,23 @@ const d06TidalTramStation: DioramaModule = {
       });
     }
 
-    // Coastal summer sky & lighting (shifts warmer upon tram awakening)
-    ctx.scene.background = new THREE.Color(ctx.palette.summerSky);
-    ctx.scene.fog = new THREE.FogExp2(ctx.palette.skyZenith, 0.0085);
+    // Coastal summer sky & lighting via shared atmosphere preset (shifts to sunset upon tram awakening)
+    let atmosphereHandle: AtmosphereHandle | null = null;
+    let fallbackHemi: THREE.HemisphereLight | null = null;
+    let fallbackSun: THREE.DirectionalLight | null = null;
+    if (ctx.applyAtmosphere) {
+      atmosphereHandle = ctx.applyAtmosphere('coastal', { shadowFrustumExtent: 34 });
+    } else {
+      ctx.scene.background = new THREE.Color(ctx.palette.summerSky);
+      ctx.scene.fog = new THREE.FogExp2(ctx.palette.skyZenith, 0.0085);
 
-    const hemi = new THREE.HemisphereLight(0xe8f5fc, 0x7a9cc2, 1.0);
-    const sun = new THREE.DirectionalLight(0xfff3d4, 1.4);
-    sun.position.set(16, 24, 14);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    root.add(hemi, sun);
+      fallbackHemi = new THREE.HemisphereLight(0xe8f5fc, 0x7a9cc2, 1.0);
+      fallbackSun = new THREE.DirectionalLight(0xfff3d4, 1.4);
+      fallbackSun.position.set(16, 24, 14);
+      fallbackSun.castShadow = true;
+      fallbackSun.shadow.mapSize.set(1024, 1024);
+      root.add(fallbackHemi, fallbackSun);
+    }
 
     // Shallow tidal sea & sandy seabed
     const waterMat = ctx.materials.water(ctx.palette.oceanBlue, 0.76);
@@ -535,6 +543,12 @@ const d06TidalTramStation: DioramaModule = {
     let tramAwakened = false;
     let tramArrived = false;
     let tramProgress = 0;
+    let tramRiding = false;
+    let tramLoopActive = false;
+    let tramLoopAngle = 0;
+    let tramRideCount = 0;
+    const camForward = new THREE.Vector3(0, 0, -1);
+    const camUp = new THREE.Vector3(0, 1, 0);
 
     const companion = ctx.createCompanion([2.0, 0.2, 12.2]);
 
@@ -580,11 +594,13 @@ const d06TidalTramStation: DioramaModule = {
         }
       ]);
 
-      const badge = tramArrived
-        ? '潮汐电车已进站 · 5/5 声轨合鸣'
-        : tramAwakened
-          ? '旧电车正沿浅海铁轨进站…'
-          : `夏日声轨 · 已采集 ${collectedCount}/5 · 混音 ${activeCount}/5`;
+      const badge = tramRiding
+        ? '潮汐电车环海行驶中 · [Space] 安全返回站台'
+        : tramArrived
+          ? '潮汐电车已进站 · [E] 登车环游海岸'
+          : tramAwakened
+            ? '旧电车正沿浅海铁轨进站…'
+            : `夏日声轨 · 已采集 ${collectedCount}/5 · 混音 ${activeCount}/5`;
       ctx.hud.setStatusBadge(badge);
 
       const actions: CustomActionButton[] = Array.from(stems.values()).map((s) => ({
@@ -626,14 +642,22 @@ const d06TidalTramStation: DioramaModule = {
       tramAwakened = true;
       ctx.audio.playAwakenChord();
 
-      // Warm golden coastal lighting shift
-      ctx.scene.background = new THREE.Color(0xf6b995);
-      ctx.scene.fog = new THREE.FogExp2(0xfad7bd, 0.0068);
-      sun.color.setHex(0xffcf88);
-      sun.intensity = 1.75;
-      hemi.color.setHex(0xffe1c2);
-      hemi.groundColor.setHex(0x7c749e);
-      hemi.intensity = 1.2;
+      // Warm golden coastal sunset atmosphere transition
+      if (ctx.applyAtmosphere) {
+        atmosphereHandle = ctx.applyAtmosphere('sunset', { shadowFrustumExtent: 34 });
+      } else {
+        ctx.scene.background = new THREE.Color(0xf6b995);
+        ctx.scene.fog = new THREE.FogExp2(0xfad7bd, 0.0068);
+        if (fallbackSun) {
+          fallbackSun.color.setHex(0xffcf88);
+          fallbackSun.intensity = 1.75;
+        }
+        if (fallbackHemi) {
+          fallbackHemi.color.setHex(0xffe1c2);
+          fallbackHemi.groundColor.setHex(0x7c749e);
+          fallbackHemi.intensity = 1.2;
+        }
+      }
       waterMat.color.setHex(0x9cb9d9);
 
       // Brighten station lamp posts & tram headlights/windows
@@ -729,7 +753,7 @@ const d06TidalTramStation: DioramaModule = {
       syncHudAndCompanion();
     };
 
-    // Register station sound console LAST so automated sequential interactable walks collect all 5 stems first
+    // Register station sound console LAST before tram boarding so automated sequential interactable walks collect all 5 stems first
     ctx.registerInteractable({
       id: 'station_sound_console',
       label: '操作站台五轨声景混音台',
@@ -738,16 +762,104 @@ const d06TidalTramStation: DioramaModule = {
       onInteract: interactWithConsole
     });
 
+    const handleTramDismount = () => {
+      if (!tramRiding) return;
+      tramRiding = false;
+      ctx.setInteractableLabel('board_seaside_tram', '登上潮汐旧电车环游海岸');
+      const safeX = THREE.MathUtils.clamp(tram.group.position.x, -4.5, 4.5);
+      ctx.teleportPlayer?.(safeX, null, 1.8);
+      ctx.hud.showToast('已安全返回海站站台，旧电车将缓缓驶回泊位', 3400);
+      syncHudAndCompanion();
+    };
+
+    const toggleBoardTram = () => {
+      if (!tramArrived) {
+        ctx.hud.showToast('潮汐旧电车尚未进站，先在混音台合鸣五轨夏日声音吧！', 3200);
+        return;
+      }
+      if (tramRiding) {
+        if (ctx.detachFromVehicle) {
+          ctx.detachFromVehicle();
+        }
+        handleTramDismount();
+        return;
+      }
+      tramRiding = true;
+      tramLoopActive = true;
+      tramRideCount += 1;
+      ctx.setInteractableLabel('board_seaside_tram', '下车返回海站站台');
+      ctx.audio.playInteract();
+      ctx.hud.showToast('已登上潮汐旧电车！自由环视海面，按 [Space] 或 [E] 返回站台', 4600);
+      companion.say('电车沿着浅海铁轨缓缓出发啦！海风好舒服，随时可以按空格键回到站台哦！', 5.2);
+      ctx.attachToVehicle?.({
+        id: 'd06_seaside_tram',
+        object: tram.group,
+        localOffset: [0, 0.65, 0],
+        eyeHeight: 1.65,
+        allowLook: true,
+        onDismount: handleTramDismount
+      });
+      syncHudAndCompanion();
+    };
+
+    ctx.registerInteractable({
+      id: 'board_seaside_tram',
+      label: '登上潮汐旧电车环游海岸',
+      object: tram.group,
+      radius: 5.5,
+      enabled: false,
+      onInteract: toggleBoardTram
+    });
+
+    const TRAM_LOOP_RADIUS_X = 17.5;
+    const TRAM_LOOP_RADIUS_Z = 6.5;
+    const applyTramLoopPose = (angle: number) => {
+      const x = Math.sin(angle) * TRAM_LOOP_RADIUS_X;
+      const z = -4 - (1 - Math.cos(angle)) * TRAM_LOOP_RADIUS_Z;
+      const dx = Math.cos(angle) * TRAM_LOOP_RADIUS_X;
+      const dz = -Math.sin(angle) * TRAM_LOOP_RADIUS_Z;
+      tram.group.position.x = x;
+      tram.group.position.z = z;
+      tram.group.rotation.y = Math.atan2(-dz, dx);
+    };
+
     const stepTramAnimation = (dt: number) => {
-      if (!tramAwakened || tramArrived) return;
-      tramProgress = Math.min(1, tramProgress + dt / 4.2);
-      // Smooth ease-out cubic arrival
-      const eased = 1 - Math.pow(1 - tramProgress, 3);
-      tram.group.position.x = tramStartX + (tramDockX - tramStartX) * eased;
-      if (tramProgress >= 1) {
-        tramArrived = true;
-        tram.group.position.x = tramDockX;
-        syncHudAndCompanion();
+      if (!tramAwakened) return;
+      if (!tramArrived) {
+        tramProgress = Math.min(1, tramProgress + dt / 4.2);
+        // Smooth ease-out cubic arrival
+        const eased = 1 - Math.pow(1 - tramProgress, 3);
+        tram.group.position.x = tramStartX + (tramDockX - tramStartX) * eased;
+        if (tramProgress >= 1) {
+          tramArrived = true;
+          tram.group.position.x = tramDockX;
+          tram.group.position.z = -4;
+          tram.group.rotation.y = 0;
+          ctx.setInteractableEnabled('board_seaside_tram', true);
+          ctx.hud.showToast('潮汐旧电车已稳稳进站！靠近车厢按 [E] 登车环游海岸', 4600);
+          syncHudAndCompanion();
+        }
+        return;
+      }
+
+      if (tramRiding) {
+        tramLoopAngle += dt * 0.28;
+        applyTramLoopPose(tramLoopAngle);
+      } else if (tramLoopActive) {
+        const twoPi = Math.PI * 2;
+        const wrapped = ((tramLoopAngle % twoPi) + twoPi) % twoPi;
+        const distToDock = Math.min(wrapped, twoPi - wrapped);
+        if (distToDock < 0.04) {
+          tramLoopAngle = 0;
+          tramLoopActive = false;
+          tram.group.position.x = tramDockX;
+          tram.group.position.z = -4;
+          tram.group.rotation.y = 0;
+        } else {
+          const step = dt * 0.45;
+          tramLoopAngle += wrapped > Math.PI ? step : -step;
+          applyTramLoopPose(tramLoopAngle);
+        }
       }
     };
 
@@ -758,7 +870,14 @@ const d06TidalTramStation: DioramaModule = {
 
     return {
       update(dt, state) {
-        // Update Web Audio proximity beacons + live console stem mix
+        // Sync Web Audio HRTF listener orientation from player camera + update stem panners & gain
+        if (typeof ctx.camera?.getWorldDirection === 'function') {
+          ctx.camera.getWorldDirection(camForward);
+          camUp.set(0, 1, 0).applyQuaternion(ctx.camera.quaternion).normalize();
+        } else {
+          camForward.copy(state.playerForward);
+          camUp.set(0, 1, 0);
+        }
         stationAudio.updateSpatialMix(
           state.playerPosition,
           Array.from(stems.values()).map((s) => ({
@@ -766,8 +885,14 @@ const d06TidalTramStation: DioramaModule = {
             position: s.pos,
             collected: s.collected,
             consoleActive: s.consoleActive
-          }))
+          })),
+          camForward,
+          camUp
         );
+
+        // Animate tidal waterline rising and falling around the sunken rails (base y = -0.06)
+        water.position.y =
+          -0.06 + Math.sin(state.elapsed * 0.45) * 0.09 + Math.sin(state.elapsed * 1.15) * 0.025;
 
         // Animate acoustic ripple rings (visual guide for muted & headless play)
         for (const s of stems.values()) {
@@ -824,6 +949,9 @@ const d06TidalTramStation: DioramaModule = {
             .map((s) => s.config.id),
           tramAwakened,
           tramArrived,
+          tramRiding,
+          tramRideCount,
+          waterY: Number(water.position.y.toFixed(3)),
           tramX: Number(tram.group.position.x.toFixed(2))
         };
       },
@@ -864,6 +992,12 @@ const d06TidalTramStation: DioramaModule = {
       },
 
       dispose() {
+        if (tramRiding) {
+          tramRiding = false;
+          ctx.detachFromVehicle?.();
+        }
+        atmosphereHandle?.dispose();
+        atmosphereHandle = null;
         stationAudio.dispose();
       }
     };
