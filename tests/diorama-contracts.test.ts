@@ -568,6 +568,7 @@ describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
         expect(audit.unintendedFloatingIds).toEqual([]);
         expect(audit.duplicateIds).toEqual([]);
         expect(audit.invalidPlacementIds).toEqual([]);
+        expect(audit.scaleDistortionIssues).toEqual([]);
         expect(audit.passed).toBe(true);
 
         const missingWishlistIds = findMissingWishlistAssetIds(blueprint, wishlistIds);
@@ -995,5 +996,157 @@ describe('Blueprint Auto-Colliders & Structural Overrides (D08 / D15)', () => {
     instance.dispose();
     for (const c of companions) c.dispose();
     disposeObjectTree(scene);
+  });
+});
+
+describe('Blueprint Scale Distortion Audits', () => {
+  it('flags sizeOverride distortion >= 2.5x and fails audit', () => {
+    const bp: DioramaBlueprint = {
+      schemaVersion: '1.0',
+      dioramaId: 'd99_test_size_override',
+      title: 'Test SizeOverride Distortion',
+      placements: [
+        {
+          id: 'stretched_column',
+          semanticId: 'paver_2m',
+          position: [0, 0, 0],
+          sizeOverride: [1.0, 3.0, 1.0],
+          role: 'walkable'
+        }
+      ]
+    };
+
+    const audit = auditBlueprint(bp);
+    expect(audit.passed).toBe(false);
+    expect(audit.scaleDistortionIssues).toHaveLength(1);
+    expect(audit.scaleDistortionIssues[0].id).toBe('stretched_column');
+    expect(audit.scaleDistortionIssues[0].semanticId).toBe('paver_2m');
+    expect(audit.scaleDistortionIssues[0].ratios).toEqual([0.5, 15, 0.5]);
+    expect(audit.scaleDistortionIssues[0].maxDistortion).toBeGreaterThanOrEqual(2.5);
+  });
+
+  it('flags scale distortion >= 2.5x and fails audit', () => {
+    const bp: DioramaBlueprint = {
+      schemaVersion: '1.0',
+      dioramaId: 'd99_test_scale',
+      title: 'Test Scale Distortion',
+      placements: [
+        {
+          id: 'stretched_railing',
+          semanticId: 'railing_2m_iron',
+          position: [0, 0, 0],
+          scale: [3, 1, 1],
+          role: 'prop'
+        }
+      ]
+    };
+
+    const audit = auditBlueprint(bp);
+    expect(audit.passed).toBe(false);
+    expect(audit.scaleDistortionIssues).toHaveLength(1);
+    expect(audit.scaleDistortionIssues[0].id).toBe('stretched_railing');
+    expect(audit.scaleDistortionIssues[0].semanticId).toBe('railing_2m_iron');
+    expect(audit.scaleDistortionIssues[0].ratios).toEqual([3, 1, 1]);
+    expect(audit.scaleDistortionIssues[0].maxDistortion).toBe(3);
+  });
+
+  it('flags non-uniform axis spread >= 2.5x even when each individual axis ratio is under 2.5x', () => {
+    const bp: DioramaBlueprint = {
+      schemaVersion: '1.0',
+      dioramaId: 'd99_test_spread',
+      title: 'Test Non-Uniform Spread',
+      placements: [
+        {
+          id: 'skewed_pier',
+          semanticId: 'wooden_pier_entry',
+          position: [0, 0, 0],
+          sizeOverride: [2.0, 0.24, 6.0],
+          role: 'walkable'
+        }
+      ]
+    };
+
+    const audit = auditBlueprint(bp);
+    expect(audit.passed).toBe(false);
+    expect(audit.scaleDistortionIssues).toHaveLength(1);
+    expect(audit.scaleDistortionIssues[0].id).toBe('skewed_pier');
+    expect(audit.scaleDistortionIssues[0].ratios).toEqual([0.5, 0.6, 1.5]);
+    expect(audit.scaleDistortionIssues[0].maxDistortion).toBe(3);
+  });
+
+  it('passes thin unscaled local Godot assets without false positives from the 0.05m proxy clamp', () => {
+    const bp: DioramaBlueprint = {
+      schemaVersion: '1.0',
+      dioramaId: 'd99_test_thin_assets',
+      title: 'Test Thin Assets',
+      placements: [
+        {
+          id: 'thin_jute_rug',
+          semanticId: 'decor_woven_jute_round_rug',
+          position: [0, 0, 0],
+          role: 'prop'
+        },
+        {
+          id: 'thin_ticket_case',
+          semanticId: 'mem_vintage_train_ticket_case',
+          position: [2, 0, 0],
+          role: 'prop'
+        },
+        {
+          id: 'thin_hand_fan',
+          semanticId: 'acc_folded_hand_fan_lace',
+          position: [4, 0, 0],
+          role: 'prop'
+        }
+      ]
+    };
+
+    const audit = auditBlueprint(bp);
+    expect(audit.scaleDistortionIssues).toEqual([]);
+    expect(audit.passed).toBe(true);
+  });
+
+  it('skips zero-thickness water and effect axes without NaN or false positives', () => {
+    const bp: DioramaBlueprint = {
+      schemaVersion: '1.0',
+      dioramaId: 'd99_test_zero_thickness',
+      title: 'Test Zero-Thickness Footprints',
+      placements: [
+        {
+          id: 'salt_lake_surface',
+          semanticId: 'd03_salt_lake_plane',
+          position: [0, 0, 0],
+          role: 'effect'
+        },
+        {
+          id: 'pool_surface',
+          semanticId: 'd04_pool_water_surface',
+          position: [10, 0, 0],
+          role: 'effect'
+        },
+        {
+          id: 'dome_caustics',
+          semanticId: 'd02_dome_caustics_projector',
+          position: [20, 0, 0],
+          role: 'effect'
+        },
+        {
+          id: 'waterfall_sheet',
+          semanticId: 'd05_waterfall_ribbon_sheet',
+          position: [30, 0, 0],
+          role: 'effect'
+        },
+        {
+          id: 'aqueduct_flow',
+          semanticId: 'd05_aqueduct_water_flow',
+          position: [40, 0, 0],
+          role: 'effect'
+        }
+      ]
+    };
+
+    const audit = auditBlueprint(bp);
+    expect(audit.scaleDistortionIssues).toEqual([]);
+    expect(audit.passed).toBe(true);
   });
 });

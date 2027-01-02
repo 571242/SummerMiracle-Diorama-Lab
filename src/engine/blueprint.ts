@@ -92,6 +92,15 @@ export interface DioramaBlueprint {
   requestedAssets?: RequestedAssetEntry[];
 }
 
+export interface BlueprintScaleDistortionIssue {
+  id: string;
+  semanticId: string;
+  ratios: [number, number, number];
+  maxDistortion: number;
+}
+
+export const MAX_ALLOWED_SCALE_DISTORTION = 2.5;
+
 export interface BlueprintAuditReport {
   totalPlacements: number;
   matchedGodotKitCount: number;
@@ -102,6 +111,7 @@ export interface BlueprintAuditReport {
   offGridIds: string[];
   unintendedFloatingIds: string[];
   narrowPassageWarnings: Array<{ a: string; b: string; clearanceM: number }>;
+  scaleDistortionIssues: BlueprintScaleDistortionIssue[];
   passed: boolean;
 }
 
@@ -526,6 +536,7 @@ export function auditBlueprint(
   const offGridIds: string[] = [];
   const unintendedFloatingIds: string[] = [];
   const narrowPassageWarnings: Array<{ a: string; b: string; clearanceM: number }> = [];
+  const scaleDistortionIssues: BlueprintScaleDistortionIssue[] = [];
 
   const requestedIds = new Set((blueprint.requestedAssets ?? []).map((r) => r.semanticId));
 
@@ -564,6 +575,43 @@ export function auditBlueprint(
     const known = FOOTPRINT_MAP.get(p.semanticId);
     if (known) {
       matchedGodotKitCount++;
+
+      // Check raw effective dimensions against local Godot footprint without the 0.05m proxy clamp
+      const base = p.sizeOverride ?? known.size;
+      const sc = p.scale ?? [1, 1, 1];
+      const axisRatios: [number, number, number] = [1, 1, 1];
+      const activeRatios: number[] = [];
+      let maxAxisDistortion = 1;
+
+      for (let axis = 0; axis < 3; axis++) {
+        const knownAxis = known.size[axis];
+        if (knownAxis <= 0) {
+          continue;
+        }
+        const effectiveAxis = base[axis] * sc[axis];
+        const ratio = effectiveAxis / knownAxis;
+        axisRatios[axis] = Number(ratio.toFixed(3));
+        activeRatios.push(ratio);
+        const axisDistortion = ratio > 0 ? Math.max(ratio, 1 / ratio) : Number.POSITIVE_INFINITY;
+        if (axisDistortion > maxAxisDistortion) {
+          maxAxisDistortion = axisDistortion;
+        }
+      }
+
+      const nonUniformSpread =
+        activeRatios.length > 1
+          ? Math.max(...activeRatios) / Math.min(...activeRatios)
+          : 1;
+      const maxDistortion = Math.max(maxAxisDistortion, nonUniformSpread);
+
+      if (maxDistortion >= MAX_ALLOWED_SCALE_DISTORTION) {
+        scaleDistortionIssues.push({
+          id: p.id,
+          semanticId: p.semanticId,
+          ratios: axisRatios,
+          maxDistortion: Number.isFinite(maxDistortion) ? Number(maxDistortion.toFixed(3)) : Number.POSITIVE_INFINITY
+        });
+      }
     } else {
       customSet.add(p.semanticId);
     }
@@ -642,7 +690,8 @@ export function auditBlueprint(
     duplicateIds.length === 0 &&
     invalidPlacementIds.length === 0 &&
     undocumentedCustomIds.length === 0 &&
-    unintendedFloatingIds.length === 0;
+    unintendedFloatingIds.length === 0 &&
+    scaleDistortionIssues.length === 0;
 
   return {
     totalPlacements: blueprint.placements.length,
@@ -654,6 +703,7 @@ export function auditBlueprint(
     offGridIds,
     unintendedFloatingIds,
     narrowPassageWarnings,
+    scaleDistortionIssues,
     passed
   };
 }
