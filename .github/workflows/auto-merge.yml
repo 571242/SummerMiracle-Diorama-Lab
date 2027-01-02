@@ -68,9 +68,20 @@ jobs:
               /^src\/.*\.(test|spec)\.(ts|tsx|js|mjs|cjs)$/
             ];
 
+            // Structural / direction-setting paths that require explicit approving owner review before auto-merge
+            const STRUCTURAL_PATTERNS = [
+              /^src\/main\.ts$/,
+              /^src\/styles\.css$/,
+              /^src\/dioramas\/registry\.ts$/,
+              /^src\/engine\//,
+              /^docs\/(DESIGN_INSPIRATIONS|ASSET_PRODUCTION_WISHLIST|LOCAL_GODOT_EXPANSION_INDEX)\.md$/
+            ];
+
             function isSafeFileChange(file) {
               const filePath = file.filename;
               if (!filePath) return true;
+              // Never auto-merge file deletions without explicit human review
+              if (file.status === 'removed') return false;
               if (file.previous_filename) {
                 if (file.previous_filename.startsWith('tests/') || PROTECTED_PATTERNS.some((re) => re.test(file.previous_filename))) {
                   return false;
@@ -86,6 +97,33 @@ jobs:
               }
               if (PROTECTED_PATTERNS.some((re) => re.test(filePath))) return false;
               return ALLOWED_PATTERNS.some((re) => re.test(filePath));
+            }
+
+            function isStructuralFileChange(file) {
+              const filePath = file.filename;
+              if (!filePath) return false;
+              if (file.status === 'renamed' && (filePath.startsWith('src/dioramas/') || (file.previous_filename || '').startsWith('src/dioramas/'))) {
+                return true;
+              }
+              return (
+                STRUCTURAL_PATTERNS.some((re) => re.test(filePath)) ||
+                Boolean(file.previous_filename && STRUCTURAL_PATTERNS.some((re) => re.test(file.previous_filename)))
+              );
+            }
+
+            async function hasApprovingOwnerReview(prNumber, headSha) {
+              const reviews = await github.paginate(github.rest.pulls.listReviews, {
+                owner,
+                repo,
+                pull_number: prNumber,
+                per_page: 100
+              });
+              const ownerDecisionReviews = reviews.filter(
+                (r) => r.user?.id === TRUSTED_OWNER_ID && r.state !== 'COMMENTED' && r.state !== 'PENDING'
+              );
+              if (ownerDecisionReviews.length === 0) return false;
+              const latest = ownerDecisionReviews[ownerDecisionReviews.length - 1];
+              return latest.state === 'APPROVED' && latest.commit_id === headSha;
             }
 
             function isTrustedAuthor(pr) {
@@ -234,11 +272,28 @@ jobs:
                 continue;
               }
 
+              const removedFiles = [];
               const riskyFiles = [];
+              const structuralFiles = [];
               for (const f of files) {
+                if (f.status === 'removed') {
+                  removedFiles.push(f.filename);
+                  continue;
+                }
                 if (!isSafeFileChange(f)) {
                   riskyFiles.push(f.previous_filename ? `${f.previous_filename} (renamed -> ${f.filename})` : f.filename);
+                } else if (isStructuralFileChange(f)) {
+                  structuralFiles.push(f.previous_filename ? `${f.previous_filename} (renamed -> ${f.filename})` : f.filename);
                 }
+              }
+
+              if (removedFiles.length > 0) {
+                await ensureLabelAndComment(
+                  prNumber,
+                  'needs-human',
+                  `CI 通过，但本 PR 包含文件删除（\`status === 'removed'\`），禁止自动合并，已标记 \`needs-human\` 等待主人显式批准：\n${removedFiles.map((f) => `- \`${f}\``).join('\n')}`
+                );
+                continue;
               }
 
               if (riskyFiles.length > 0) {
@@ -253,6 +308,18 @@ jobs:
                   await github.rest.issues.addLabels({ owner, repo, issue_number: prNumber, labels: ['needs-human'] });
                 }
                 continue;
+              }
+
+              if (structuralFiles.length > 0) {
+                const ownerApproved = await hasApprovingOwnerReview(prNumber, pr.head.sha);
+                if (!ownerApproved) {
+                  await ensureLabelAndComment(
+                    prNumber,
+                    'needs-human',
+                    `CI 通过，但本 PR 包含结构性/方向性路径改动且缺少主人对当前提交（\`${pr.head.sha.slice(0, 7)}\`）的显式 Approve Review，已标记 \`needs-human\` 等待主人方向审核：\n${structuralFiles.map((f) => `- \`${f}\``).join('\n')}`
+                  );
+                  continue;
+                }
               }
 
               // Wait briefly if GitHub is still computing mergeability

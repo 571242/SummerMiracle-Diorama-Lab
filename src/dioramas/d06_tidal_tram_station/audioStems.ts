@@ -11,6 +11,7 @@ export interface StemSpatialInput {
 
 interface StemAudioChannel {
   gain: GainNode;
+  panner: PannerNode | null;
   nodes: AudioNode[];
   sources: AudioScheduledSourceNode[];
 }
@@ -95,16 +96,27 @@ export class TidalStationAudio {
   }
 
   /**
-   * Updates live gain for each stem based on player distance (acoustic navigation beacon)
-   * and whether the stem is currently toggled active on the station console.
+   * Updates live gain and 3D HRTF spatial panning for each stem based on player camera
+   * position/orientation (acoustic navigation beacon) and station console toggles.
    */
-  public updateSpatialMix(playerPos: THREE.Vector3, stems: StemSpatialInput[]): void {
+  public updateSpatialMix(
+    playerPos: THREE.Vector3,
+    stems: StemSpatialInput[],
+    listenerForward?: THREE.Vector3,
+    listenerUp?: THREE.Vector3
+  ): void {
     if (this.disposed || !this.initialized || !this.ctx) return;
 
     const now = this.ctx.currentTime;
+    this.syncListener(this.ctx, playerPos, listenerForward, listenerUp, now);
+
     for (const stem of stems) {
       const channel = this.channels.get(stem.id);
       if (!channel) continue;
+
+      if (channel.panner) {
+        this.syncPannerPosition(channel.panner, stem.position, now);
+      }
 
       const dist = playerPos.distanceTo(stem.position);
       // Uncollected beacons sing louder as player approaches; collected sources retain a gentle local presence
@@ -114,6 +126,87 @@ export class TidalStationAudio {
       const targetGain = this.muted ? 0 : Math.min(0.14, Math.max(beaconGain, consoleGain));
 
       channel.gain.gain.setTargetAtTime(targetGain, now, 0.12);
+    }
+  }
+
+  public getPannerCount(): number {
+    let count = 0;
+    for (const ch of this.channels.values()) {
+      if (ch.panner) count++;
+    }
+    return count;
+  }
+
+  private createStemPanner(ctx: AudioContext, dest: AudioNode): { panner: PannerNode | null; output: AudioNode } {
+    if (typeof ctx.createPanner !== 'function') {
+      return { panner: null, output: dest };
+    }
+    try {
+      const panner = ctx.createPanner();
+      panner.panningModel = 'HRTF';
+      panner.distanceModel = 'inverse';
+      panner.refDistance = 2.5;
+      panner.maxDistance = 42;
+      panner.rolloffFactor = 1.1;
+      panner.connect(dest);
+      return { panner, output: panner };
+    } catch {
+      return { panner: null, output: dest };
+    }
+  }
+
+  private syncListener(
+    ctx: AudioContext,
+    pos: THREE.Vector3,
+    forward: THREE.Vector3 | undefined,
+    up: THREE.Vector3 | undefined,
+    now: number
+  ): void {
+    const listener = ctx.listener;
+    if (!listener) return;
+
+    const fx = forward ? forward.x : 0;
+    const fy = forward ? forward.y : 0;
+    const fz = forward ? forward.z : -1;
+    const ux = up ? up.x : 0;
+    const uy = up ? up.y : 1;
+    const uz = up ? up.z : 0;
+
+    try {
+      if (listener.positionX && typeof listener.positionX.setTargetAtTime === 'function') {
+        listener.positionX.setTargetAtTime(pos.x, now, 0.04);
+        listener.positionY.setTargetAtTime(pos.y, now, 0.04);
+        listener.positionZ.setTargetAtTime(pos.z, now, 0.04);
+      } else if (typeof listener.setPosition === 'function') {
+        listener.setPosition(pos.x, pos.y, pos.z);
+      }
+
+      if (listener.forwardX && typeof listener.forwardX.setTargetAtTime === 'function') {
+        listener.forwardX.setTargetAtTime(fx, now, 0.04);
+        listener.forwardY.setTargetAtTime(fy, now, 0.04);
+        listener.forwardZ.setTargetAtTime(fz, now, 0.04);
+        listener.upX.setTargetAtTime(ux, now, 0.04);
+        listener.upY.setTargetAtTime(uy, now, 0.04);
+        listener.upZ.setTargetAtTime(uz, now, 0.04);
+      } else if (typeof listener.setOrientation === 'function') {
+        listener.setOrientation(fx, fy, fz, ux, uy, uz);
+      }
+    } catch {
+      // Ignore listener errors in restricted Web Audio environments
+    }
+  }
+
+  private syncPannerPosition(panner: PannerNode, pos: THREE.Vector3, now: number): void {
+    try {
+      if (panner.positionX && typeof panner.positionX.setTargetAtTime === 'function') {
+        panner.positionX.setTargetAtTime(pos.x, now, 0.06);
+        panner.positionY.setTargetAtTime(pos.y, now, 0.06);
+        panner.positionZ.setTargetAtTime(pos.z, now, 0.06);
+      } else if (typeof panner.setPosition === 'function') {
+        panner.setPosition(pos.x, pos.y, pos.z);
+      }
+    } catch {
+      // Ignore panner errors in restricted Web Audio environments
     }
   }
 
@@ -225,17 +318,19 @@ export class TidalStationAudio {
 
     const gain = ctx.createGain();
     gain.gain.value = 0;
+    const { panner, output } = this.createStemPanner(ctx, dest);
 
     noise.connect(filter);
     filter.connect(gain);
-    gain.connect(dest);
+    gain.connect(output);
 
     noise.start();
     lfo.start();
     return {
       gain,
+      panner,
       sources: [noise, lfo],
-      nodes: [noise, filter, lfo, lfoGain, gain]
+      nodes: panner ? [noise, filter, lfo, lfoGain, gain, panner] : [noise, filter, lfo, lfoGain, gain]
     };
   }
 
@@ -262,18 +357,22 @@ export class TidalStationAudio {
 
     const gain = ctx.createGain();
     gain.gain.value = 0;
+    const { panner, output } = this.createStemPanner(ctx, dest);
 
     noise.connect(bp);
     bp.connect(tremoloGain);
     tremoloGain.connect(gain);
-    gain.connect(dest);
+    gain.connect(output);
 
     noise.start();
     buzzLfo.start();
     return {
       gain,
+      panner,
       sources: [noise, buzzLfo],
-      nodes: [noise, bp, tremoloGain, buzzLfo, buzzDepth, gain]
+      nodes: panner
+        ? [noise, bp, tremoloGain, buzzLfo, buzzDepth, gain, panner]
+        : [noise, bp, tremoloGain, buzzLfo, buzzDepth, gain]
     };
   }
 
@@ -281,9 +380,10 @@ export class TidalStationAudio {
     // Warm glass pentatonic shimmer (C6, E6, G6) with gentle slow swell LFOs
     const gain = ctx.createGain();
     gain.gain.value = 0;
-    gain.connect(dest);
+    const { panner, output } = this.createStemPanner(ctx, dest);
+    gain.connect(output);
 
-    const nodes: AudioNode[] = [gain];
+    const nodes: AudioNode[] = panner ? [gain, panner] : [gain];
     const sources: AudioScheduledSourceNode[] = [];
     const freqs = [1046.5, 1318.5, 1567.98];
 
@@ -312,7 +412,7 @@ export class TidalStationAudio {
       nodes.push(osc, partialGain, lfo, lfoDepth);
     });
 
-    return { gain, sources, nodes };
+    return { gain, panner, sources, nodes };
   }
 
   private buildTicketStem(ctx: AudioContext, dest: AudioNode): StemAudioChannel {
@@ -343,16 +443,18 @@ export class TidalStationAudio {
 
     const gain = ctx.createGain();
     gain.gain.value = 0;
+    const { panner, output } = this.createStemPanner(ctx, dest);
 
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(dest);
+    gain.connect(output);
 
     src.start();
     return {
       gain,
+      panner,
       sources: [src],
-      nodes: [src, filter, gain]
+      nodes: panner ? [src, filter, gain, panner] : [src, filter, gain]
     };
   }
 
@@ -391,19 +493,23 @@ export class TidalStationAudio {
 
     const gain = ctx.createGain();
     gain.gain.value = 0;
+    const { panner, output } = this.createStemPanner(ctx, dest);
 
     clack.connect(clackFilter);
     clackFilter.connect(gain);
     hum.connect(humGain);
     humGain.connect(gain);
-    gain.connect(dest);
+    gain.connect(output);
 
     clack.start();
     hum.start();
     return {
       gain,
+      panner,
       sources: [clack, hum],
-      nodes: [clack, clackFilter, hum, humGain, gain]
+      nodes: panner
+        ? [clack, clackFilter, hum, humGain, gain, panner]
+        : [clack, clackFilter, hum, humGain, gain]
     };
   }
 }

@@ -25,6 +25,9 @@ export type ProxyCategory =
   | 'cozy'
   | 'festival'
   | 'lighting'
+  | 'tabletop'
+  | 'photo_studio'
+  | 'wardrobe'
   | 'baseline';
 
 export interface ProxyBuildArgs {
@@ -74,6 +77,17 @@ export function isSolidVillageBuilding(semanticId: string, known?: GodotKitFootp
   return known?.kit === 'kit_arch_seaside_villages' || (id.startsWith('arch_') && !id.includes('frame'));
 }
 
+const EXPANSION_SUBPREFIX_CATEGORY: Record<string, ProxyCategory> = {
+  exp_mh_: 'marina',
+  exp_nat_: 'garden',
+  exp_town_: 'bookcafe',
+  exp_campus_: 'atelier',
+  exp_desk_: 'tabletop',
+  exp_int_: 'engawa',
+  exp_dream_: 'obs',
+  exp_cableway_: 'puz'
+};
+
 const EXPANSION_PREFIX_CATEGORY: Record<string, ProxyCategory> = {
   fauna: 'fauna',
   marina: 'marina',
@@ -96,12 +110,12 @@ const EXPANSION_PREFIX_CATEGORY: Record<string, ProxyCategory> = {
   atelier: 'atelier',
   cozy: 'cozy',
   decor: 'cozy',
-  ward: 'cozy',
+  ward: 'wardrobe',
   mem: 'cozy',
-  photo: 'cozy',
+  photo: 'photo_studio',
   treat: 'festival',
   fest: 'festival',
-  date: 'festival',
+  date: 'tabletop',
   summer: 'festival',
   camp: 'festival',
   light: 'lighting'
@@ -122,18 +136,22 @@ const KIT_KEYWORD_CATEGORY: Array<[RegExp, ProxyCategory]> = [
   [/fauna/, 'fauna'],
   [/marina|harbor|pier/, 'marina'],
   [/lighthouse/, 'lh'],
-  [/observatory|stargaz/, 'obs'],
+  [/observatory|stargaz|dream_landmarks/, 'obs'],
   [/music|acoustic|instrument/, 'mus'],
-  [/engawa|porch|tatami/, 'engawa'],
+  [/engawa|porch|tatami|interior_living/, 'engawa'],
   [/terrain|cliff|coastal_macro/, 'terrain'],
   [/puzzle|mechanism|relic/, 'puz'],
-  [/bookcafe|bookstore|cafe/, 'bookcafe'],
+  [/bookcafe|bookstore|cafe|seaside_town/, 'bookcafe'],
   [/greenhouse|conservatory/, 'gh'],
   [/garden|botanical/, 'garden'],
   [/ruin/, 'ruin'],
   [/vista|island|distant/, 'vista'],
-  [/atelier|studio|craft/, 'atelier'],
+  [/date_props|desktop_micro/, 'tabletop'],
+  [/photo_mode/, 'photo_studio'],
+  [/wardrobe/, 'wardrobe'],
+  [/atelier|studio|craft|memory_campus/, 'atelier'],
   [/festival|summer_fest|camp/, 'festival'],
+  [/cozy_props/, 'cozy'],
   [/clutter/, 'clutter'],
   [/character_acc/, 'acc'],
   [/seaside_villages/, 'village_arch']
@@ -148,11 +166,16 @@ const TAG_CATEGORY_MAP: Record<string, ProxyCategory> = {
   music: 'mus',
   instrument: 'mus',
   engawa: 'engawa',
+  bridge: 'engawa',
   puzzle: 'puz',
+  mechanism: 'puz',
   atelier: 'atelier',
   festival: 'festival',
   greenhouse: 'gh',
+  botanical: 'garden',
   bookcafe: 'bookcafe',
+  furniture: 'bookcafe',
+  landmark: 'ruin',
   lighting: 'lighting',
   clutter: 'clutter',
   accessory: 'acc'
@@ -180,15 +203,20 @@ const CATEGORY_DEFAULT_COLORS: Record<ProxyCategory, number> = {
   cozy: 0xd29d7a,
   festival: LOFI_SUMMER_PALETTE.coralSoft,
   lighting: LOFI_SUMMER_PALETTE.lampWarm,
+  tabletop: 0xe6b89c,
+  photo_studio: 0x7ca6c4,
+  wardrobe: 0xd8a1b4,
   baseline: LOFI_SUMMER_PALETTE.wallCream
 };
 
 /**
  * Resolves the semantic proxy category for any placement by inspecting:
- * 1. Expansion ID prefix (e.g. `fauna_*`, `mus_*`, `engawa_*`, `puz_*`, `fest_*`, `atelier_*`)
- * 2. Kit identifier (`known.kit`)
- * 3. Footprint `tags` from `godot-expansion-footprint.json`
- * 4. Footprint `kind`
+ * 1. Two-segment expansion sub-prefix (e.g. `exp_mh_`, `exp_nat_`, `exp_town_`, `exp_desk_`)
+ * 2. Specific single-segment expansion ID prefix (e.g. `fauna_*`, `date_*`, `photo_*`, `ward_*`),
+ *    deferring the generic `exp_*` prefix until after kit and tag checks
+ * 3. Kit identifier (`known.kit`)
+ * 4. Footprint `tags` from `godot-expansion-footprint.json`
+ * 5. Deferred generic `exp` prefix or footprint `kind`
  */
 export function resolveProxyCategory(
   placement: Pick<BlueprintPlacement, 'semanticId'>,
@@ -197,14 +225,29 @@ export function resolveProxyCategory(
 ): ProxyCategory {
   const id = placement.semanticId.toLowerCase();
   const sep = id.indexOf('_');
+  let deferredPrefixCategory: ProxyCategory | null = null;
+
   if (sep > 0) {
+    const secondSep = id.indexOf('_', sep + 1);
+    if (secondSep > sep + 1) {
+      const subPrefix = id.slice(0, secondSep + 1);
+      const subMapped = EXPANSION_SUBPREFIX_CATEGORY[subPrefix];
+      if (subMapped) {
+        return subMapped;
+      }
+    }
+
     const prefix = id.slice(0, sep);
     const mapped = EXPANSION_PREFIX_CATEGORY[prefix];
     if (mapped) {
-      if (mapped === 'village_arch' && isWalkthroughArchway(id, known)) {
-        return 'baseline';
+      if (mapped === 'exp') {
+        deferredPrefixCategory = mapped;
+      } else {
+        if (mapped === 'village_arch' && isWalkthroughArchway(id, known)) {
+          return 'baseline';
+        }
+        return mapped;
       }
-      return mapped;
     }
   }
 
@@ -226,6 +269,10 @@ export function resolveProxyCategory(
       const cat = TAG_CATEGORY_MAP[rawTag.toLowerCase()];
       if (cat) return cat;
     }
+  }
+
+  if (deferredPrefixCategory) {
+    return deferredPrefixCategory;
   }
 
   if (known?.kind && EXPANSION_KIND_CATEGORY[known.kind]) {
@@ -842,8 +889,244 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
     const bulbR = Math.max(0.08, Math.min(w, d) * 0.32, (h - postH) * 0.5);
     addProxyPart(g, new THREE.SphereGeometry(bulbR, 10, 8), bulbMat, 0, h - bulbR, 0, false);
     return g;
+  },
+
+  tabletop: ({ w, h, d, color, isWalkable, materials }) => {
+    const g = new THREE.Group();
+    const ceramicMat = materials.toon(color);
+    const trayMat = materials.toon(LOFI_SUMMER_PALETTE.oakWarm);
+    const linenMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite);
+    const trayH = h * 0.16;
+    const remainH = h - trayH;
+    // Compact tray base
+    addProxyPart(g, new THREE.BoxGeometry(w * 0.92, trayH, d * 0.88), trayMat, 0, trayH * 0.5, 0, !isWalkable);
+    // Primary tabletop dish / vessel
+    const mainR = Math.min(w, d) * 0.24;
+    const mainH = remainH * 0.84;
+    addProxyPart(
+      g,
+      new THREE.CylinderGeometry(mainR * 0.82, mainR * 0.66, mainH, 10),
+      ceramicMat,
+      -w * 0.14,
+      trayH + mainH * 0.5,
+      0,
+      !isWalkable
+    );
+    // Small lid / garnish accent on top of primary vessel
+    const accentR = Math.min(mainR * 0.42, (remainH - mainH) * 0.48);
+    addProxyPart(
+      g,
+      new THREE.SphereGeometry(accentR, 8, 6),
+      linenMat,
+      -w * 0.14,
+      trayH + mainH + accentR,
+      0,
+      !isWalkable
+    );
+    // Secondary companion cup / saucer cluster item
+    const secR = Math.min(w, d) * 0.16;
+    const secH = remainH * 0.54;
+    addProxyPart(
+      g,
+      new THREE.CylinderGeometry(secR, secR * 0.85, secH, 8),
+      linenMat,
+      w * 0.22,
+      trayH + secH * 0.5,
+      d * 0.12,
+      !isWalkable
+    );
+    return g;
+  },
+
+  photo_studio: ({ w, h, d, color, isWalkable, materials }) => {
+    const g = new THREE.Group();
+    const frameMat = materials.toon(color);
+    const backdropMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite);
+    const accentMat = materials.toon(LOFI_SUMMER_PALETTE.butterYellow);
+    const baseH = h * 0.12;
+    const frameH = h - baseH;
+    const frameT = Math.min(w * 0.1, 0.12);
+    const frameD = Math.min(d * 0.32, 0.18);
+    const topT = Math.min(frameH * 0.14, 0.12);
+    // Base stand
+    addProxyPart(g, new THREE.BoxGeometry(w * 0.86, baseH, d * 0.72), frameMat, 0, baseH * 0.5, 0, !isWalkable);
+    // Left and right studio frame uprights
+    for (const side of [-1, 1]) {
+      addProxyPart(
+        g,
+        new THREE.BoxGeometry(frameT, frameH, frameD),
+        frameMat,
+        side * (w * 0.42 - frameT * 0.5),
+        baseH + frameH * 0.5,
+        0,
+        !isWalkable
+      );
+    }
+    // Top frame header bar
+    addProxyPart(g, new THREE.BoxGeometry(w * 0.84, topT, frameD), frameMat, 0, h - topT * 0.5, 0, !isWalkable);
+    // Inner matte photo backdrop panel
+    const innerW = Math.max(0.01, w * 0.84 - frameT * 2);
+    const innerH = Math.max(0.01, frameH - topT);
+    addProxyPart(
+      g,
+      new THREE.BoxGeometry(innerW, innerH, frameD * 0.45),
+      backdropMat,
+      0,
+      baseH + innerH * 0.5,
+      -frameD * 0.1,
+      !isWalkable
+    );
+    // Studio lens / reflector ring accent
+    const lensR = Math.min(w * 0.14, innerH * 0.24);
+    const lens = addProxyPart(
+      g,
+      new THREE.CylinderGeometry(lensR, lensR, frameD * 0.5, 10),
+      accentMat,
+      0,
+      baseH + innerH * 0.56,
+      frameD * 0.15,
+      !isWalkable
+    );
+    lens.rotation.x = Math.PI / 2;
+    return g;
+  },
+
+  wardrobe: ({ w, h, d, color, isWalkable, materials }) => {
+    const g = new THREE.Group();
+    const rackMat = materials.toon(LOFI_SUMMER_PALETTE.oakWarm);
+    const fabricMat = materials.toon(color);
+    const mirrorMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite);
+    const baseH = h * 0.12;
+    const barR = Math.min(w * 0.04, h * 0.05, d * 0.08, 0.05);
+    const postH = Math.max(0.01, h - baseH - barR);
+    // Stepped wardrobe base plinth
+    addProxyPart(g, new THREE.BoxGeometry(w * 0.9, baseH, d * 0.78), rackMat, 0, baseH * 0.5, 0, !isWalkable);
+    // Left and right rack uprights
+    for (const side of [-1, 1]) {
+      addProxyPart(
+        g,
+        new THREE.CylinderGeometry(barR, barR, postH, 8),
+        rackMat,
+        side * (w * 0.4 - barR),
+        baseH + postH * 0.5,
+        0,
+        !isWalkable
+      );
+    }
+    // Horizontal top hanging bar
+    const rail = addProxyPart(
+      g,
+      new THREE.CylinderGeometry(barR, barR, w * 0.84, 8),
+      rackMat,
+      0,
+      h - barR,
+      0,
+      !isWalkable
+    );
+    rail.rotation.z = Math.PI / 2;
+    // Hanging garment / mirror center display panel
+    addProxyPart(
+      g,
+      new THREE.BoxGeometry(w * 0.56, postH * 0.74, d * 0.34),
+      fabricMat,
+      0,
+      baseH + postH * 0.46,
+      0,
+      !isWalkable
+    );
+    addProxyPart(
+      g,
+      new THREE.BoxGeometry(w * 0.34, postH * 0.56, d * 0.38),
+      mirrorMat,
+      0,
+      baseH + postH * 0.48,
+      0,
+      !isWalkable
+    );
+    return g;
+  },
+
+  village_arch: ({ w, h, d, color, isWalkable, materials }) => {
+    const g = new THREE.Group();
+    const stuccoMat = materials.toon(color);
+    const stoneMat = materials.toon(LOFI_SUMMER_PALETTE.shadowSoft);
+    const timberMat = materials.toon(LOFI_SUMMER_PALETTE.oakWarm);
+    const roofMat = materials.toon(LOFI_SUMMER_PALETTE.coralSoft);
+
+    // 2-tier stepped pavilion base
+    const lowerBaseH = Math.min(0.24, h * 0.08);
+    const upperBaseH = Math.min(0.2, h * 0.07);
+    const postBaseY = lowerBaseH + upperBaseH;
+    addProxyPart(g, new THREE.BoxGeometry(w, lowerBaseH, d), stoneMat, 0, lowerBaseH * 0.5, 0, !isWalkable);
+    addProxyPart(
+      g,
+      new THREE.BoxGeometry(w * 0.92, upperBaseH, d * 0.92),
+      stuccoMat,
+      0,
+      lowerBaseH + upperBaseH * 0.5,
+      0,
+      !isWalkable
+    );
+
+    // Open pavilion corner posts
+    const roofH = Math.min(1.1, h * 0.28);
+    const eaveH = Math.min(0.22, roofH * 0.28);
+    const postH = Math.max(0.05, h - postBaseY - roofH);
+    const postW = Math.min(0.32, w * 0.1, d * 0.1);
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        addProxyPart(
+          g,
+          new THREE.BoxGeometry(postW, postH, postW),
+          stuccoMat,
+          sx * (w * 0.44 - postW * 0.5),
+          postBaseY + postH * 0.5,
+          sz * (d * 0.44 - postW * 0.5),
+          !isWalkable
+        );
+      }
+    }
+
+    // Roof eaves fascia and pitched cap strictly inside [w, h, d]
+    addProxyPart(
+      g,
+      new THREE.BoxGeometry(w, eaveH, d),
+      timberMat,
+      0,
+      postBaseY + postH + eaveH * 0.5,
+      0,
+      !isWalkable
+    );
+    const capH = Math.max(0.06, roofH - eaveH);
+    const roofGeo = new THREE.ConeGeometry(0.65, capH, 4);
+    roofGeo.rotateY(Math.PI / 4);
+    addProxyPart(
+      g,
+      roofGeo,
+      roofMat,
+      0,
+      postBaseY + postH + eaveH + capH * 0.5,
+      0,
+      !isWalkable,
+      [w, 1, d]
+    );
+    return g;
   }
 };
+
+const REGISTERED_PROXY_CATEGORIES: readonly ProxyCategory[] = Object.freeze(
+  (Object.keys(CATEGORY_PROXY_BUILDERS) as ProxyCategory[])
+    .filter((category) => typeof CATEGORY_PROXY_BUILDERS[category] === 'function')
+    .sort()
+);
+
+/**
+ * Returns the sorted read-only list of active modular proxy builder categories
+ * registered in `CATEGORY_PROXY_BUILDERS`.
+ */
+export function getRegisteredProxyCategories(): readonly ProxyCategory[] {
+  return REGISTERED_PROXY_CATEGORIES;
+}
 
 /**
  * Builds a low-poly procedural silhouette for the given expansion `ProxyCategory`
