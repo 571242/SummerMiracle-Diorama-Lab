@@ -538,25 +538,36 @@ const d10MemoryCorridor: DioramaModule = {
 
     // Lighting & atmosphere (updated live by Palette & Weather rules)
     const initialTheme = PALETTE_THEMES[palette];
-    const bgColor = new THREE.Color(initialTheme.bg);
-    const fog = new THREE.FogExp2(initialTheme.fog, WEATHER_FOG_DENSITY[weather]);
-    ctx.scene.background = bgColor;
-    ctx.scene.fog = fog;
-
-    const hemiLight = new THREE.HemisphereLight(
-      initialTheme.hemiSky,
-      initialTheme.hemiGround,
-      initialTheme.hemiIntensity
+    const atmosphere = ctx.applyAtmosphere?.(
+      {
+        mood: 'daytime',
+        skyZenith: initialTheme.bg,
+        skyHorizon: initialTheme.bg,
+        skyGround: initialTheme.hemiGround,
+        fogColor: initialTheme.fog,
+        fogDensity: WEATHER_FOG_DENSITY[weather],
+        sunColor: initialTheme.sunColor,
+        sunIntensity: initialTheme.sunIntensity,
+        sunPosition: [16, 28, 18],
+        hemiSkyColor: initialTheme.hemiSky,
+        hemiGroundColor: initialTheme.hemiGround,
+        hemiIntensity: initialTheme.hemiIntensity
+      },
+      {
+        shadowFrustumExtent: 34,
+        practicalLights: [
+          { position: [0, 3.6, 2], color: ctx.palette.lampWarm, intensity: 1.3, distance: 12 },
+          { position: [0, 6.6, -12], color: ctx.palette.lampWarm, intensity: 1.3, distance: 12 },
+          { position: [0, 9.6, -26], color: ctx.palette.lampWarm, intensity: 1.4, distance: 14 }
+        ]
+      }
     );
-    const sunLight = new THREE.DirectionalLight(initialTheme.sunColor, initialTheme.sunIntensity);
-    sunLight.position.set(16, 28, 18);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(1024, 1024);
-    sunLight.shadow.camera.left = -28;
-    sunLight.shadow.camera.right = 28;
-    sunLight.shadow.camera.top = 34;
-    sunLight.shadow.camera.bottom = -34;
-    root.add(hemiLight, sunLight);
+
+    const bgColor = new THREE.Color(initialTheme.bg);
+    ctx.scene.background = bgColor;
+    if (!ctx.scene.fog) {
+      ctx.scene.fog = new THREE.FogExp2(initialTheme.fog, WEATHER_FOG_DENSITY[weather]);
+    }
 
     const consoleLight = new THREE.PointLight(initialTheme.accentColor, 1.4, 14, 1.5);
     consoleLight.position.set(0, 2.4, 10);
@@ -567,8 +578,8 @@ const d10MemoryCorridor: DioramaModule = {
     // =========================================================================
     // 1. ARCHITECTURAL SHELL (56m Pure-White Gallery Nave, Side Wings & Supports)
     // =========================================================================
-    const floorMat = ctx.materials.toon(initialTheme.floorTint);
-    const wallMat = ctx.materials.toon(0xfafbff);
+    const floorMat = ctx.materials.toon(initialTheme.floorTint, { surface: 'stone', overlayStrength: 0.5 });
+    const wallMat = ctx.materials.toon(0xfafbff, { surface: 'plaster', overlayStrength: 0.55 });
     const accentTrimMat = ctx.materials.glow(initialTheme.accentColor, 0.75);
 
     // Wide ground gallery floor slab spanning the nave + vitrine wings (20m x 30m, Z = -2..+26)
@@ -867,14 +878,21 @@ const d10MemoryCorridor: DioramaModule = {
       const theme = PALETTE_THEMES[palette];
 
       bgColor.setHex(theme.bg);
-      fog.color.setHex(theme.fog);
-      fog.density = WEATHER_FOG_DENSITY[weather];
+      ctx.scene.background = bgColor;
+      if (ctx.scene.fog instanceof THREE.FogExp2) {
+        ctx.scene.fog.color.setHex(theme.fog);
+        ctx.scene.fog.density = WEATHER_FOG_DENSITY[weather];
+      } else {
+        ctx.scene.fog = new THREE.FogExp2(theme.fog, WEATHER_FOG_DENSITY[weather]);
+      }
 
-      hemiLight.color.setHex(theme.hemiSky);
-      hemiLight.groundColor.setHex(theme.hemiGround);
-      hemiLight.intensity = theme.hemiIntensity;
-      sunLight.color.setHex(theme.sunColor);
-      sunLight.intensity = theme.sunIntensity;
+      if (atmosphere) {
+        atmosphere.hemiLight.color.setHex(theme.hemiSky);
+        atmosphere.hemiLight.groundColor.setHex(theme.hemiGround);
+        atmosphere.hemiLight.intensity = theme.hemiIntensity;
+        atmosphere.sunLight.color.setHex(theme.sunColor);
+        atmosphere.sunLight.intensity = theme.sunIntensity;
+      }
 
       consoleLight.color.setHex(theme.accentColor);
       overlookLight.color.setHex(theme.portalColor);
@@ -1329,7 +1347,7 @@ const d10MemoryCorridor: DioramaModule = {
       const observedFogs: number[] = [];
       for (const w of WEATHER_RULES) {
         setWeather(w, true);
-        observedFogs.push(fog.density);
+        observedFogs.push(ctx.scene.fog instanceof THREE.FogExp2 ? ctx.scene.fog.density : 0);
       }
       const weatherOk = new Set(observedFogs).size === WEATHER_RULES.length;
       if (!weatherOk) allOk = false;
@@ -1422,6 +1440,7 @@ const d10MemoryCorridor: DioramaModule = {
     const dispose = (): void => {
       unsubscribePhoto();
       memoryAudio.dispose();
+      atmosphere?.dispose();
       ctx.audio.stopAmbience();
       ctx.hud.setCustomActions([]);
       ctx.hud.setCompanionSpeech(null);

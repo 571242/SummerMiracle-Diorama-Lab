@@ -116,37 +116,46 @@ const d04ResortPeninsula: DioramaModule = {
     ctx.registerBlueprintColliders?.(blueprintData as DioramaBlueprint, ['funicular_car_hero']);
 
     // Lighting
-    const hemi = new THREE.HemisphereLight(
-      AFTERNOON_PRESET.hemiSky,
-      AFTERNOON_PRESET.hemiGround,
-      AFTERNOON_PRESET.hemiIntensity
+    const atmosphere = ctx.applyAtmosphere?.(
+      {
+        mood: 'coastal',
+        skyZenith: 0x5aaae6,
+        skyHorizon: AFTERNOON_PRESET.sky,
+        skyGround: 0x7dbad6,
+        fogColor: AFTERNOON_PRESET.fog,
+        fogDensity: AFTERNOON_PRESET.fogDensity,
+        sunColor: AFTERNOON_PRESET.sunColor,
+        sunIntensity: AFTERNOON_PRESET.sunIntensity,
+        sunPosition: AFTERNOON_PRESET.sunPos,
+        hemiSkyColor: AFTERNOON_PRESET.hemiSky,
+        hemiGroundColor: AFTERNOON_PRESET.hemiGround,
+        hemiIntensity: AFTERNOON_PRESET.hemiIntensity
+      },
+      {
+        shadowFrustumExtent: 32,
+        practicalLights: [
+          { position: [0, 10.2, -16], color: ctx.palette.lampWarm, intensity: 1.6, distance: 14 },
+          { position: [0, 2.6, 17.5], color: ctx.palette.lampWarm, intensity: 1.2, distance: 12 }
+        ]
+      }
     );
-    const sun = new THREE.DirectionalLight(AFTERNOON_PRESET.sunColor, AFTERNOON_PRESET.sunIntensity);
-    sun.position.set(...AFTERNOON_PRESET.sunPos);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.left = -32;
-    sun.shadow.camera.right = 32;
-    sun.shadow.camera.top = 32;
-    sun.shadow.camera.bottom = -32;
-    root.add(hemi, sun);
 
     const skyColor = new THREE.Color(AFTERNOON_PRESET.sky);
     const fogColor = new THREE.Color(AFTERNOON_PRESET.fog);
-    ctx.scene.background = skyColor.clone();
-    const fog = new THREE.FogExp2(AFTERNOON_PRESET.fog, AFTERNOON_PRESET.fogDensity);
-    ctx.scene.fog = fog;
+    if (!ctx.scene.fog) {
+      ctx.scene.fog = new THREE.FogExp2(AFTERNOON_PRESET.fog, AFTERNOON_PRESET.fogDensity);
+    }
 
     // 1. Ocean plane & seabed
     const seabed = new THREE.Mesh(
       new THREE.CircleGeometry(72, 36),
-      ctx.materials.matte(0x4c6e8a)
+      ctx.materials.matte(0x4c6e8a, { surface: 'stone', overlayStrength: 0.45 })
     );
     seabed.rotation.x = -Math.PI / 2;
     seabed.position.y = -2.75;
     root.add(seabed);
 
-    const seaMat = ctx.materials.water(AFTERNOON_PRESET.seaColor, 0.78);
+    const seaMat = ctx.materials.water(AFTERNOON_PRESET.seaColor, 0.78, { surface: 'water' });
     const seaMesh = new THREE.Mesh(new THREE.CircleGeometry(72, 48), seaMat);
     seaMesh.rotation.x = -Math.PI / 2;
     seaMesh.position.y = HIGH_TIDE_WATER_Y;
@@ -154,11 +163,11 @@ const d04ResortPeninsula: DioramaModule = {
     root.add(seaMesh);
 
     // 2. Dual-tier peninsula massing (lower terrace, hillside cliff, upper cliffside plateau)
-    const cliffMat = ctx.materials.toon(ctx.palette.wallCream);
-    const sandMat = ctx.materials.toon(ctx.palette.linenWhite);
-    const woodMat = ctx.materials.toon(ctx.palette.oakWarm);
-    const accentWoodMat = ctx.materials.toon(ctx.palette.woodAccent);
-    const rockMat = ctx.materials.toon(ctx.palette.shadowSoft);
+    const cliffMat = ctx.materials.toon(ctx.palette.wallCream, { surface: 'stone' });
+    const sandMat = ctx.materials.toon(ctx.palette.linenWhite, { surface: 'plaster' });
+    const woodMat = ctx.materials.toon(ctx.palette.oakWarm, { surface: 'timber' });
+    const accentWoodMat = ctx.materials.toon(ctx.palette.woodAccent, { surface: 'timber' });
+    const rockMat = ctx.materials.toon(ctx.palette.shadowSoft, { surface: 'stone' });
     const coralMat = ctx.materials.toon(ctx.palette.coralSoft);
     const leafMat = ctx.materials.toon(ctx.palette.leafGreen);
     const hydroMat = ctx.materials.toon(ctx.palette.hydrangeaBlue);
@@ -185,7 +194,7 @@ const d04ResortPeninsula: DioramaModule = {
       slopePos.setY(i, t * 8.0);
     }
     slopeGeo.computeVertexNormals();
-    const slopeMesh = new THREE.Mesh(slopeGeo, ctx.materials.toon(0x88b08a));
+    const slopeMesh = new THREE.Mesh(slopeGeo, ctx.materials.toon(0x88b08a, { surface: 'plaster', overlayStrength: 0.5 }));
     slopeMesh.position.set(0, -0.02, 1);
     slopeMesh.receiveShadow = true;
     root.add(slopeMesh);
@@ -896,20 +905,27 @@ const d04ResortPeninsula: DioramaModule = {
       skyColor.setHex(AFTERNOON_PRESET.sky).lerp(new THREE.Color(DUSK_PRESET.sky), t);
       fogColor.setHex(AFTERNOON_PRESET.fog).lerp(new THREE.Color(DUSK_PRESET.fog), t);
       ctx.scene.background = skyColor;
-      fog.color.copy(fogColor);
-      fog.density = THREE.MathUtils.lerp(AFTERNOON_PRESET.fogDensity, DUSK_PRESET.fogDensity, t);
+      const targetDensity = THREE.MathUtils.lerp(AFTERNOON_PRESET.fogDensity, DUSK_PRESET.fogDensity, t);
+      if (ctx.scene.fog instanceof THREE.FogExp2) {
+        ctx.scene.fog.color.copy(fogColor);
+        ctx.scene.fog.density = targetDensity;
+      } else {
+        ctx.scene.fog = new THREE.FogExp2(fogColor.getHex(), targetDensity);
+      }
 
-      sun.color.setHex(AFTERNOON_PRESET.sunColor).lerp(new THREE.Color(DUSK_PRESET.sunColor), t);
-      sun.intensity = THREE.MathUtils.lerp(AFTERNOON_PRESET.sunIntensity, DUSK_PRESET.sunIntensity, t);
-      sun.position.set(
-        THREE.MathUtils.lerp(AFTERNOON_PRESET.sunPos[0], DUSK_PRESET.sunPos[0], t),
-        THREE.MathUtils.lerp(AFTERNOON_PRESET.sunPos[1], DUSK_PRESET.sunPos[1], t),
-        THREE.MathUtils.lerp(AFTERNOON_PRESET.sunPos[2], DUSK_PRESET.sunPos[2], t)
-      );
+      if (atmosphere) {
+        atmosphere.sunLight.color.setHex(AFTERNOON_PRESET.sunColor).lerp(new THREE.Color(DUSK_PRESET.sunColor), t);
+        atmosphere.sunLight.intensity = THREE.MathUtils.lerp(AFTERNOON_PRESET.sunIntensity, DUSK_PRESET.sunIntensity, t);
+        atmosphere.sunLight.position.set(
+          THREE.MathUtils.lerp(AFTERNOON_PRESET.sunPos[0], DUSK_PRESET.sunPos[0], t),
+          THREE.MathUtils.lerp(AFTERNOON_PRESET.sunPos[1], DUSK_PRESET.sunPos[1], t),
+          THREE.MathUtils.lerp(AFTERNOON_PRESET.sunPos[2], DUSK_PRESET.sunPos[2], t)
+        );
 
-      hemi.color.setHex(AFTERNOON_PRESET.hemiSky).lerp(new THREE.Color(DUSK_PRESET.hemiSky), t);
-      hemi.groundColor.setHex(AFTERNOON_PRESET.hemiGround).lerp(new THREE.Color(DUSK_PRESET.hemiGround), t);
-      hemi.intensity = THREE.MathUtils.lerp(AFTERNOON_PRESET.hemiIntensity, DUSK_PRESET.hemiIntensity, t);
+        atmosphere.hemiLight.color.setHex(AFTERNOON_PRESET.hemiSky).lerp(new THREE.Color(DUSK_PRESET.hemiSky), t);
+        atmosphere.hemiLight.groundColor.setHex(AFTERNOON_PRESET.hemiGround).lerp(new THREE.Color(DUSK_PRESET.hemiGround), t);
+        atmosphere.hemiLight.intensity = THREE.MathUtils.lerp(AFTERNOON_PRESET.hemiIntensity, DUSK_PRESET.hemiIntensity, t);
+      }
 
       seaMat.color.setHex(AFTERNOON_PRESET.seaColor).lerp(new THREE.Color(DUSK_PRESET.seaColor), t);
       poolWaterMat.color.setHex(AFTERNOON_PRESET.poolColor).lerp(new THREE.Color(DUSK_PRESET.poolColor), t);
@@ -1125,6 +1141,7 @@ const d04ResortPeninsula: DioramaModule = {
 
       dispose() {
         detachFunicularRider();
+        atmosphere?.dispose();
         if (cinemaTexture) {
           screenCanvasMat.map = null;
           screenCanvasMat.emissiveMap = null;

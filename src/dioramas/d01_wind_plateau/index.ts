@@ -49,16 +49,39 @@ const d01WindPlateau: DioramaModule = {
     );
 
     // Lighting — starts softly slumbering (cool lavender tint), warms on awaken
-    const hemi = new THREE.HemisphereLight(0xdcebf7, 0x837aa6, 0.95);
-    const sun = new THREE.DirectionalLight(0xfff3d4, 1.35);
-    sun.position.set(18, 28, 14);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.left = -28;
-    sun.shadow.camera.right = 28;
-    sun.shadow.camera.top = 28;
-    sun.shadow.camera.bottom = -28;
-    root.add(hemi, sun);
+    const atmosphere = ctx.applyAtmosphere?.(
+      {
+        mood: 'daytime',
+        skyZenith: 0x7cb8e4,
+        skyHorizon: 0xdcebf7,
+        skyGround: 0xaab4c8,
+        fogColor: 0xdcebf7,
+        fogDensity: 0.0068,
+        sunColor: 0xfff3d4,
+        sunIntensity: 1.35,
+        sunPosition: [18, 28, 14],
+        hemiSkyColor: 0xdcebf7,
+        hemiGroundColor: 0x837aa6,
+        hemiIntensity: 0.95
+      },
+      {
+        shadowFrustumExtent: 28,
+        practicalLights: [
+          {
+            position: [-2, plateauHeight(-2, -6) + 2.2, -3.5],
+            color: ctx.palette.lampWarm,
+            intensity: 1.4,
+            distance: 12
+          },
+          {
+            position: [-10.5, plateauHeight(-10.5, 3.5) + 1.8, 3.5],
+            color: ctx.palette.lampWarm,
+            intensity: 1.1,
+            distance: 9
+          }
+        ]
+      }
+    );
 
     // Terrain mesh (50m x 50m rolling hilltop)
     const terrainGeo = new THREE.PlaneGeometry(54, 54, 44, 44);
@@ -71,7 +94,7 @@ const d01WindPlateau: DioramaModule = {
     }
     terrainGeo.computeVertexNormals();
 
-    const grassMat = ctx.materials.toon(0x88b08a);
+    const grassMat = ctx.materials.toon(0x88b08a, { surface: 'plaster', overlayStrength: 0.55 });
     const terrain = new THREE.Mesh(terrainGeo, grassMat);
     terrain.receiveShadow = true;
     root.add(terrain);
@@ -79,7 +102,7 @@ const d01WindPlateau: DioramaModule = {
     // Floating island underside & cloud sea
     const cliff = new THREE.Mesh(
       new THREE.ConeGeometry(27, 15, 16),
-      ctx.materials.toon(ctx.palette.shadowSoft)
+      ctx.materials.toon(ctx.palette.shadowSoft, { surface: 'stone' })
     );
     cliff.rotation.x = Math.PI;
     cliff.position.y = -8.5;
@@ -202,10 +225,17 @@ const d01WindPlateau: DioramaModule = {
       windBoost = 1.6;
       ctx.audio.playAwakenChord();
       ctx.scene.background = new THREE.Color(ctx.palette.summerSky);
-      ctx.scene.fog = new THREE.FogExp2(ctx.palette.skyZenith, 0.0055);
+      if (ctx.scene.fog instanceof THREE.FogExp2) {
+        ctx.scene.fog.color.setHex(ctx.palette.skyZenith);
+        ctx.scene.fog.density = 0.0055;
+      } else {
+        ctx.scene.fog = new THREE.FogExp2(ctx.palette.skyZenith, 0.0055);
+      }
       grassMat.color.setHex(0x6fb57d);
-      sun.intensity = 1.75;
-      hemi.intensity = 1.2;
+      if (atmosphere) {
+        atmosphere.sunLight.intensity = 1.75;
+        atmosphere.hemiLight.intensity = 1.2;
+      }
 
       for (const bud of flowerBuds) {
         bud.scale.setScalar(2.35);
@@ -337,7 +367,7 @@ const d01WindPlateau: DioramaModule = {
       },
 
       dispose() {
-        // Scene tree is disposed centrally by runtime
+        atmosphere?.dispose();
       }
     };
   }
