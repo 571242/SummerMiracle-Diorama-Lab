@@ -39,13 +39,21 @@ export interface ProxyBuildArgs {
   materials: MaterialToolkit;
 }
 
+const EXPLICIT_WALKTHROUGH_PORTAL_IDS = new Set([
+  'exp_dream_mirror_frame_portal',
+  'exp_dream_floating_doorway'
+]);
+
 /**
  * Shared predicate matching genuine walkthrough archways (gates, portals, frame arches)
- * while excluding solid `arch_*` seaside village buildings, mirrors, windows, storefronts,
- * benches, and coastal archipelago vistas.
+ * while excluding solid `arch_*` seaside village buildings, furniture mirrors, windows,
+ * storefronts, benches, and coastal archipelago vistas.
  */
 export function isWalkthroughArchway(semanticId: string, _known?: GodotKitFootprint): boolean {
   const id = semanticId.toLowerCase();
+  if (EXPLICIT_WALKTHROUGH_PORTAL_IDS.has(id)) {
+    return true;
+  }
   if (/(archipelago|mirror|window|storefront|bench)/.test(id)) {
     return false;
   }
