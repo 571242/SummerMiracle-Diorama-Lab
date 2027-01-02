@@ -1254,4 +1254,6 @@ export class MacroMicroFrameGraph {
 }
 
 export * from './tether-gust';
+export * from './fauna-herding';
+
 
