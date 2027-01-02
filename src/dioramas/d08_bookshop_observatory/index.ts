@@ -65,32 +65,34 @@ const d08BookshopObservatory: DioramaModule = {
     );
 
     // Deep twilight-indigo evening sky contrasting with the warm amber bookshop interior
-    ctx.scene.background = new THREE.Color(0x232d54);
-    ctx.scene.fog = new THREE.FogExp2(0x2b3661, 0.011);
-
-    // Exterior moonlight & twilight ambient
-    const hemi = new THREE.HemisphereLight(0x8ea8e6, 0x3b3556, 0.85);
-    const moonLight = new THREE.DirectionalLight(0xd9e6ff, 1.15);
-    moonLight.position.set(14, 24, -18);
-    moonLight.castShadow = true;
-    moonLight.shadow.mapSize.set(1024, 1024);
-    moonLight.shadow.camera.left = -24;
-    moonLight.shadow.camera.right = 24;
-    moonLight.shadow.camera.top = 24;
-    moonLight.shadow.camera.bottom = -24;
-    root.add(hemi, moonLight);
-
-    // Warm interior bookshop lighting
-    const deskWarmLight = new THREE.PointLight(0xffcb80, 2.4, 14, 1.4);
-    deskWarmLight.position.set(0, 2.45, 6.0);
-    const cornerLampLight = new THREE.PointLight(0xffbe6b, 1.6, 10, 1.6);
-    cornerLampLight.position.set(3.5, 1.75, 9.5);
-    root.add(deskWarmLight, cornerLampLight);
+    const atmosphere = ctx.applyAtmosphere?.(
+      {
+        mood: 'twilight',
+        skyZenith: 0x161d3a,
+        skyHorizon: 0x232d54,
+        skyGround: 0x20223c,
+        fogColor: 0x2b3661,
+        fogDensity: 0.011,
+        sunColor: 0xd9e6ff,
+        sunIntensity: 1.15,
+        sunPosition: [14, 24, -18],
+        hemiSkyColor: 0x8ea8e6,
+        hemiGroundColor: 0x3b3556,
+        hemiIntensity: 0.85
+      },
+      {
+        shadowFrustumExtent: 24,
+        practicalLights: [
+          { position: [0, 2.45, 6.0], color: 0xffcb80, intensity: 2.4, distance: 14, decay: 1.5 },
+          { position: [3.5, 1.75, 9.5], color: 0xffbe6b, intensity: 1.6, distance: 10, decay: 1.6 }
+        ]
+      }
+    );
 
     // Rooftop island base skirt beneath the bookshop & observatory deck
     const rooftopFoundation = new THREE.Mesh(
       new THREE.BoxGeometry(11.6, 3.2, 12.6),
-      ctx.materials.toon(0x525270)
+      ctx.materials.toon(0x525270, { surface: 'stone' })
     );
     rooftopFoundation.position.set(0, -1.8, 5.2);
     rooftopFoundation.receiveShadow = true;
@@ -98,7 +100,7 @@ const d08BookshopObservatory: DioramaModule = {
 
     const terraceFoundation = new THREE.Mesh(
       new THREE.BoxGeometry(8.4, 4.2, 8.8),
-      ctx.materials.toon(0x4a4d6b)
+      ctx.materials.toon(0x4a4d6b, { surface: 'stone' })
     );
     terraceFoundation.position.set(0, -1.3, -15.6);
     terraceFoundation.receiveShadow = true;
@@ -106,7 +108,7 @@ const d08BookshopObservatory: DioramaModule = {
 
     const turntablePillar = new THREE.Mesh(
       new THREE.CylinderGeometry(1.4, 1.8, 4.0, 12),
-      ctx.materials.toon(0x4a4d6b)
+      ctx.materials.toon(0x4a4d6b, { surface: 'stone' })
     );
     turntablePillar.position.set(0, -2.2, -8.0);
     root.add(turntablePillar);
@@ -116,9 +118,9 @@ const d08BookshopObservatory: DioramaModule = {
     //    X: [-5, +5], Z: [+2, +10], Y: [0, 3.0]
     // =========================================================================
     const roomGroup = new THREE.Group();
-    const wallMat = ctx.materials.toon(ctx.palette.wallCream);
-    const trimMat = ctx.materials.toon(ctx.palette.woodAccent);
-    const oakMat = ctx.materials.toon(ctx.palette.oakWarm);
+    const wallMat = ctx.materials.toon(ctx.palette.wallCream, { surface: 'plaster' });
+    const trimMat = ctx.materials.toon(ctx.palette.woodAccent, { surface: 'timber' });
+    const oakMat = ctx.materials.toon(ctx.palette.oakWarm, { surface: 'timber' });
     const brassMat = ctx.materials.toon(0xe0b566);
     const glassMat = ctx.materials.glass(0xdbeeff, 0.2);
 
@@ -899,6 +901,7 @@ const d08BookshopObservatory: DioramaModule = {
 
       dispose() {
         unsubPhoto();
+        atmosphere?.dispose();
       }
     };
   }

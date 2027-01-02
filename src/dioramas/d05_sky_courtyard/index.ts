@@ -135,23 +135,34 @@ const d05SkyCourtyard: DioramaModule = {
     ctx.registerBlueprintColliders?.(blueprintData as unknown as DioramaBlueprint);
 
     // Sky & atmospheric lighting (cool sunlit clouds initially, golden zenith on altar awakening)
-    ctx.scene.background = new THREE.Color(0x90c8f0);
-    ctx.scene.fog = new THREE.FogExp2(0xdff1fc, 0.0068);
+    const atmosphere = ctx.applyAtmosphere?.(
+      {
+        mood: 'daytime',
+        skyZenith: 0x5ea6e4,
+        skyHorizon: 0x90c8f0,
+        skyGround: 0xd8eaf8,
+        fogColor: 0xdff1fc,
+        fogDensity: 0.0068,
+        sunColor: 0xfff4d8,
+        sunIntensity: 1.45,
+        sunPosition: [18, 32, 16],
+        hemiSkyColor: 0xeef8ff,
+        hemiGroundColor: 0x7e88b2,
+        hemiIntensity: 1.05
+      },
+      {
+        shadowFrustumExtent: 28,
+        practicalLights: [
+          { position: [0, 10.5, -12], color: ctx.palette.lampWarm, intensity: 1.6, distance: 14 },
+          { position: [-10, 5.8, -2], color: ctx.palette.lampWarm, intensity: 1.1, distance: 9 },
+          { position: [10, 5.8, -2], color: ctx.palette.lampWarm, intensity: 1.1, distance: 9 }
+        ]
+      }
+    );
 
-    const hemi = new THREE.HemisphereLight(0xeef8ff, 0x7e88b2, 1.05);
-    const sun = new THREE.DirectionalLight(0xfff4d8, 1.45);
-    sun.position.set(18, 32, 16);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.left = -28;
-    sun.shadow.camera.right = 28;
-    sun.shadow.camera.top = 28;
-    sun.shadow.camera.bottom = -28;
-    root.add(hemi, sun);
-
-    const stoneLightMat = ctx.materials.toon(ctx.palette.wallCream);
-    const stoneTrimMat = ctx.materials.toon(ctx.palette.linenWhite);
-    const ruinShadeMat = ctx.materials.toon(ctx.palette.shadowSoft);
+    const stoneLightMat = ctx.materials.toon(ctx.palette.wallCream, { surface: 'stone' });
+    const stoneTrimMat = ctx.materials.toon(ctx.palette.linenWhite, { surface: 'stone' });
+    const ruinShadeMat = ctx.materials.toon(ctx.palette.shadowSoft, { surface: 'stone' });
     const cloudMat = ctx.materials.toon(0xf8fbff);
     const cloudUnderMat = ctx.materials.toon(0xdbe8f8);
     const goldMat = ctx.materials.toon(ctx.palette.butterYellow);
@@ -907,10 +918,17 @@ const d05SkyCourtyard: DioramaModule = {
 
       // Warm golden summer zenith shift
       ctx.scene.background = new THREE.Color(0x88ccf8);
-      ctx.scene.fog = new THREE.FogExp2(0xfff4dd, 0.0046);
-      sun.color.setHex(0xffe7b8);
-      sun.intensity = 1.85;
-      hemi.intensity = 1.25;
+      if (ctx.scene.fog instanceof THREE.FogExp2) {
+        ctx.scene.fog.color.setHex(0xfff4dd);
+        ctx.scene.fog.density = 0.0046;
+      } else {
+        ctx.scene.fog = new THREE.FogExp2(0xfff4dd, 0.0046);
+      }
+      if (atmosphere) {
+        atmosphere.sunLight.color.setHex(0xffe7b8);
+        atmosphere.sunLight.intensity = 1.85;
+        atmosphere.hemiLight.intensity = 1.25;
+      }
 
       orbCoreMat.color.setHex(ctx.palette.lampWarm);
       orbCoreMat.emissive.setHex(ctx.palette.lampWarm);
@@ -1113,7 +1131,7 @@ const d05SkyCourtyard: DioramaModule = {
       },
 
       dispose() {
-        // Scene tree is disposed centrally by runtime
+        atmosphere?.dispose();
       }
     };
   }

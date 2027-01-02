@@ -275,19 +275,29 @@ const d03GlassConservatory: DioramaModule = {
     });
 
     // Sky & atmospheric lighting
-    ctx.scene.background = new THREE.Color(0xbce0f7);
-    ctx.scene.fog = new THREE.FogExp2(0xe6f2fa, 0.0072);
-
-    const hemi = new THREE.HemisphereLight(0xedf7ff, 0x7e87a8, 0.98);
-    const sun = new THREE.DirectionalLight(0xfff1d0, 1.38);
-    sun.position.set(16, 28, 12);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.left = -26;
-    sun.shadow.camera.right = 26;
-    sun.shadow.camera.top = 26;
-    sun.shadow.camera.bottom = -26;
-    root.add(hemi, sun);
+    const atmosphere = ctx.applyAtmosphere?.(
+      {
+        mood: 'daytime',
+        skyZenith: 0x76b8e8,
+        skyHorizon: 0xbce0f7,
+        skyGround: 0xa7c0cc,
+        fogColor: 0xe6f2fa,
+        fogDensity: 0.0072,
+        sunColor: 0xfff1d0,
+        sunIntensity: 1.38,
+        sunPosition: [16, 28, 12],
+        hemiSkyColor: 0xedf7ff,
+        hemiGroundColor: 0x7e87a8,
+        hemiIntensity: 0.98
+      },
+      {
+        shadowFrustumExtent: 26,
+        practicalLights: [
+          { position: [0, 3.2, 0], color: ctx.palette.lampWarm, intensity: 1.4, distance: 14 },
+          { position: [0, 7.6, 14.5], color: ctx.palette.lampWarm, intensity: 1.2, distance: 10 }
+        ]
+      }
+    );
 
     // Sunken courtyard terrain mesh matching conservatoryHeight(x, z)
     const terrainGeo = new THREE.PlaneGeometry(54, 54, 48, 48);
@@ -299,7 +309,7 @@ const d03GlassConservatory: DioramaModule = {
       posAttr.setY(i, conservatoryHeight(tx, tz));
     }
     terrainGeo.computeVertexNormals();
-    const terrainMat = ctx.materials.toon(0x95bc8f);
+    const terrainMat = ctx.materials.toon(0x95bc8f, { surface: 'plaster', overlayStrength: 0.5 });
     const terrain = new THREE.Mesh(terrainGeo, terrainMat);
     terrain.receiveShadow = true;
     root.add(terrain);
@@ -329,7 +339,7 @@ const d03GlassConservatory: DioramaModule = {
     // Lush sunken garden courtyard floor disc
     const courtyardDisc = new THREE.Mesh(
       new THREE.CylinderGeometry(13.6, 13.8, 0.14, 32),
-      ctx.materials.toon(ctx.palette.linenWhite)
+      ctx.materials.toon(ctx.palette.linenWhite, { surface: 'stone' })
     );
     courtyardDisc.position.set(0, -0.02, -2);
     courtyardDisc.receiveShadow = true;
@@ -950,9 +960,16 @@ const d03GlassConservatory: DioramaModule = {
         fountainJetActive = true;
         fountainJetGroup.visible = true;
         ctx.scene.background = new THREE.Color(ctx.palette.summerSky);
-        ctx.scene.fog = new THREE.FogExp2(ctx.palette.skyZenith, 0.0052);
-        sun.intensity = 1.75;
-        hemi.intensity = 1.22;
+        if (ctx.scene.fog instanceof THREE.FogExp2) {
+          ctx.scene.fog.color.setHex(ctx.palette.skyZenith);
+          ctx.scene.fog.density = 0.0052;
+        } else {
+          ctx.scene.fog = new THREE.FogExp2(ctx.palette.skyZenith, 0.0052);
+        }
+        if (atmosphere) {
+          atmosphere.sunLight.intensity = 1.75;
+          atmosphere.hemiLight.intensity = 1.22;
+        }
         terrainMat.color.setHex(0x78b57d);
         ctx.audio.startAmbience('bells');
         ctx.audio.playAwakenChord();
@@ -1157,7 +1174,7 @@ const d03GlassConservatory: DioramaModule = {
       },
 
       dispose() {
-        // Scene tree is disposed centrally by runtime
+        atmosphere?.dispose();
       }
     };
   }

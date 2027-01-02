@@ -171,34 +171,36 @@ const d15ClockworkBellTower: DioramaModule = {
     );
 
     // Warm golden-dusk cathedral atmosphere
-    ctx.scene.background = new THREE.Color(0x282742);
-    ctx.scene.fog = new THREE.FogExp2(0x322d4a, 0.0085);
-
-    const hemi = new THREE.HemisphereLight(0xffdfaa, 0x3b3556, 0.95);
-    const sunDir = new THREE.DirectionalLight(0xffe6ba, 1.35);
-    sunDir.position.set(16, 30, 14);
-    sunDir.castShadow = true;
-    sunDir.shadow.mapSize.set(1024, 1024);
-    sunDir.shadow.camera.left = -22;
-    sunDir.shadow.camera.right = 22;
-    sunDir.shadow.camera.top = 26;
-    sunDir.shadow.camera.bottom = -22;
-    root.add(hemi, sunDir);
-
-    // Warm interior clockwork & stained-glass lights (intensified when belfry rings)
-    const atriumWarmLight = new THREE.PointLight(0xffc978, 2.2, 24, 1.3);
-    atriumWarmLight.position.set(0, 5.5, 4);
-    const belfryWarmLight = new THREE.PointLight(0xffd78a, 1.8, 28, 1.2);
-    belfryWarmLight.position.set(0, 16.5, 0);
-    const stainedGlassGlowLight = new THREE.PointLight(0xffa96b, 1.2, 26, 1.3);
-    stainedGlassGlowLight.position.set(0, 9.5, -8.5);
-    root.add(atriumWarmLight, belfryWarmLight, stainedGlassGlowLight);
+    const atmosphere = ctx.applyAtmosphere?.(
+      {
+        mood: 'twilight',
+        skyZenith: 0x1c1c34,
+        skyHorizon: 0x282742,
+        skyGround: 0x262238,
+        fogColor: 0x322d4a,
+        fogDensity: 0.0085,
+        sunColor: 0xffe6ba,
+        sunIntensity: 1.35,
+        sunPosition: [16, 30, 14],
+        hemiSkyColor: 0xffdfaa,
+        hemiGroundColor: 0x3b3556,
+        hemiIntensity: 0.95
+      },
+      {
+        shadowFrustumExtent: 26,
+        practicalLights: [
+          { position: [0, 5.5, 4], color: 0xffc978, intensity: 2.2, distance: 18, decay: 1.5 },
+          { position: [0, 16.5, 0], color: 0xffd78a, intensity: 1.8, distance: 18, decay: 1.5 },
+          { position: [0, 9.5, -8.5], color: 0xffa96b, intensity: 1.2, distance: 16, decay: 1.5 }
+        ]
+      }
+    );
 
     // Shared materials (lightweight toon/glow palette)
-    const stoneWallMat = ctx.materials.toon(ctx.palette.wallCream);
-    const stoneDarkMat = ctx.materials.toon(0x55526e);
-    const oakMat = ctx.materials.toon(ctx.palette.oakWarm);
-    const timberMat = ctx.materials.toon(ctx.palette.woodAccent);
+    const stoneWallMat = ctx.materials.toon(ctx.palette.wallCream, { surface: 'stone' });
+    const stoneDarkMat = ctx.materials.toon(0x55526e, { surface: 'stone' });
+    const oakMat = ctx.materials.toon(ctx.palette.oakWarm, { surface: 'timber' });
+    const timberMat = ctx.materials.toon(ctx.palette.woodAccent, { surface: 'timber' });
     const brassMat = ctx.materials.toon(0xd9a84e);
     const bronzeMat = ctx.materials.toon(0xb87d44);
     const gildedMat = ctx.materials.toon(0xefc86a);
@@ -891,9 +893,11 @@ const d15ClockworkBellTower: DioramaModule = {
       if (!belfryRung) {
         belfryRung = true;
         // Warm stained-glass lighting bloom
-        belfryWarmLight.intensity = 3.6;
-        stainedGlassGlowLight.intensity = 2.8;
-        atriumWarmLight.intensity = 2.9;
+        if (atmosphere?.practicalLights) {
+          if (atmosphere.practicalLights[0]) atmosphere.practicalLights[0].intensity = 2.9;
+          if (atmosphere.practicalLights[1]) atmosphere.practicalLights[1].intensity = 3.6;
+          if (atmosphere.practicalLights[2]) atmosphere.practicalLights[2].intensity = 2.8;
+        }
         for (const mat of stainedGlassMaterials) {
           mat.emissiveIntensity = 1.45;
         }
@@ -1112,6 +1116,7 @@ const d15ClockworkBellTower: DioramaModule = {
 
       dispose() {
         unsubPhoto();
+        atmosphere?.dispose();
       }
     };
   }

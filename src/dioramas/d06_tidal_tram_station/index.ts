@@ -86,8 +86,8 @@ const STEM_CONFIGS: StemConfig[] = [
 
 function createTidalRailSegment(ctx: DioramaContext, lengthM = 8.0): THREE.Group {
   const group = new THREE.Group();
-  const tieMat = ctx.materials.toon(ctx.palette.woodAccent);
-  const railMat = ctx.materials.matte(0x5d6778);
+  const tieMat = ctx.materials.toon(ctx.palette.woodAccent, { surface: 'timber' });
+  const railMat = ctx.materials.matte(0x5d6778, { surface: 'stone', overlayStrength: 0.4 });
 
   const tieCount = 8;
   for (let i = 0; i < tieCount; i++) {
@@ -357,18 +357,32 @@ const d06TidalTramStation: DioramaModule = {
     }
 
     // Coastal summer sky & lighting (shifts warmer upon tram awakening)
-    ctx.scene.background = new THREE.Color(ctx.palette.summerSky);
-    ctx.scene.fog = new THREE.FogExp2(ctx.palette.skyZenith, 0.0085);
-
-    const hemi = new THREE.HemisphereLight(0xe8f5fc, 0x7a9cc2, 1.0);
-    const sun = new THREE.DirectionalLight(0xfff3d4, 1.4);
-    sun.position.set(16, 24, 14);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    root.add(hemi, sun);
+    const atmosphere = ctx.applyAtmosphere?.(
+      {
+        mood: 'coastal',
+        skyZenith: 0x5caee8,
+        skyHorizon: ctx.palette.summerSky,
+        skyGround: 0x7bb5d6,
+        fogColor: ctx.palette.skyZenith,
+        fogDensity: 0.0085,
+        sunColor: 0xfff3d4,
+        sunIntensity: 1.4,
+        sunPosition: [16, 24, 14],
+        hemiSkyColor: 0xe8f5fc,
+        hemiGroundColor: 0x7a9cc2,
+        hemiIntensity: 1.0
+      },
+      {
+        shadowFrustumExtent: 28,
+        practicalLights: [
+          { position: [0, 3.2, 6], color: ctx.palette.lampWarm, intensity: 1.5, distance: 12 },
+          { position: [-6, 2.4, 2], color: ctx.palette.lampWarm, intensity: 1.1, distance: 9 }
+        ]
+      }
+    );
 
     // Shallow tidal sea & sandy seabed
-    const waterMat = ctx.materials.water(ctx.palette.oceanBlue, 0.76);
+    const waterMat = ctx.materials.water(ctx.palette.oceanBlue, 0.76, { surface: 'water' });
     const water = new THREE.Mesh(new THREE.CircleGeometry(42, 48), waterMat);
     water.rotation.x = -Math.PI / 2;
     water.position.y = -0.06;
@@ -377,7 +391,7 @@ const d06TidalTramStation: DioramaModule = {
 
     const seabed = new THREE.Mesh(
       new THREE.CircleGeometry(42, 48),
-      ctx.materials.matte(0xcde3ee)
+      ctx.materials.matte(0xcde3ee, { surface: 'stone', overlayStrength: 0.45 })
     );
     seabed.rotation.x = -Math.PI / 2;
     seabed.position.y = -0.65;
@@ -628,12 +642,19 @@ const d06TidalTramStation: DioramaModule = {
 
       // Warm golden coastal lighting shift
       ctx.scene.background = new THREE.Color(0xf6b995);
-      ctx.scene.fog = new THREE.FogExp2(0xfad7bd, 0.0068);
-      sun.color.setHex(0xffcf88);
-      sun.intensity = 1.75;
-      hemi.color.setHex(0xffe1c2);
-      hemi.groundColor.setHex(0x7c749e);
-      hemi.intensity = 1.2;
+      if (ctx.scene.fog instanceof THREE.FogExp2) {
+        ctx.scene.fog.color.setHex(0xfad7bd);
+        ctx.scene.fog.density = 0.0068;
+      } else {
+        ctx.scene.fog = new THREE.FogExp2(0xfad7bd, 0.0068);
+      }
+      if (atmosphere) {
+        atmosphere.sunLight.color.setHex(0xffcf88);
+        atmosphere.sunLight.intensity = 1.75;
+        atmosphere.hemiLight.color.setHex(0xffe1c2);
+        atmosphere.hemiLight.groundColor.setHex(0x7c749e);
+        atmosphere.hemiLight.intensity = 1.2;
+      }
       waterMat.color.setHex(0x9cb9d9);
 
       // Brighten station lamp posts & tram headlights/windows
@@ -865,6 +886,7 @@ const d06TidalTramStation: DioramaModule = {
 
       dispose() {
         stationAudio.dispose();
+        atmosphere?.dispose();
       }
     };
   }

@@ -2,18 +2,29 @@ import { afterEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createAssetToolkit } from '../src/engine/assets';
 import { auditBlueprint, buildFromBlueprint, type DioramaBlueprint } from '../src/engine/blueprint';
+import { createCompanionActor } from '../src/engine/companion';
 import {
   LOFI_SUMMER_PALETTE,
   applyAtmospherePreset,
+  createContactShadowDecal,
   createMaterialToolkit,
   createPracticalLightPool,
+  disposeCachedContactShadowTexture,
   disposeCachedSurfaceTextures,
   disposeObjectTree,
-  getCachedSurfaceTextureCount
+  getCachedSurfaceTextureCount,
+  getContactShadowTexture,
+  hasCachedContactShadowTexture
 } from '../src/engine/palette';
+import {
+  CATEGORY_SURFACE_MAP,
+  buildCategoryProxy,
+  type ProxyCategory
+} from '../src/engine/proxy-builders';
 
 afterEach(() => {
   disposeCachedSurfaceTextures();
+  disposeCachedContactShadowTexture();
 });
 
 describe('Selective Material Tier & Procedural Overlays', () => {
@@ -151,16 +162,20 @@ describe('Compound Architectural Proxy Upgrades', () => {
     const mats = createMaterialToolkit({ qualityTier: 'standard' });
     const assets = createAssetToolkit(mats);
 
-    // Non-compound props should remain untouched and allocate zero surface textures
-    const tree = assets.createTree();
-    const bench = assets.createWoodenBench();
+    // Lightweight ungrounded props (flowers, clouds) remain untextured and allocate zero surface textures
     const flowers = assets.createFlowerCluster();
     const clouds = assets.createCloudCluster();
     expect(getCachedSurfaceTextureCount()).toBe(0);
-    disposeObjectTree(tree);
-    disposeObjectTree(bench);
     disposeObjectTree(flowers);
     disposeObjectTree(clouds);
+
+    // Grounded props opt into procedural surface overlays and attach contact shadows
+    const tree = assets.createTree();
+    const bench = assets.createWoodenBench();
+    expect(getCachedSurfaceTextureCount()).toBeGreaterThanOrEqual(1);
+    disposeObjectTree(tree);
+    disposeObjectTree(bench);
+    disposeCachedSurfaceTextures();
 
     // Compound architectural proxies built via buildFromBlueprint
     const blueprint: DioramaBlueprint = {
@@ -226,5 +241,164 @@ describe('Compound Architectural Proxy Upgrades', () => {
     expect(getCachedSurfaceTextureCount()).toBe(3);
 
     disposeObjectTree(built.group);
+  });
+});
+
+describe('Contact Shadow Decals & Proxy PBR Surface Coverage', () => {
+  it('creates cached radial contact-shadow decals with anti-Z-fighting flags and cleans up via disposal helper', () => {
+    expect(hasCachedContactShadowTexture()).toBe(false);
+
+    const decalA = createContactShadowDecal(2.4, 1.6, { opacity: 0.35, yOffset: 0.015 });
+    const decalB = createContactShadowDecal(1.2);
+    expect(hasCachedContactShadowTexture()).toBe(true);
+
+    const matA = decalA.material as THREE.MeshBasicMaterial;
+    const matB = decalB.material as THREE.MeshBasicMaterial;
+    expect(matA.transparent).toBe(true);
+    expect(matA.depthWrite).toBe(false);
+    expect(matA.polygonOffset).toBe(true);
+    expect(matA.map).toBe(getContactShadowTexture());
+    expect(matA.map).toBe(matB.map);
+    expect(decalA.castShadow).toBe(false);
+    expect(decalA.receiveShadow).toBe(false);
+    expect(decalA.position.y).toBeCloseTo(0.015, 5);
+    expect(decalA.userData.isContactShadow).toBe(true);
+
+    // Disposing meshes leaves the shared cached texture intact until explicit cache disposal
+    disposeObjectTree(decalA);
+    disposeObjectTree(decalB);
+    expect(hasCachedContactShadowTexture()).toBe(true);
+
+    disposeCachedContactShadowTexture();
+    expect(hasCachedContactShadowTexture()).toBe(false);
+  });
+
+  it('applies explicit surface tags across all 20 proxy builders and attaches footprint-bounded contact shadows to non-walkable proxies', () => {
+    const mats = createMaterialToolkit({ qualityTier: 'standard' });
+    const all20Categories: ProxyCategory[] = [
+      'fauna',
+      'marina',
+      'lh',
+      'obs',
+      'mus',
+      'engawa',
+      'terrain',
+      'puz',
+      'bookcafe',
+      'garden',
+      'gh',
+      'ruin',
+      'vista',
+      'clutter',
+      'acc',
+      'exp',
+      'atelier',
+      'cozy',
+      'festival',
+      'lighting'
+    ];
+
+    const w = 2.0;
+    const h = 2.4;
+    const d = 1.8;
+
+    for (const cat of all20Categories) {
+      expect(CATEGORY_SURFACE_MAP[cat], `Missing CATEGORY_SURFACE_MAP entry for ${cat}`).toBeDefined();
+
+      const nonWalkable = buildCategoryProxy(cat, {
+        w,
+        h,
+        d,
+        color: LOFI_SUMMER_PALETTE.wallCream,
+        isWalkable: false,
+        materials: mats
+      });
+      expect(nonWalkable, `Expected builder for ${cat}`).not.toBeNull();
+
+      let toonCount = 0;
+      let shadowCount = 0;
+      nonWalkable!.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh)) return;
+        if (obj.userData.isContactShadow) {
+          shadowCount += 1;
+          // Contact shadow decal must stay strictly within [w, h, d] footprint envelope
+          const box = new THREE.Box3().setFromObject(obj);
+          expect(box.min.x).toBeGreaterThanOrEqual(-w * 0.5 - 1e-4);
+          expect(box.max.x).toBeLessThanOrEqual(w * 0.5 + 1e-4);
+          expect(box.min.z).toBeGreaterThanOrEqual(-d * 0.5 - 1e-4);
+          expect(box.max.z).toBeLessThanOrEqual(d * 0.5 + 1e-4);
+          expect(box.min.y).toBeGreaterThanOrEqual(0);
+          expect(box.max.y).toBeLessThanOrEqual(h);
+        } else if (obj.material instanceof THREE.MeshToonMaterial) {
+          toonCount += 1;
+          expect(obj.material.bumpMap, `Proxy category ${cat} has a MeshToonMaterial without surface tag`).not.toBeNull();
+        }
+      });
+
+      expect(toonCount, `Proxy category ${cat} should include at least one toon mesh`).toBeGreaterThan(0);
+      expect(shadowCount, `Non-walkable proxy ${cat} should attach 1 contact shadow decal`).toBe(1);
+      disposeObjectTree(nonWalkable!);
+    }
+
+    // Walkable proxies should omit contact shadows
+    const walkableMarina = buildCategoryProxy('marina', {
+      w: 6,
+      h: 0.4,
+      d: 2,
+      color: LOFI_SUMMER_PALETTE.oakWarm,
+      isWalkable: true,
+      materials: mats
+    });
+    expect(walkableMarina).not.toBeNull();
+    let walkableShadows = 0;
+    walkableMarina!.traverse((obj) => {
+      if (obj.userData?.isContactShadow) walkableShadows += 1;
+    });
+    expect(walkableShadows).toBe(0);
+    disposeObjectTree(walkableMarina!);
+  });
+
+  it('attaches contact shadows to grounded asset builders and the AI companion without breaking disposal', () => {
+    const mats = createMaterialToolkit({ qualityTier: 'standard' });
+    const assets = createAssetToolkit(mats);
+
+    const groundedObjects: Array<[string, THREE.Object3D]> = [
+      ['tree', assets.createTree()],
+      ['windmill', assets.createWindmill().group],
+      ['stoneLantern', assets.createStoneLantern().group],
+      ['woodenBench', assets.createWoodenBench()],
+      ['bellTower', assets.createBellTower().group],
+      ['vinylSundial', assets.createVinylSundial().group],
+      ['signpost', assets.createSignpost!({ width: 1.2, height: 2.2, depth: 0.4 })],
+      ['buildingFacade', assets.createBuildingFacade!({ width: 4, height: 5, depth: 3.5 })]
+    ];
+
+    for (const [label, obj] of groundedObjects) {
+      let hasShadow = false;
+      obj.traverse((child) => {
+        if (child.userData?.isContactShadow) hasShadow = true;
+      });
+      expect(hasShadow, `Grounded asset ${label} should attach a contact shadow decal`).toBe(true);
+      disposeObjectTree(obj);
+    }
+
+    const companion = createCompanionActor(
+      mats,
+      {
+        setHint: () => {},
+        showToast: () => {},
+        setObjectives: () => {},
+        setCustomActions: () => {},
+        setStatusBadge: () => {},
+        setCompanionSpeech: () => {}
+      },
+      () => 0
+    );
+    let companionShadow = false;
+    companion.root.traverse((child) => {
+      if (child.userData?.isContactShadow) companionShadow = true;
+    });
+    expect(companionShadow).toBe(true);
+    companion.dispose();
   });
 });
