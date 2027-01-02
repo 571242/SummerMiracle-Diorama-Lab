@@ -774,6 +774,7 @@ export interface DioramaContext {
   setGlideConfig?: (config: Partial<GlideConfig>) => void;
   attachToVehicle?: (attachment: VehicleAttachment) => void;
   detachFromVehicle?: () => void;
+  teleportPlayer?: (x: number, y: number | null, z: number) => void;
   getMovementMode?: () => PlayerMovementMode;
   qualityTier?: QualityTier;
   applyAtmosphere?: (

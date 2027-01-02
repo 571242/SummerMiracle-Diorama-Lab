@@ -16,7 +16,7 @@ export const ASSET_REGISTRY_COLUMNS = [
 
 export type AssetRegistryColumn = (typeof ASSET_REGISTRY_COLUMNS)[number];
 
-export type AssetRegistryKind = 'procedural' | 'custom';
+export type AssetRegistryKind = 'procedural' | 'custom' | 'proxy';
 
 export interface AssetRegistryRow {
   kind: AssetRegistryKind;
@@ -44,14 +44,23 @@ export interface AssetRegistryValidationError {
 export interface ParsedAssetRegistry {
   proceduralRows: AssetRegistryRow[];
   customRows: AssetRegistryRow[];
+  proxyRows: AssetRegistryRow[];
   allRows: AssetRegistryRow[];
   proceduralIds: Set<string>;
   customIds: Set<string>;
+  proxyIds: Set<string>;
   allIds: Set<string>;
   errors: AssetRegistryValidationError[];
 }
 
 export interface AssetToolkitParityResult {
+  runtimeBuilders: string[];
+  documentedBuilders: string[];
+  missingInRegistry: string[];
+  extraInRegistry: string[];
+}
+
+export interface ProxyBuilderParityResult {
   runtimeBuilders: string[];
   documentedBuilders: string[];
   missingInRegistry: string[];
@@ -66,6 +75,7 @@ const PLACEHOLDER_VALUES = new Set(['-', '--', 'tbd', 'n/a', 'na', 'none', 'null
 
 const PROCEDURAL_ID_RE = /^create[A-Z][a-zA-Z0-9]*$/;
 const CUSTOM_ID_RE = /^custom_[a-z0-9_]+$/;
+const PROXY_ID_RE = /^proxy_[a-z0-9_]+$/;
 const PARAM_PAIR_RE = /^[a-zA-Z_][a-zA-Z0-9_]*\??:[a-zA-Z_][a-zA-Z0-9_./()-]*$/;
 const SCALE_DIMENSIONS_RE = /^\d+(?:\.\d+)?\s*[x×]\s*\d+(?:\.\d+)?\s*[x×]\s*\d+(?:\.\d+)?$/;
 const MATERIAL_TOKEN_RE = /^[a-zA-Z][a-zA-Z0-9_:-]*$/;
@@ -113,9 +123,11 @@ function isValidScene(value: string): boolean {
 export function parseAssetRegistryMarkdown(markdown: string): ParsedAssetRegistry {
   const proceduralRows: AssetRegistryRow[] = [];
   const customRows: AssetRegistryRow[] = [];
+  const proxyRows: AssetRegistryRow[] = [];
   const allRows: AssetRegistryRow[] = [];
   const proceduralIds = new Set<string>();
   const customIds = new Set<string>();
+  const proxyIds = new Set<string>();
   const allIds = new Set<string>();
   const errors: AssetRegistryValidationError[] = [];
 
@@ -215,12 +227,14 @@ export function parseAssetRegistryMarkdown(markdown: string): ParsedAssetRegistr
       kind = 'procedural';
     } else if (CUSTOM_ID_RE.test(semanticId)) {
       kind = 'custom';
+    } else if (PROXY_ID_RE.test(semanticId)) {
+      kind = 'proxy';
     } else {
       errors.push({
         lineNumber,
         semanticId,
         column: 'semantic_id',
-        message: `semantic_id "${semanticId}" must match procedural builder (create*) or custom asset (custom_*)`
+        message: `semantic_id "${semanticId}" must match procedural builder (create*), custom asset (custom_*), or proxy builder (proxy_*)`
       });
       continue;
     }
@@ -355,18 +369,23 @@ export function parseAssetRegistryMarkdown(markdown: string): ParsedAssetRegistr
     if (kind === 'procedural') {
       proceduralIds.add(semanticId);
       proceduralRows.push(row);
-    } else {
+    } else if (kind === 'custom') {
       customIds.add(semanticId);
       customRows.push(row);
+    } else {
+      proxyIds.add(semanticId);
+      proxyRows.push(row);
     }
   }
 
   return {
     proceduralRows,
     customRows,
+    proxyRows,
     allRows,
     proceduralIds,
     customIds,
+    proxyIds,
     allIds,
     errors
   };
@@ -383,6 +402,29 @@ export function validateAssetToolkitParity(
 
   const missingInRegistry = runtimeBuilders.filter((builder) => !registry.proceduralIds.has(builder));
   const extraInRegistry = documentedBuilders.filter((builder) => !runtimeBuilders.includes(builder));
+
+  return {
+    runtimeBuilders,
+    documentedBuilders,
+    missingInRegistry,
+    extraInRegistry
+  };
+}
+
+export function validateProxyBuilderParity(
+  registry: ParsedAssetRegistry,
+  registeredCategories: readonly string[]
+): ProxyBuilderParityResult {
+  const runtimeBuilders = Array.from(
+    new Set(
+      registeredCategories.map((category) => (category.startsWith('proxy_') ? category : `proxy_${category}`))
+    )
+  ).sort();
+  const runtimeSet = new Set(runtimeBuilders);
+  const documentedBuilders = Array.from(registry.proxyIds).sort();
+
+  const missingInRegistry = runtimeBuilders.filter((builder) => !registry.proxyIds.has(builder));
+  const extraInRegistry = documentedBuilders.filter((builder) => !runtimeSet.has(builder));
 
   return {
     runtimeBuilders,
