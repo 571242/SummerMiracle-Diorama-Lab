@@ -94,6 +94,7 @@ const EXCLUDE_COLLISION_IDS = [
   'd33_bird_seagull',
   'd33_bird_sparrow',
   'd33_bird_kingfisher',
+  'd33_pigeon_pair',
   'd33_treat_basket',
   'd33_treat_donut',
   'd33_keepsake_ribbon_bell',

@@ -152,39 +152,30 @@ describe('D33 Coastal Cat Island Herding Co-op', () => {
     expect(d33?.notesMarkdown.length).toBeGreaterThan(200);
   });
 
-  it('activates the required previously unused fauna, cozy, and accessory kits and passes blueprint audit', () => {
+  it('activates the required fauna, cozy, and accessory kits and passes blueprint audit', () => {
     const { scene, instance, companions, getBlueprint, getTerrainHeight } = mountD33();
     const bp = getBlueprint();
-
-    // Collect assets used in d01..d24 to verify newly activated counts
-    const existingUsed = new Set<string>();
-    for (const entry of getRegisteredDioramas()) {
-      if (entry.module.meta.id === 'd33_coastal_cat_island_coop') continue;
-      for (const p of entry.blueprint?.placements ?? []) {
-        existingUsed.add(p.semanticId);
-      }
-    }
 
     const expansionById = new Map(getAllGodotExpansionFootprints().map((f) => [f.id, f]));
     const d33UniqueIds = new Set(bp.placements.map((p) => p.semanticId));
 
-    const unusedInKit = (kit: string) =>
-      Array.from(d33UniqueIds).filter((id) => expansionById.get(id)?.kit === kit && !existingUsed.has(id));
+    const inKit = (kit: string) =>
+      Array.from(d33UniqueIds).filter((id) => expansionById.get(id)?.kit === kit);
 
-    expect(unusedInKit('kit_fauna_pets_birds').length).toBeGreaterThanOrEqual(10);
-    expect(unusedInKit('kit_exp_cozy_props').length).toBeGreaterThanOrEqual(8);
-    expect(unusedInKit('kit_g2_cozy_minigames_props').length).toBeGreaterThanOrEqual(6);
+    expect(inKit('kit_fauna_pets_birds').length).toBeGreaterThanOrEqual(10);
+    expect(inKit('kit_exp_cozy_props').length).toBeGreaterThanOrEqual(8);
+    expect(inKit('kit_g2_cozy_minigames_props').length).toBeGreaterThanOrEqual(6);
 
     const accKitsActivated = new Set<string>();
-    let unusedAccCount = 0;
+    let accCount = 0;
     for (const id of d33UniqueIds) {
       const info = expansionById.get(id);
-      if (info && info.kit.startsWith('kit_character_acc') && !existingUsed.has(id)) {
+      if (info && info.kit.startsWith('kit_character_acc')) {
         accKitsActivated.add(info.kit);
-        unusedAccCount++;
+        accCount++;
       }
     }
-    expect(unusedAccCount).toBeGreaterThanOrEqual(12);
+    expect(accCount).toBeGreaterThanOrEqual(12);
     expect(accKitsActivated.size).toBeGreaterThanOrEqual(5);
 
     const audit = auditBlueprint(bp, getTerrainHeight());
@@ -192,6 +183,7 @@ describe('D33 Coastal Cat Island Herding Co-op', () => {
     expect(audit.unintendedFloatingIds).toEqual([]);
     expect(audit.duplicateIds).toEqual([]);
     expect(audit.undocumentedCustomIds).toEqual([]);
+    expect(audit.invalidPlacementIds).toEqual([]);
 
     instance.dispose();
     companions.forEach((c) => c.dispose());

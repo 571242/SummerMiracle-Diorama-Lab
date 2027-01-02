@@ -435,6 +435,24 @@
       "position": [6, 0, 20],
       "role": "prop",
       "groundSnap": true
+    },
+    {
+      "id": "d33_pigeon_pair",
+      "semanticId": "fauna_white_pigeon_pair",
+      "position": [6.5, 0, 12.5],
+      "rotationYDeg": -30,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Coastal white pigeon pair near the sunlit trellis plaza"
+    },
+    {
+      "id": "d33_telescope_tripod",
+      "semanticId": "exp_cozy_telescope_tripod",
+      "position": [6.5, 0, -21],
+      "rotationYDeg": -20,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Seaside telescope on the lighthouse overlook terrace"
     }
   ],
   "requestedAssets": []
