@@ -1703,4 +1703,6 @@ export class DirectionalMirrorPortal {
 }
 
 export * from './tether-gust';
+export * from './fauna-herding';
+
 
