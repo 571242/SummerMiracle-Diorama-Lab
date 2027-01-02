@@ -63,11 +63,15 @@ const terrainHeight = (x: number, z: number): number => {
 const blueprint = blueprintData as DioramaBlueprint;
 
 const SKIP_BLUEPRINT_IDS = [
-  'd25_auditorium_floor',
-  'd25_backstage_deck',
+  'd25_auditorium_floor_w',
+  'd25_auditorium_floor_e',
+  'd25_backstage_deck_w',
+  'd25_backstage_deck_e',
   'd25_flyloft_catwalk_support',
   'd25_west_gallery_support',
-  'd25_balcony_box_support',
+  'd25_balcony_box_support_w',
+  'd25_balcony_box_support_c',
+  'd25_balcony_box_support_e',
   'd25_spotlight_apron',
   'd25_spotlight_flyloft',
   'd25_puppet_stand_bridge',
@@ -95,6 +99,7 @@ export const d25ShadowPuppetTheater: DioramaModule = {
 
   create(ctx: DioramaContext): DioramaInstance {
     ctx.setTerrainHeightSampler(terrainHeight);
+    ctx.audio.startAmbience('bells');
 
     const atmosphere = ctx.applyAtmosphere?.('twilight', {
       shadowFrustumExtent: 30,
@@ -1008,6 +1013,7 @@ export const d25ShadowPuppetTheater: DioramaModule = {
           lastSpot2Occluded,
           gelScreenShifted,
           finaleUnlocked,
+          finaleAwakened: finaleUnlocked,
           curtainOpenProgress: Number(curtainOpenProgress.toFixed(2)),
           activeToolUseCount,
           companionCommandCount,
@@ -1081,6 +1087,7 @@ export const d25ShadowPuppetTheater: DioramaModule = {
         }
         ctx.hud.setCustomActions([]);
         ctx.hud.setCompanionSpeech(null);
+        ctx.audio.stopAmbience();
         atmosphere?.dispose();
         ctx.scene.remove(root);
         disposeObjectTree(root);

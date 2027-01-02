@@ -142,6 +142,7 @@ export const d26LetterpressPrintshop: DioramaModule = {
 
   create(ctx: DioramaContext): DioramaInstance {
     ctx.setTerrainHeightSampler(terrainHeight);
+    ctx.audio.startAmbience('bells');
 
     const atmosphere = ctx.applyAtmosphere?.('sunset', {
       shadowFrustumExtent: 26,
@@ -1230,6 +1231,7 @@ export const d26LetterpressPrintshop: DioramaModule = {
           pulleyTensioned,
           pulleyTension,
           boundBooksCount,
+          finaleAwakened: boundBooksCount > 0,
           proofRenderCount,
           lastProofSignature,
           companionState: companion.getState(),
@@ -1300,6 +1302,7 @@ export const d26LetterpressPrintshop: DioramaModule = {
         };
       },
       dispose() {
+        ctx.audio.stopAmbience();
         unsubCompanion?.();
         ctx.unregisterInteractable('d26_interact_compose');
         ctx.unregisterInteractable('d26_interact_press');

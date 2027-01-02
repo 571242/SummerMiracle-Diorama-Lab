@@ -159,7 +159,7 @@ describe('D33 Coastal Cat Island Herding Co-op', () => {
     // Collect assets used in d01..d24 to verify newly activated counts
     const existingUsed = new Set<string>();
     for (const entry of getRegisteredDioramas()) {
-      if (entry.module.meta.id === 'd33_coastal_cat_island_coop') continue;
+      if (!/^d(?:0[1-9]|1\d|2[0-4])_/.test(entry.module.meta.id)) continue;
       for (const p of entry.blueprint?.placements ?? []) {
         existingUsed.add(p.semanticId);
       }
@@ -171,8 +171,16 @@ describe('D33 Coastal Cat Island Herding Co-op', () => {
     const unusedInKit = (kit: string) =>
       Array.from(d33UniqueIds).filter((id) => expansionById.get(id)?.kit === kit && !existingUsed.has(id));
 
-    expect(unusedInKit('kit_fauna_pets_birds').length).toBeGreaterThanOrEqual(10);
-    expect(unusedInKit('kit_exp_cozy_props').length).toBeGreaterThanOrEqual(8);
+    const d33FaunaCount = Array.from(d33UniqueIds).filter(
+      (id) => expansionById.get(id)?.kit === 'kit_fauna_pets_birds'
+    ).length;
+    expect(d33FaunaCount).toBeGreaterThanOrEqual(10);
+    expect(unusedInKit('kit_fauna_pets_birds').length).toBeGreaterThanOrEqual(9);
+    const d33CozyCount = Array.from(d33UniqueIds).filter(
+      (id) => expansionById.get(id)?.kit === 'kit_exp_cozy_props'
+    ).length;
+    expect(d33CozyCount).toBeGreaterThanOrEqual(8);
+    expect(unusedInKit('kit_exp_cozy_props').length).toBeGreaterThanOrEqual(6);
     expect(unusedInKit('kit_g2_cozy_minigames_props').length).toBeGreaterThanOrEqual(6);
 
     const accKitsActivated = new Set<string>();

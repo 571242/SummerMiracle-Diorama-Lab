@@ -8,44 +8,76 @@
   "boundsRadiusM": 28,
   "placements": [
     {
-      "id": "d25_auditorium_floor",
+      "id": "d25_auditorium_floor_w",
       "semanticId": "obs_celestial_zodiac_floor_4m",
       "role": "walkable",
-      "position": [0, 0, 8],
-      "sizeOverride": [20, 0.2, 14],
-      "notes": "Main auditorium and stage apron floor deck (Y = 0.0m)"
+      "position": [-4, 0, 8],
+      "sizeOverride": [8, 0.2, 8],
+      "notes": "Main auditorium west floor deck (Y = 0.0m)"
     },
     {
-      "id": "d25_backstage_deck",
+      "id": "d25_auditorium_floor_e",
       "semanticId": "obs_celestial_zodiac_floor_4m",
       "role": "walkable",
-      "position": [0, 0, -8],
-      "sizeOverride": [20, 0.2, 8],
-      "notes": "Backstage puppet deck behind the stage trapdoor gap (Y = 0.0m)"
+      "position": [4, 0, 8],
+      "sizeOverride": [8, 0.2, 8],
+      "notes": "Main auditorium east floor deck (Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_w",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-4, 0, -8],
+      "sizeOverride": [8, 0.2, 8],
+      "notes": "Backstage puppet deck west section behind stage gap (Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_e",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [4, 0, -8],
+      "sizeOverride": [8, 0.2, 8],
+      "notes": "Backstage puppet deck east section behind stage gap (Y = 0.0m)"
     },
     {
       "id": "d25_flyloft_catwalk_support",
-      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "semanticId": "cliff_terrace_4m",
       "role": "walkable",
-      "position": [-6, 0, -6],
-      "sizeOverride": [6, 3.0, 10],
+      "position": [-6, 0, -4],
+      "sizeOverride": [6, 3.0, 6],
       "notes": "Structural support envelope for +3.0m backstage fly-loft catwalk (rendered as open timber gallery)"
     },
     {
       "id": "d25_west_gallery_support",
-      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "semanticId": "cliff_terrace_4m",
       "role": "walkable",
       "position": [-8, 0, 4],
-      "sizeOverride": [4, 3.0, 10],
+      "sizeOverride": [4, 3.0, 6],
       "notes": "Structural support envelope for +3.0m west connecting catwalk"
     },
     {
-      "id": "d25_balcony_box_support",
-      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "id": "d25_balcony_box_support_w",
+      "semanticId": "cliff_terrace_4m",
+      "role": "walkable",
+      "position": [-6, 0, 12],
+      "sizeOverride": [6, 3.0, 6],
+      "notes": "Structural support envelope for +3.0m audience balcony box west"
+    },
+    {
+      "id": "d25_balcony_box_support_c",
+      "semanticId": "cliff_terrace_4m",
       "role": "walkable",
       "position": [0, 0, 12],
-      "sizeOverride": [16, 3.0, 6],
-      "notes": "Structural support envelope for +3.0m audience balcony box"
+      "sizeOverride": [6, 3.0, 6],
+      "notes": "Structural support envelope for +3.0m audience balcony box center"
+    },
+    {
+      "id": "d25_balcony_box_support_e",
+      "semanticId": "cliff_terrace_4m",
+      "role": "walkable",
+      "position": [6, 0, 12],
+      "sizeOverride": [6, 3.0, 6],
+      "notes": "Structural support envelope for +3.0m audience balcony box east"
     },
     {
       "id": "d25_spiral_stair_west",

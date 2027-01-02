@@ -347,6 +347,14 @@ describe('D26 Letterpress Printshop & Bookbindery', () => {
     const selfTest = instance.runHeadlessSelfTest();
     expect(selfTest.passed).toBe(true);
 
+    // Continuing to hold [E] after reaching 4/4 passes must not reset progress
+    const dbg = (instance.getStateSnapshot?.() as { _debug: D26DebugHandle })._debug;
+    expect((instance.getStateSnapshot?.() as Record<string, unknown>).completedPasses).toBe(4);
+    for (let i = 0; i < 60; i++) {
+      dbg.stepSimulation(1 / 30, { isInteractHeld: true, interactHoldSeconds: 3.0 + i / 30 });
+    }
+    expect((instance.getStateSnapshot?.() as Record<string, unknown>).completedPasses).toBe(4);
+
     // Disposal unregisters targets, interactables, and clears custom actions
     cleanup();
     expect(commandTargets.size).toBe(0);

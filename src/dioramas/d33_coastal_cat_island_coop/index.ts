@@ -150,6 +150,7 @@ export const d33CoastalCatIslandCoop: DioramaModule = {
 
   create(ctx: DioramaContext): DioramaInstance {
     ctx.setTerrainHeightSampler(terrainHeight);
+    ctx.audio.startAmbience('waves');
 
     const atmosphere = ctx.applyAtmosphere?.('coastal', {
       shadowFrustumExtent: 46,
@@ -1190,6 +1191,7 @@ export const d33CoastalCatIslandCoop: DioramaModule = {
       },
 
       dispose() {
+        ctx.audio.stopAmbience();
         unsubTool?.();
         unsubCompanion?.();
         if (typeof window !== 'undefined') {
