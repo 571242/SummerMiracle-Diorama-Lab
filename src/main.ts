@@ -1,6 +1,14 @@
 import './styles.css';
 import { findDioramaById, getRegisteredDioramas, type RegisteredDiorama } from './dioramas/registry';
 import { shouldIgnoreShortcutEvent } from './engine/controls';
+import {
+  detectHardwareQualityTier,
+  parseDioramaRouteId,
+  parseQualityFromUrl,
+  readSavedQualityTier,
+  resolveQualityTier,
+  saveQualityTier
+} from './engine/quality';
 import { DEFAULT_HUD_HINT, DioramaRuntime } from './engine/runtime';
 import type {
   CustomActionButton,
@@ -37,8 +45,32 @@ const dioramas = getRegisteredDioramas();
 let runtime: DioramaRuntime | null = null;
 let currentEntry: RegisteredDiorama | null = null;
 let activeQualityTier: QualityTier = 'standard';
+let detectedHardwareTier: QualityTier | null = null;
+let sessionQualityOverride: QualityTier | null = null;
+let syncQualityButton: ((tier: QualityTier) => void) | null = null;
 let customHotkeys = new Map<string, () => void>();
 let toastTimer = 0;
+
+function resolveActiveQualityTier(detectedTier?: QualityTier): QualityTier {
+  if (detectedTier) {
+    detectedHardwareTier = detectedTier;
+  } else if (detectedHardwareTier === null) {
+    detectedHardwareTier = detectHardwareQualityTier();
+  }
+
+  const urlTier = parseQualityFromUrl(location.search, location.hash);
+  if (urlTier) {
+    return urlTier;
+  }
+  if (sessionQualityOverride) {
+    return sessionQualityOverride;
+  }
+  return resolveQualityTier({
+    urlTier: null,
+    savedTier: readSavedQualityTier(),
+    detectedTier: detectedHardwareTier
+  });
+}
 
 // Progressive fallback for <dialog closedby="any"> on browsers without closedBy support
 function installClosedByFallback(dialog: HTMLDialogElement): void {
@@ -106,6 +138,7 @@ window.addEventListener('keydown', (e) => {
 
 function destroyRuntime(): void {
   customHotkeys.clear();
+  syncQualityButton = null;
   if (runtime) {
     runtime.dispose();
     runtime = null;
@@ -197,6 +230,7 @@ function renderStage(entry: RegisteredDiorama): void {
             <button class="btn btn-sm" id="btn-camera" type="button" aria-pressed="false">视角：第一人称 (V)</button>
             <button class="btn btn-sm" id="btn-photo" type="button" aria-pressed="false">拍照模式 (P)</button>
             <button class="btn btn-sm btn-accent hidden" id="btn-shutter" type="button">拍摄快门 (F)</button>
+            <button class="btn btn-sm" id="btn-quality" type="button" aria-pressed="false">画质：标准</button>
             <button class="btn btn-sm" id="btn-shortcuts" type="button" aria-pressed="true">快捷键：开</button>
             <button class="btn btn-sm" id="btn-mute" type="button" aria-pressed="true">音效：开</button>
             <button class="btn btn-sm" id="btn-export-bp" type="button">导出蓝图 JSON</button>
@@ -257,8 +291,16 @@ function renderStage(entry: RegisteredDiorama): void {
   const btnCamera = appRoot.querySelector('#btn-camera') as HTMLButtonElement;
   const btnPhoto = appRoot.querySelector('#btn-photo') as HTMLButtonElement;
   const btnShutter = appRoot.querySelector('#btn-shutter') as HTMLButtonElement;
+  const btnQuality = appRoot.querySelector('#btn-quality') as HTMLButtonElement;
   const btnShortcuts = appRoot.querySelector('#btn-shortcuts') as HTMLButtonElement;
   const btnMute = appRoot.querySelector('#btn-mute') as HTMLButtonElement;
+
+  const updateQualityButton = (tier: QualityTier) => {
+    const isHigh = tier === 'high';
+    btnQuality.textContent = isHigh ? '画质：高' : '画质：标准';
+    btnQuality.setAttribute('aria-pressed', String(isHigh));
+  };
+  syncQualityButton = updateQualityButton;
   const cameraZoomGroup = appRoot.querySelector('#camera-zoom-group') as HTMLElement;
   const btnCamLeft = appRoot.querySelector('#btn-cam-left') as HTMLButtonElement;
   const btnCamRight = appRoot.querySelector('#btn-cam-right') as HTMLButtonElement;
@@ -355,7 +397,9 @@ function renderStage(entry: RegisteredDiorama): void {
     }
   });
 
+  activeQualityTier = resolveActiveQualityTier(runtime.detectRecommendedQualityTier());
   runtime.setQualityTier(activeQualityTier);
+  updateQualityButton(activeQualityTier);
   runtime.loadDiorama(entry.module);
 
   appRoot.querySelector('#btn-back')!.addEventListener('click', () => {
@@ -368,6 +412,21 @@ function renderStage(entry: RegisteredDiorama): void {
   btnCamera.addEventListener('click', () => runtime?.toggleCameraMode());
   btnPhoto.addEventListener('click', () => runtime?.togglePhotoMode());
   btnShutter.addEventListener('click', () => runtime?.takePhoto());
+  btnQuality.addEventListener('click', () => {
+    if (!runtime) return;
+    const nextTier: QualityTier = runtime.getQualityTier() === 'high' ? 'standard' : 'high';
+    sessionQualityOverride = null;
+    activeQualityTier = nextTier;
+    saveQualityTier(nextTier);
+    runtime.setQualityTier(nextTier);
+    updateQualityButton(nextTier);
+    hud.showToast(
+      nextTier === 'high'
+        ? '已切换至高画质（天空光照 · 2048 阴影 · 材质细节）'
+        : '已切换至标准画质（轻量化渲染）',
+      2600
+    );
+  });
   btnShortcuts.addEventListener('click', () => {
     if (!runtime) return;
     const nextEnabled = !runtime.isShortcutsEnabled();
@@ -411,9 +470,9 @@ function renderStage(entry: RegisteredDiorama): void {
 
 function handleRoute(): void {
   const hash = location.hash || '#/';
-  const match = hash.match(/^#\/diorama\/([a-zA-Z0-9_-]+)$/);
-  if (match) {
-    const entry = findDioramaById(match[1]);
+  const dioramaId = parseDioramaRouteId(hash);
+  if (dioramaId) {
+    const entry = findDioramaById(dioramaId);
     if (entry) {
       renderStage(entry);
       return;
@@ -451,11 +510,13 @@ window.__DIORAMA_LAB__ = {
   takePhoto: () => runtime?.takePhoto(),
   exportBlueprint: () => runtime?.exportBlueprint() ?? null,
   auditBlueprint: () => runtime?.auditActiveBlueprint() ?? null,
-  getQualityTier: () => runtime?.getQualityTier() ?? activeQualityTier,
+  getQualityTier: () => runtime?.getQualityTier() ?? resolveActiveQualityTier(),
   setQualityTier: (tier: QualityTier) => {
     if (tier !== 'standard' && tier !== 'high') return;
+    sessionQualityOverride = tier;
     activeQualityTier = tier;
     runtime?.setQualityTier(tier);
+    syncQualityButton?.(tier);
   }
 };
 
