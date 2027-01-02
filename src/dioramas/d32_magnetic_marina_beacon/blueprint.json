@@ -1,0 +1,354 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d32_magnetic_marina_beacon",
+  "title": "D32 · 磁极浮桥港与雾灯塔协同（Magnetic Marina & Fog-Beam Co-op）",
+  "archetype": "dual_tier_peninsula",
+  "gridM": 2,
+  "minPassageClearanceM": 2,
+  "boundsRadiusM": 54,
+  "placements": [
+    {
+      "id": "d32_bell_arch_entrance",
+      "semanticId": "marina_bell_arch_entrance",
+      "position": [0, 0, 19],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "South marina bell-arch gateway framing the foggy channel ahead"
+    },
+    {
+      "id": "d32_davit_crane",
+      "semanticId": "marina_harbor_davit_crane",
+      "position": [-6, 0, 14],
+      "rotationY": 0.45,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Hero magnetic harbor davit crane on the west pier console (hero overridden)"
+    },
+    {
+      "id": "d32_boat_slipway_ramp",
+      "semanticId": "marina_boat_slipway_ramp",
+      "position": [10, 0, 14],
+      "rotationY": -1.5708,
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "East pier boat slipway ramp sloping down toward the marina water"
+    },
+    {
+      "id": "d32_tide_gauge_post",
+      "semanticId": "marina_tide_gauge_post",
+      "position": [6, 0, 12.5],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Harbor tide gauge post at the south pier edge"
+    },
+    {
+      "id": "d32_cleat_piling_west",
+      "semanticId": "marina_rope_cleat_pilings",
+      "position": [-10, 0, 12.5],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "West mooring cleat piling on south quay"
+    },
+    {
+      "id": "d32_cleat_piling_east",
+      "semanticId": "marina_rope_cleat_pilings",
+      "position": [4, 0, 12.5],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "East mooring cleat piling flanking the channel entry"
+    },
+    {
+      "id": "d32_cafe_railing_west",
+      "semanticId": "marina_cafe_terrace_railing",
+      "position": [-10, 0, 19],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Marina cafe terrace railing along west promenade"
+    },
+    {
+      "id": "d32_cafe_railing_east",
+      "semanticId": "marina_cafe_terrace_railing",
+      "position": [10, 0, 19],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Marina cafe terrace railing along east promenade"
+    },
+    {
+      "id": "d32_pedal_swan_boat",
+      "semanticId": "marina_pedal_swan_boat",
+      "position": [12, -0.35, 8],
+      "rotationY": -0.6,
+      "role": "prop",
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Moored pedal swan boat bobbing near the east slipway"
+    },
+    {
+      "id": "d32_pontoon_south",
+      "semanticId": "marina_pontoon_straight_6m",
+      "position": [-4.5, -0.35, 8],
+      "role": "walkable",
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Hero magnetic straight pontoon bridging south pier to mid channel (hero overridden)"
+    },
+    {
+      "id": "d32_pontoon_tee_mid",
+      "semanticId": "marina_pontoon_tee_6m",
+      "position": [5.5, -0.35, 1],
+      "role": "walkable",
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Hero magnetic T-junction floating pontoon in mid channel (hero overridden)"
+    },
+    {
+      "id": "d32_glass_bottom_skiff",
+      "semanticId": "marina_glass_bottom_skiff",
+      "position": [-5, -0.35, -5.5],
+      "role": "walkable",
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Hero magnetic glass-bottom skiff bridging mid channel to north lighthouse quay (hero overridden)"
+    },
+    {
+      "id": "d32_timber_gangway",
+      "semanticId": "marina_timber_gangway_bridge",
+      "position": [0, 0, -10.5],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "Timber gangway landing at the north lighthouse quay edge"
+    },
+    {
+      "id": "d32_buoy_south",
+      "semanticId": "marina_beacon_buoy_lantern",
+      "position": [-3.5, -0.35, 5.5],
+      "role": "interactable",
+      "groundSnap": false,
+      "floating": true,
+      "notes": "South channel beacon buoy revealed by Fresnel fog beam (hero overridden)"
+    },
+    {
+      "id": "d32_buoy_mid",
+      "semanticId": "marina_beacon_buoy_lantern",
+      "position": [4.5, -0.35, -1.5],
+      "role": "interactable",
+      "groundSnap": false,
+      "floating": true,
+      "notes": "East mid-channel beacon buoy revealed by Fresnel fog beam (hero overridden)"
+    },
+    {
+      "id": "d32_buoy_occluded",
+      "semanticId": "marina_beacon_buoy_lantern",
+      "position": [-7.5, -0.35, -2.5],
+      "role": "interactable",
+      "groundSnap": false,
+      "floating": true,
+      "notes": "West channel buoy occluded by coastal rock stack and revealed by fog-bell sonar (hero overridden)"
+    },
+    {
+      "id": "d32_village_boathouse",
+      "semanticId": "arch_harbor_boathouse_shed",
+      "position": [-12, 0, 22],
+      "rotationY": 0.35,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Harbor boathouse shed anchoring the southwest village pier"
+    },
+    {
+      "id": "d32_village_archway_gate",
+      "semanticId": "arch_whitewashed_archway_gate",
+      "position": [11, 0, 22],
+      "rotationY": -0.3,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Whitewashed seaside archway gate framing the southeast promenade"
+    },
+    {
+      "id": "d32_village_bakery",
+      "semanticId": "arch_seaside_bakery_corner",
+      "position": [-12, 0, 15.5],
+      "rotationY": 1.5708,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Seaside bakery corner overlooking the marina crane quay"
+    },
+    {
+      "id": "d32_village_gazebo",
+      "semanticId": "arch_tiled_roof_gazebo_round",
+      "position": [12, 0, 16.5],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "Tiled-roof coastal gazebo overlooking the east slipway"
+    },
+    {
+      "id": "d32_lh_entry_arch",
+      "semanticId": "lh_coastal_entry_door_arch",
+      "position": [0, 0, -13],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Lighthouse coastal entry door arch at the north quay"
+    },
+    {
+      "id": "d32_lh_wall_window_west",
+      "semanticId": "lh_curved_stone_wall_window",
+      "position": [-5, 0, -14],
+      "rotationY": 0.35,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Curved stone lighthouse wall with coastal window (west)"
+    },
+    {
+      "id": "d32_lh_wall_window_east",
+      "semanticId": "lh_curved_stone_wall_window",
+      "position": [5, 0, -14],
+      "rotationY": -0.35,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Curved stone lighthouse wall with coastal window (east)"
+    },
+    {
+      "id": "d32_lh_keeper_desk",
+      "semanticId": "lh_keeper_curved_desk",
+      "position": [-3, 0, -12],
+      "rotationY": 0.25,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Lighthouse keeper curved logbook desk on the lower quay"
+    },
+    {
+      "id": "d32_lh_chart_cabinet",
+      "semanticId": "lh_nautical_chart_cabinet",
+      "position": [4, 0, -12],
+      "rotationY": -0.25,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Nautical chart cabinet storing marina magnetic anchorage charts"
+    },
+    {
+      "id": "d32_lh_oil_lamp_shelf",
+      "semanticId": "lh_oil_lamp_storage_shelf",
+      "position": [-7.5, 0, -12.5],
+      "rotationY": 0.5,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Oil lamp storage shelf beside the west lighthouse entry"
+    },
+    {
+      "id": "d32_lh_radio_console",
+      "semanticId": "lh_radio_weather_console",
+      "position": [7.5, 0, -12.5],
+      "rotationY": -0.5,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Maritime radio and fog weather console on the east lighthouse quay"
+    },
+    {
+      "id": "d32_lh_ship_wheel_plaque",
+      "semanticId": "lh_ship_wheel_wall_plaque",
+      "position": [-8, 0, -14.5],
+      "rotationY": 0.2,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Ship wheel wall plaque mounted along the lighthouse outer terrace"
+    },
+    {
+      "id": "d32_lh_spiral_stair",
+      "semanticId": "lh_spiral_iron_stair_bay",
+      "position": [7, 0, -15.5],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Spiral iron stair bay linking lower quay to lantern gallery"
+    },
+    {
+      "id": "d32_lh_lantern_gallery",
+      "semanticId": "lh_lantern_gallery_balcony",
+      "position": [0, 0, -21],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "Upper lighthouse lantern gallery balcony overlooking the foggy marina"
+    },
+    {
+      "id": "d32_lh_fresnel_turret",
+      "semanticId": "lh_fresnel_beacon_turret",
+      "position": [0, 0, -21],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Hero Fresnel beacon turret swept by companion on [F] (hero overridden)"
+    },
+    {
+      "id": "d32_lh_brass_fog_bell",
+      "semanticId": "lh_brass_fog_bell_mount",
+      "position": [-4.5, 0, -19],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Hero brass fog bell mount rung by companion on [F] to emit sonar rings (hero overridden)"
+    },
+    {
+      "id": "d32_lh_signal_flag_rack",
+      "semanticId": "lh_maritime_signal_flag_rack",
+      "position": [4.5, 0, -19],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Hero maritime signal flag rack raised by companion on [F] for berth clearance (hero overridden)"
+    },
+    {
+      "id": "d32_vista_ferry",
+      "semanticId": "vista_coastal_ferry_vessel",
+      "position": [22, -0.35, -4],
+      "rotationY": -1.5708,
+      "role": "landmark",
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Hero coastal ferry vessel guided into berth on Beat 3 completion (hero overridden)"
+    },
+    {
+      "id": "d32_vista_trawler",
+      "semanticId": "vista_fishing_trawler_boat",
+      "position": [-24, -0.35, 2],
+      "rotationY": 1.1,
+      "role": "prop",
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Offshore fishing trawler silhouette cued by the brass fog bell"
+    },
+    {
+      "id": "d32_vista_cargo_freighter",
+      "semanticId": "vista_cargo_freighter_distant",
+      "position": [32, -0.35, -34],
+      "rotationY": -0.35,
+      "role": "prop",
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Distant cargo freighter cruising past the outer reef"
+    },
+    {
+      "id": "d32_vista_archipelago",
+      "semanticId": "vista_island_archipelago_chain",
+      "position": [-30, -0.4, -36],
+      "rotationY": 0.25,
+      "role": "landmark",
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Outer island archipelago chain framing the northern horizon"
+    },
+    {
+      "id": "d32_vista_twin_peaks",
+      "semanticId": "vista_island_twin_peaks",
+      "position": [0, -0.4, -46],
+      "role": "landmark",
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Distant twin-peaks sea island behind the lighthouse peninsula"
+    },
+    {
+      "id": "d32_vista_cloud_bank",
+      "semanticId": "vista_cloud_bank_horizon_strip",
+      "position": [0, 12, -48],
+      "role": "effect",
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Coastal horizon cloud bank behind the archipelago"
+    }
+  ],
+  "requestedAssets": []
+}
