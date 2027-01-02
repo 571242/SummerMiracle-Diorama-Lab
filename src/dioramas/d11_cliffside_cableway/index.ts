@@ -82,6 +82,7 @@ export const d11CliffsideCableway: DioramaModule = {
 
   create(ctx: DioramaContext): DioramaInstance {
     ctx.setTerrainHeightSampler(terrainHeight);
+    ctx.audio.startAmbience('wind');
 
     const atmosphere = ctx.applyAtmosphere?.('daytime', {
       shadowFrustumExtent: 64,
@@ -346,9 +347,10 @@ export const d11CliffsideCableway: DioramaModule = {
     };
 
     const powerSegment = (index: number) => {
-      for (let i = 0; i <= index; i++) {
-        segments[i].powered = true;
-      }
+      const seg = segments[index];
+      if (!seg || seg.powered) return;
+      if (index > 0 && !segments[index - 1].powered) return;
+      seg.powered = true;
       ctx.audio.playAwakenChord();
       if (index === 0) {
         companion.say('1 号缆车通电啦！可以坐缆车上悬崖集市，也可以走石阶！');
@@ -487,13 +489,14 @@ export const d11CliffsideCableway: DioramaModule = {
 
     ctx.registerInteractable({
       id: 'd11_interact_seg1',
-      label: '1 号索道站：通电 / 乘坐缆车',
+      label: '1 号索道站：检查制动 / 乘坐缆车',
       object: padSeg1,
       radius: 5.0,
       onInteract: () => {
         if (!segments[0].powered) {
-          companionStageReady = Math.max(companionStageReady, 1);
-          powerSegment(0);
+          ctx.audio.playInteract();
+          ctx.hud.showToast('1 号索道尚未通电：先按 [F] 让同伴松开下站铁塔制动，再按 [Q] 启动电磁绞盘！');
+          companion.say('按 [F] 叫我去拉下 1 号铁塔制动闸，然后你按 [Q] 接通绞盘！');
         } else {
           boardGondola(0);
         }
@@ -501,13 +504,14 @@ export const d11CliffsideCableway: DioramaModule = {
     });
     ctx.registerInteractable({
       id: 'd11_interact_seg2',
-      label: '2 号索道站：通电 / 乘坐缆车',
+      label: '2 号索道站：检查配重 / 乘坐缆车',
       object: padSeg2,
       radius: 5.0,
       onInteract: () => {
         if (!segments[1].powered) {
-          companionStageReady = Math.max(companionStageReady, 2);
-          powerSegment(1);
+          ctx.audio.playInteract();
+          ctx.hud.showToast('2 号索道尚未通电：先按 [F] 指挥同伴稳住海港钟浮标配重，再按 [Q] 启动电磁绞盘！');
+          companion.say('按 [F] 让我稳住海港钟配重，再按 [Q] 驱动 2 号跨崖缆车！');
         } else {
           boardGondola(1);
         }
@@ -515,13 +519,14 @@ export const d11CliffsideCableway: DioramaModule = {
     });
     ctx.registerInteractable({
       id: 'd11_interact_seg3',
-      label: '3 号山顶索道站：通电 / 乘坐特快缆车',
+      label: '3 号山顶索道站：检查继电器 / 乘坐特快缆车',
       object: padSeg3,
       radius: 5.0,
       onInteract: () => {
         if (!segments[2].powered) {
-          companionStageReady = Math.max(companionStageReady, 3);
-          powerSegment(2);
+          ctx.audio.playInteract();
+          ctx.hud.showToast('3 号山顶索道尚未通电：先按 [F] 让同伴守住乐亭古钟继电器，再按 [Q] 启动电磁绞盘！');
+          companion.say('按 [F] 让我守住古钟继电器，再按 [Q] 启动山顶特快缆车！');
         } else {
           boardGondola(2);
         }
@@ -613,7 +618,7 @@ export const d11CliffsideCableway: DioramaModule = {
         advance(20, new THREE.Vector3(0, 13.65, -22));
         steps.push(`seg3=${segments[2].powered}`);
 
-        const passed = segments.every((s) => s.powered) && segments[2].phase > 0;
+        const passed = segments.every((s) => s.powered) && segments[2].phase > 0 && winchFireCount > 0;
         return {
           passed,
           steps,
@@ -621,11 +626,13 @@ export const d11CliffsideCableway: DioramaModule = {
             seg1Powered: segments[0].powered,
             seg2Powered: segments[1].powered,
             seg3Powered: segments[2].powered,
-            seg3Phase: Number(segments[2].phase.toFixed(2))
+            seg3Phase: Number(segments[2].phase.toFixed(2)),
+            winchFireCount
           }
         };
       },
       dispose() {
+        ctx.audio.stopAmbience();
         dismountGondola();
         unsubTool?.();
         unsubCompanion?.();

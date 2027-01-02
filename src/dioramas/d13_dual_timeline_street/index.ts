@@ -7,6 +7,7 @@ import type {
   DioramaContext,
   DioramaInstance,
   DioramaModule,
+  RuntimeState,
   SelfTestResult
 } from '../../engine/types';
 import blueprintData from './blueprint.json';
@@ -37,8 +38,33 @@ const terrainHeight = (x: number, z: number): number => {
 
 const blueprint = blueprintData as unknown as DioramaBlueprint;
 
+const ERA_1998_PROP_IDS = [
+  'd13_leaning_bike',
+  'd13_milk_crates',
+  'd13_broom_lean',
+  'd13_newspapers',
+  'd13_mem_ticket_case',
+  'd13_mem_ramune_jar',
+  'd13_ac_unit',
+  'd13_chalkboard_wall',
+  'd13_shoe_lockers',
+  'd13_mem_diary_key'
+] as const;
+
+const ERA_RUIN_PROP_IDS = [
+  'd13_mail_drop',
+  'd13_trash_bins',
+  'd13_rainwater_barrel',
+  'd13_rusted_grate',
+  'd13_hanging_vines',
+  'd13_brick_paint_cans',
+  'd13_mem_compass',
+  'd13_mem_lighthouse_lamp',
+  'd13_mem_music_locket'
+] as const;
+
 export interface D13DebugHandle {
-  toggleTimeline: () => void;
+  toggleTimeline: (playerPos?: THREE.Vector3) => void;
   commandCompanion: () => void;
   stepSimulation: (dt: number, playerPos?: THREE.Vector3, playerForward?: THREE.Vector3) => void;
 }
@@ -74,10 +100,16 @@ export const d13DualTimelineStreet: DioramaModule = {
     const root = new THREE.Group();
     ctx.scene.add(root);
 
-    ctx.applyBlueprint(blueprint, [], {
+    const builtBlueprint = ctx.applyBlueprint(blueprint, [], {
       autoCollide: true,
       excludeCollisionIds: ['d13_rusted_grate', 'd13_carousel_gazebo', 'd13_starlight_bench']
     });
+    const era1998Props = ERA_1998_PROP_IDS.map((id) => builtBlueprint.objectsById.get(id)).filter(
+      (obj): obj is THREE.Object3D => Boolean(obj)
+    );
+    const eraRuinProps = ERA_RUIN_PROP_IDS.map((id) => builtBlueprint.objectsById.get(id)).filter(
+      (obj): obj is THREE.Object3D => Boolean(obj)
+    );
 
     // === 54m Japanese Seaside Shopping Street Deck & Rooftops ===
     const streetMat = ctx.materials.matte(STREET_COLORS.asphalt1998, { surface: 'stone' });
@@ -198,6 +230,43 @@ export const d13DualTimelineStreet: DioramaModule = {
       eraRuinGroup.add(moss);
     }
 
+    // === Translucent Ghost Outlines Previewing Opposite-Era Geometry ===
+    const ghost1998Mat = new THREE.MeshBasicMaterial({
+      color: STREET_COLORS.skywalkGold,
+      transparent: true,
+      opacity: 0.28,
+      wireframe: true,
+      depthWrite: false
+    });
+    const ghostRuinMat = new THREE.MeshBasicMaterial({
+      color: STREET_COLORS.chronoCyan,
+      transparent: true,
+      opacity: 0.3,
+      wireframe: true,
+      depthWrite: false
+    });
+
+    const ghost1998Group = new THREE.Group();
+    const ghostShutter1998 = new THREE.Mesh(new THREE.BoxGeometry(8.6, 3.0, 0.35), ghost1998Mat);
+    ghostShutter1998.position.set(0, 1.5, 8);
+    ghost1998Group.add(ghostShutter1998);
+    const ghostSkywalk1998 = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.36, 6.4), ghost1998Mat);
+    ghostSkywalk1998.position.set(0, 2.82, -15);
+    ghost1998Group.add(ghostSkywalk1998);
+    ghost1998Group.visible = false;
+    root.add(ghost1998Group);
+
+    const ghostRuinGroup = new THREE.Group();
+    for (let i = 0; i < 6; i++) {
+      const sh = (3.0 / 6) * (i + 1);
+      const sz = 0 - (6 / 6) * (i + 0.5);
+      const ghostSlab = new THREE.Mesh(new THREE.BoxGeometry(5.2, sh + 0.4, 1.08), ghostRuinMat);
+      ghostSlab.position.set(0, (sh - 0.4) / 2, sz);
+      ghostRuinGroup.add(ghostSlab);
+    }
+    ghostRuinGroup.visible = true;
+    root.add(ghostRuinGroup);
+
     // Convergence Halo at Starlight Arch Bench (finale VFX)
     const convergenceHalo = new THREE.Mesh(
       new THREE.TorusGeometry(2.6, 0.1, 10, 32),
@@ -213,11 +282,14 @@ export const d13DualTimelineStreet: DioramaModule = {
 
     let simTime = 0;
     let currentEra: TimelineEra = '1998';
+    let activeAmbience: 'cicadas' | 'wind' | null = null;
     let shiftCount = 0;
+    let blockedShiftCount = 0;
     let companionStageReady = 0;
     let beat1ArcadeCleared = false;
     let beat2RooftopAnchored = false;
     let beat3Converged = false;
+    const lastPlayerPos = new THREE.Vector3(0, 1.65, 22);
 
     const padBusStop = new THREE.Mesh(
       new THREE.CylinderGeometry(0.75, 0.85, 0.08, 16),
@@ -246,6 +318,14 @@ export const d13DualTimelineStreet: DioramaModule = {
       era1998Group.visible = show1998;
       eraRuinGroup.visible = showRuin;
 
+      for (const obj of era1998Props) obj.visible = show1998;
+      for (const obj of eraRuinProps) obj.visible = showRuin;
+
+      // Translucent ghost outlines preview opposite-era structures
+      ghost1998Group.visible = currentEra === 'ruin';
+      ghostShutter1998.visible = currentEra === 'ruin' && !beat1ArcadeCleared;
+      ghostRuinGroup.visible = currentEra === '1998';
+
       // Shutter blocks ONLY in 1998 before Beat 1 clears it
       const shutterBlocking = currentEra === '1998' && !beat1ArcadeCleared;
       shutter1998.visible = shutterBlocking;
@@ -255,6 +335,13 @@ export const d13DualTimelineStreet: DioramaModule = {
       ctx.collision?.setWalkableEnabled('d13_ruin_ramp_walk', showRuin);
       // 1998 rooftop skywalk is walkable in 1998 or Converged era
       ctx.collision?.setWalkableEnabled('d13_1998_skywalk_walk', show1998);
+
+      // Dynamic era ambience: warm summer cicadas (1998 / converged) vs hollow wind (ruin)
+      const desiredAmbience: 'cicadas' | 'wind' = currentEra === 'ruin' ? 'wind' : 'cicadas';
+      if (activeAmbience !== desiredAmbience) {
+        activeAmbience = desiredAmbience;
+        ctx.audio.startAmbience(desiredAmbience);
+      }
 
       streetMat.color.setHex(currentEra === 'ruin' ? STREET_COLORS.asphaltRuin : STREET_COLORS.asphalt1998);
       convergenceHalo.visible = currentEra === 'converged';
@@ -303,8 +390,7 @@ export const d13DualTimelineStreet: DioramaModule = {
     };
 
     const completeBeat2 = () => {
-      if (beat2RooftopAnchored) return;
-      if (!beat1ArcadeCleared) completeBeat1();
+      if (beat2RooftopAnchored || !beat1ArcadeCleared) return;
       beat2RooftopAnchored = true;
       ctx.audio.playAwakenChord();
       companion.say('我按住天台立式钢琴稳住 1998 的空中连廊啦！快切回 1998 走过去吧！');
@@ -314,8 +400,7 @@ export const d13DualTimelineStreet: DioramaModule = {
     };
 
     const completeBeat3 = () => {
-      if (beat3Converged) return;
-      if (!beat2RooftopAnchored) completeBeat2();
+      if (beat3Converged || !beat2RooftopAnchored) return;
       beat3Converged = true;
       currentEra = 'converged';
       companion.setState('celebrate');
@@ -391,14 +476,34 @@ export const d13DualTimelineStreet: DioramaModule = {
       refreshHud();
     };
 
-    const toggleTimeline = () => {
-      shiftCount++;
-      ctx.audio.playChime(currentEra === '1998' ? 2 : 4);
+    const overlaps1998Shutter = (playerPos: THREE.Vector3): boolean => {
+      // Matches d13_1998_shutter_blocker: center [0, 0, 8], size [8.8, 3.0, 0.6] + player capsule radius & safety margin
+      const feetY = Math.max(0, playerPos.y - 1.65);
+      const halfW = 4.4 + 0.43;
+      const halfD = 0.3 + 0.43;
+      return Math.abs(playerPos.x) <= halfW && Math.abs(playerPos.z - 8) <= halfD && feetY < 3.0;
+    };
 
+    const toggleTimeline = (overridePlayerPos?: THREE.Vector3) => {
       if (beat3Converged) {
         ctx.hud.showToast('两条时间线已在星光拱门完美重合！');
         return;
       }
+
+      const playerPos = overridePlayerPos ?? lastPlayerPos;
+
+      // Temporal safety: prevent shifting back into 1998 while overlapping the solid 1998 shutter blocker
+      if (currentEra === 'ruin' && !beat1ArcadeCleared && overlaps1998Shutter(playerPos)) {
+        blockedShiftCount++;
+        ctx.audio.playInteract();
+        ctx.hud.showToast('时空安全拦截：当前位置与 1998 卷帘门重叠，请先移开再切换时空！');
+        companion.say('小心！你正站在 1998 年卷帘门的位置里，先迈开一步再切回 1998 吧！');
+        refreshHud();
+        return;
+      }
+
+      shiftCount++;
+      ctx.audio.playChime(currentEra === '1998' ? 2 : 4);
 
       if (beat2RooftopAnchored && companionStageReady >= 3) {
         completeBeat3();
@@ -453,44 +558,61 @@ export const d13DualTimelineStreet: DioramaModule = {
       onCommand: () => commandStarlight()
     });
 
-    const unsubTool = ctx.onActiveToolUse?.(() => toggleTimeline());
+    const unsubTool = ctx.onActiveToolUse?.((info) => toggleTimeline(info.origin));
     const unsubCompanion = ctx.onCompanionCommand?.((info) => issueCompanionCommand(info.targetId));
 
     ctx.registerInteractable({
       id: 'd13_interact_bus',
-      label: '1998 公交站：时空切换穿过卷帘门',
+      label: '1998 公交站：检查电源继电器',
       object: padBusStop,
       radius: 4.5,
       onInteract: () => {
-        companionStageReady = Math.max(companionStageReady, 1);
-        currentEra = 'ruin';
-        completeBeat1();
+        ctx.audio.playInteract();
+        if (beat1ArcadeCleared) {
+          ctx.hud.showToast('商店街卷帘门已在双时空切换中贯通，沿废墟塌棚登上天台吧！');
+        } else {
+          ctx.hud.showToast('先按 [F] 让同伴守住公交站电源继电器，再按 [Q] 切换至「废墟今夏」穿过卷帘门！');
+          companion.say('按 [F] 叫我守住公交站继电器，你按 [Q] 切到废墟时空就能穿过卷帘门！');
+        }
       }
     });
     ctx.registerInteractable({
       id: 'd13_interact_piano',
-      label: '天台立式钢琴：锚定 1998 空中连廊',
+      label: '天台立式钢琴：检查记忆锚弦音',
       object: padPiano,
       radius: 4.5,
       onInteract: () => {
-        companionStageReady = Math.max(companionStageReady, 2);
-        currentEra = '1998';
-        completeBeat2();
+        ctx.audio.playInteract();
+        if (beat2RooftopAnchored) {
+          ctx.hud.showToast('天台钢琴记忆锚已锁定，切回 1998 即可走过空中连廊！');
+        } else if (!beat1ArcadeCleared) {
+          ctx.hud.showToast('请先用 [F] + [Q] 在 1998 公交站穿过商店街卷帘门！');
+        } else {
+          ctx.hud.showToast('先按 [F] 让同伴按住天台立式钢琴，再按 [Q] 切回「盛夏 1998」锁定空中连廊！');
+          companion.say('按 [F] 让我守住钢琴记忆锚，你按 [Q] 切回 1998 走过天桥！');
+        }
       }
     });
     ctx.registerInteractable({
       id: 'd13_interact_starlight',
-      label: '星光拱门长椅：触发双时空重合',
+      label: '星光拱门长椅：查看时空重合铭牌',
       object: padStarlight,
       radius: 4.5,
       onInteract: () => {
-        companionStageReady = Math.max(companionStageReady, 3);
-        completeBeat3();
+        ctx.audio.playInteract();
+        if (beat3Converged) {
+          ctx.hud.showToast('盛夏 1998 与废墟今夏已在星光拱门完美重合！');
+        } else if (!beat2RooftopAnchored) {
+          ctx.hud.showToast('请先用 [F] + [Q] 在天台钢琴处锁定 1998 空中连廊！');
+        } else {
+          ctx.hud.showToast('先按 [F] 邀同伴坐上星光拱门长椅，再按 [Q] 触发双时间线重合终章！');
+          companion.say('按 [F] 邀我坐上星光长椅，然后按 [Q] 让两段夏天重合在一起吧！');
+        }
       }
     });
 
     applyEraVisualsAndPhysics();
-    ctx.hud.setHint('左键 / [Q] 一键切换「盛夏 1998 ⇄ 废墟今夏」· [F] 指挥同伴守记忆锚 · [E] 交互');
+    ctx.hud.setHint('左键 / [Q] 一键切换「盛夏 1998 ⇄ 废墟今夏」· [F] 指挥同伴守记忆锚 · [E] 检查锚点提示');
     refreshHud();
 
     const stepCore = (dt: number) => {
@@ -505,13 +627,14 @@ export const d13DualTimelineStreet: DioramaModule = {
     };
 
     const debugHandle: D13DebugHandle = {
-      toggleTimeline() {
-        toggleTimeline();
+      toggleTimeline(playerPos?: THREE.Vector3) {
+        toggleTimeline(playerPos);
       },
       commandCompanion() {
         issueCompanionCommand();
       },
       stepSimulation(dt, playerPos = new THREE.Vector3(0, 1.65, 18), playerForward = new THREE.Vector3(0, 0, -1)) {
+        lastPlayerPos.copy(playerPos);
         stepCore(dt);
         companion.update(dt, {
           elapsed: simTime,
@@ -525,13 +648,20 @@ export const d13DualTimelineStreet: DioramaModule = {
     };
 
     return {
-      update(dt: number) {
+      update(dt: number, state: RuntimeState) {
+        lastPlayerPos.copy(state.playerPosition);
         stepCore(dt);
       },
       getStateSnapshot() {
         return {
           currentEra,
+          activeAmbience,
           shiftCount,
+          blockedShiftCount,
+          ghost1998Visible: ghost1998Group.visible,
+          ghostRuinVisible: ghostRuinGroup.visible,
+          visible1998PropCount: era1998Props.filter((o) => o.visible).length,
+          visibleRuinPropCount: eraRuinProps.filter((o) => o.visible).length,
           companionStageReady,
           beat1ArcadeCleared,
           beat2RooftopAnchored,
@@ -551,7 +681,7 @@ export const d13DualTimelineStreet: DioramaModule = {
         // Beat 1: Companion holds bus stop relay -> Shift to Ruin -> Clears shutter & enables debris ramp
         debugHandle.commandCompanion();
         advance(160, new THREE.Vector3(0, 1.65, 14));
-        debugHandle.toggleTimeline();
+        debugHandle.toggleTimeline(new THREE.Vector3(0, 1.65, 14));
         advance(5, new THREE.Vector3(0, 1.65, 14));
         const ruinRampActive = currentEra === 'ruin' && beat1ArcadeCleared;
         steps.push(`beat1_ruin_shift=${ruinRampActive}`);
@@ -559,7 +689,7 @@ export const d13DualTimelineStreet: DioramaModule = {
         // Beat 2: Companion climbs Ruin ramp to rooftop piano -> Shift back to 1998 -> Activates skywalk
         debugHandle.commandCompanion();
         advance(320, new THREE.Vector3(0, 4.65, -8));
-        debugHandle.toggleTimeline();
+        debugHandle.toggleTimeline(new THREE.Vector3(0, 4.65, -8));
         advance(5, new THREE.Vector3(0, 4.65, -8));
         const backTo1998 = currentEra === '1998' && beat2RooftopAnchored;
         steps.push(`beat2_1998_skywalk=${backTo1998}`);
@@ -567,11 +697,11 @@ export const d13DualTimelineStreet: DioramaModule = {
         // Beat 3: Companion crosses skywalk to Starlight Arch -> Trigger Timeline Convergence
         debugHandle.commandCompanion();
         advance(260, new THREE.Vector3(0, 4.65, -20));
-        debugHandle.toggleTimeline();
+        debugHandle.toggleTimeline(new THREE.Vector3(0, 4.65, -20));
         advance(10, new THREE.Vector3(0, 4.65, -20));
         steps.push(`beat3_converged=${beat3Converged && currentEra === 'converged'}`);
 
-        const passed = ruinRampActive && backTo1998 && beat3Converged && currentEra === 'converged';
+        const passed = ruinRampActive && backTo1998 && beat3Converged && currentEra === 'converged' && shiftCount > 0;
         return {
           passed,
           steps,
@@ -579,6 +709,7 @@ export const d13DualTimelineStreet: DioramaModule = {
         };
       },
       dispose() {
+        ctx.audio.stopAmbience();
         unsubTool?.();
         unsubCompanion?.();
         ctx.unregisterCommandTarget?.('d13_cmd_bus');

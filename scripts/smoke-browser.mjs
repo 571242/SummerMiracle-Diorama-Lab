@@ -122,6 +122,25 @@ async function main() {
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${d.id}_orbit.png`) });
 
       const snap = await page.evaluate(() => window.__DIORAMA_LAB__.getStateSnapshot());
+
+      // Verify [E] interactables alone do not bypass co-op puzzle stages on hardened co-op scenes
+      const ANTI_BYPASS_STAGE_KEYS = {
+        d07_seaside_photo_town: ['beat1BridgeBuilt', 'beat2BeaconLit', 'beat3BoatSummoned'],
+        d09_firefly_shrine_garden: ['tier1Lit', 'tier2Lit', 'tier3Lit'],
+        d11_cliffside_cableway: ['seg1Powered', 'seg2Powered', 'seg3Powered'],
+        d12_photo_workshop: ['beat1BridgePlaced', 'beat2StairsPlaced', 'beat3SkywalkPlaced'],
+        d13_dual_timeline_street: ['beat1ArcadeCleared', 'beat2RooftopAnchored', 'beat3Converged']
+      };
+      const guardedKeys = ANTI_BYPASS_STAGE_KEYS[d.id];
+      if (guardedKeys) {
+        const stateObj = snap.dioramaState ?? {};
+        const bypassed = guardedKeys.filter((k) => Boolean(stateObj[k]));
+        if (bypassed.length > 0) {
+          throw new Error(
+            `Diorama ${d.id} allowed [E]-only interactables to bypass co-op stages: ${bypassed.join(', ')} (state=${JSON.stringify(stateObj)})`
+          );
+        }
+      }
       const bpAudit = await page.evaluate(() => window.__DIORAMA_LAB__.auditBlueprint());
       const bpJson = await page.evaluate(() => window.__DIORAMA_LAB__.exportBlueprint());
       if (!bpAudit || !bpAudit.passed) {

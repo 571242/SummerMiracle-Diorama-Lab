@@ -59,6 +59,7 @@ export const d12PhotoWorkshop: DioramaModule = {
 
   create(ctx: DioramaContext): DioramaInstance {
     ctx.setTerrainHeightSampler(terrainHeight);
+    ctx.audio.startAmbience('bells');
 
     const atmosphere = ctx.applyAtmosphere?.('daytime', {
       shadowFrustumExtent: 42,
@@ -286,8 +287,7 @@ export const d12PhotoWorkshop: DioramaModule = {
     };
 
     const placeStairs = () => {
-      if (beat2StairsPlaced) return;
-      if (!beat1BridgePlaced) placeBridge();
+      if (beat2StairsPlaced || !beat1BridgePlaced) return;
       beat2StairsPlaced = true;
       heldPhoto = null;
       photoStairsGroup.visible = true;
@@ -299,8 +299,7 @@ export const d12PhotoWorkshop: DioramaModule = {
     };
 
     const placeSkywalk = () => {
-      if (beat3SkywalkPlaced) return;
-      if (!beat2StairsPlaced) placeStairs();
+      if (beat3SkywalkPlaced || !beat2StairsPlaced) return;
       beat3SkywalkPlaced = true;
       heldPhoto = null;
       photoSkywalk.visible = true;
@@ -461,36 +460,55 @@ export const d12PhotoWorkshop: DioramaModule = {
 
     ctx.registerInteractable({
       id: 'd12_interact_bridge',
-      label: '画架摄影位：实体化跨井木桥',
+      label: '画架摄影位：查看跨井木桥构图',
       object: padEasel,
       radius: 4.5,
       onInteract: () => {
-        companionStageReady = Math.max(companionStageReady, 1);
-        placeBridge();
+        ctx.audio.playInteract();
+        if (beat1BridgePlaced) {
+          ctx.hud.showToast('跨井木桥已实体化，可以通行前往北侧阁楼区！');
+        } else {
+          ctx.hud.showToast('先按 [F] 让同伴调正画架补光，再按 [Q] 拍下木桥照片并再次 [Q] 贴入天井！');
+          companion.say('按 [F] 叫我调正画架补光，再按两次 [Q] 拍下并贴出木桥吧！');
+        }
       }
     });
     ctx.registerInteractable({
       id: 'd12_interact_stairs',
-      label: '棱镜摄影位：实体化阁楼楼梯',
+      label: '棱镜摄影位：查看阁楼阶梯构图',
       object: padPrism,
       radius: 4.5,
       onInteract: () => {
-        companionStageReady = Math.max(companionStageReady, 2);
-        placeStairs();
+        ctx.audio.playInteract();
+        if (beat2StairsPlaced) {
+          ctx.hud.showToast('西阁楼实体阶梯已搭好，可以沿阶梯登上二层！');
+        } else if (!beat1BridgePlaced) {
+          ctx.hud.showToast('请先用 [F] + [Q] 拍下并贴出跨井木桥！');
+        } else {
+          ctx.hud.showToast('按 [F] 让同伴校准彩虹棱镜，再按 [Q] 拍下阶梯并再次 [Q] 贴入空间！');
+          companion.say('按 [F] 让我稳住棱镜光影，你按 [Q] 抓拍阶梯再贴到西阁楼！');
+        }
       }
     });
     ctx.registerInteractable({
       id: 'd12_interact_skywalk',
-      label: '星穹投影仪：实体化双阁楼廊桥',
+      label: '星穹投影仪：查看双阁楼廊桥构图',
       object: padProjector,
       radius: 4.5,
       onInteract: () => {
-        companionStageReady = Math.max(companionStageReady, 3);
-        placeSkywalk();
+        ctx.audio.playInteract();
+        if (beat3SkywalkPlaced) {
+          ctx.hud.showToast('双阁楼空中廊桥已贯通，漂浮摄影展已点亮！');
+        } else if (!beat2StairsPlaced) {
+          ctx.hud.showToast('请先用 [F] + [Q] 实体化通往西阁楼的阶梯！');
+        } else {
+          ctx.hud.showToast('按 [F] 指挥同伴开启星穹投影仪，再按两次 [Q] 拍下并贴出空中廊桥！');
+          companion.say('按 [F] 让我打开投影仪，你按 [Q] 拍下廊桥并贴向东阁楼！');
+        }
       }
     });
 
-    ctx.hud.setHint('[F] 指挥同伴补光/校棱镜 · 左键 / [Q] 先拍照再实体化贴入 3D 空间 · [E] 快捷台');
+    ctx.hud.setHint('[F] 指挥同伴补光/校棱镜 · 左键 / [Q] 先拍照再实体化贴入 3D 空间 · [E] 查看布光提示');
     refreshHud();
 
     const stepCore = (dt: number) => {
@@ -580,7 +598,8 @@ export const d12PhotoWorkshop: DioramaModule = {
           capturedStairs &&
           beat2StairsPlaced &&
           capturedSkywalk &&
-          beat3SkywalkPlaced;
+          beat3SkywalkPlaced &&
+          cameraUseCount > 0;
 
         return {
           passed,
@@ -589,6 +608,7 @@ export const d12PhotoWorkshop: DioramaModule = {
         };
       },
       dispose() {
+        ctx.audio.stopAmbience();
         unsubTool?.();
         unsubPhoto?.();
         unsubCompanion?.();
