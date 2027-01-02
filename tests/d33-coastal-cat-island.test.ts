@@ -168,11 +168,33 @@ describe('D33 Coastal Cat Island Herding Co-op', () => {
     const expansionById = new Map(getAllGodotExpansionFootprints().map((f) => [f.id, f]));
     const d33UniqueIds = new Set(bp.placements.map((p) => p.semanticId));
 
+    // Verify D33's own per-kit adoption directly
+    const usedInKit = (kit: string) =>
+      Array.from(d33UniqueIds).filter((id) => expansionById.get(id)?.kit === kit);
+
+    expect(usedInKit('kit_fauna_pets_birds').length).toBeGreaterThanOrEqual(10);
+    expect(usedInKit('kit_exp_cozy_props').length).toBeGreaterThanOrEqual(8);
+    expect(usedInKit('kit_g2_cozy_minigames_props').length).toBeGreaterThanOrEqual(6);
+
+    const d33AccKits = new Set<string>();
+    let d33AccCount = 0;
+    for (const id of d33UniqueIds) {
+      const info = expansionById.get(id);
+      if (info && info.kit.startsWith('kit_character_acc')) {
+        d33AccKits.add(info.kit);
+        d33AccCount++;
+      }
+    }
+    expect(d33AccCount).toBeGreaterThanOrEqual(12);
+    expect(d33AccKits.size).toBeGreaterThanOrEqual(5);
+
+    // Verify net-new main delta (PR #70 d11_cliffside_cableway already uses
+    // fauna_cat_orange_nap, exp_cozy_coffee_cart, and exp_cozy_flower_wagon)
     const unusedInKit = (kit: string) =>
       Array.from(d33UniqueIds).filter((id) => expansionById.get(id)?.kit === kit && !existingUsed.has(id));
 
-    expect(unusedInKit('kit_fauna_pets_birds').length).toBeGreaterThanOrEqual(10);
-    expect(unusedInKit('kit_exp_cozy_props').length).toBeGreaterThanOrEqual(8);
+    expect(unusedInKit('kit_fauna_pets_birds').length).toBeGreaterThanOrEqual(9);
+    expect(unusedInKit('kit_exp_cozy_props').length).toBeGreaterThanOrEqual(6);
     expect(unusedInKit('kit_g2_cozy_minigames_props').length).toBeGreaterThanOrEqual(6);
 
     const accKitsActivated = new Set<string>();
