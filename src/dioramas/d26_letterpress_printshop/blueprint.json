@@ -1,0 +1,201 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d26_letterpress_printshop",
+  "title": "D26 · 双层活版印刷与装帧工坊（Letterpress Printshop & Bookbindery）",
+  "archetype": "custom",
+  "gridM": 2,
+  "minPassageClearanceM": 2,
+  "boundsRadiusM": 22,
+  "placements": [
+    {
+      "id": "d26_storefront_south",
+      "semanticId": "bookcafe_arched_storefront_6m",
+      "position": [0, 0, 9.4],
+      "rotationYDeg": 180,
+      "role": "architecture",
+      "groundSnap": true,
+      "notes": "Arched south storefront window framing the printshop entrance"
+    },
+    {
+      "id": "d26_bay_bench_sw",
+      "semanticId": "bookcafe_bay_window_bench",
+      "position": [-6.5, 0, 8.8],
+      "rotationYDeg": 180,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "South-west reading bay bench near storefront windows"
+    },
+    {
+      "id": "d26_shelf_west_south",
+      "semanticId": "bookcafe_rolling_ladder_shelf",
+      "position": [-9.0, 0, 4.5],
+      "rotationYDeg": 90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "West wall rolling-ladder archive shelf for paper stock and folios"
+    },
+    {
+      "id": "d26_shelf_west_north",
+      "semanticId": "bookcafe_rolling_ladder_shelf",
+      "position": [-9.0, 0, -2.5],
+      "rotationYDeg": 90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "North-west wall rolling-ladder bookshelf beside bookbindery"
+    },
+    {
+      "id": "d26_type_case_chest",
+      "semanticId": "atelier_herbal_apothecary_chest",
+      "position": [-8.8, 0, 1.0],
+      "rotationYDeg": 90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Multi-drawer lead type case cabinet behind composing desk"
+    },
+    {
+      "id": "d26_retro_typewriter",
+      "semanticId": "exp_desk_retro_typewriter",
+      "position": [-5.8, 0, 2.2],
+      "rotationYDeg": 35,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Proofing typewriter beside the composing desk"
+    },
+    {
+      "id": "d26_notebook_pen_cup",
+      "semanticId": "clutter_open_notebook_pen_cup",
+      "position": [-5.2, 0, 0.8],
+      "rotationYDeg": -20,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Typesetter proof ledger and pen cup"
+    },
+    {
+      "id": "d26_newspapers_bundle_west",
+      "semanticId": "clutter_folded_newspapers_bundle",
+      "position": [-3.6, 0, 3.6],
+      "rotationYDeg": 15,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Freshly folded broadsheet bundles awaiting trim"
+    },
+    {
+      "id": "d26_newspapers_bundle_press",
+      "semanticId": "clutter_folded_newspapers_bundle",
+      "position": [2.8, 0, -1.8],
+      "rotationYDeg": -25,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Printed broadsheet stack near press delivery tray"
+    },
+    {
+      "id": "d26_scattered_books_bindery",
+      "semanticId": "clutter_indoor_scattered_books",
+      "position": [-4.8, 0, -4.4],
+      "rotationYDeg": 20,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Reference editions spread near the bookbindery table"
+    },
+    {
+      "id": "d26_hardcover_book_display",
+      "semanticId": "acc_hardcover_picture_book",
+      "position": [-3.8, 0, -6.4],
+      "rotationYDeg": -10,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Hand-bound hardcover picture book sample at shopfront display"
+    },
+    {
+      "id": "d26_vintage_books_stack",
+      "semanticId": "exp_desk_stack_vintage_books",
+      "position": [-6.2, 0, -6.8],
+      "rotationYDeg": 12,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Stack of bound vintage folios beside the shopfront easel"
+    },
+    {
+      "id": "d26_flower_bookpress",
+      "semanticId": "atelier_botanical_flower_press",
+      "position": [-5.2, 0, -5.6],
+      "rotationYDeg": 0,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Wooden screw bookbinding press on the bindery floor"
+    },
+    {
+      "id": "d26_washi_tape_set",
+      "semanticId": "clutter_journal_washi_tape_set",
+      "position": [-3.4, 0, -4.6],
+      "rotationYDeg": -30,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Bookcloth ribbons and spine tape kit"
+    },
+    {
+      "id": "d26_apple_crates_east",
+      "semanticId": "clutter_wooden_apple_crates",
+      "position": [8.6, 0, 6.2],
+      "rotationYDeg": -90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Wooden delivery crates holding raw rag-paper reams"
+    },
+    {
+      "id": "d26_paper_rack_east",
+      "semanticId": "atelier_origami_paper_rack",
+      "position": [8.8, 0, 3.4],
+      "rotationYDeg": -90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Colored cotton paper stock rack beside ink-roller bench"
+    },
+    {
+      "id": "d26_ink_wash_station",
+      "semanticId": "atelier_watercolor_wash_station",
+      "position": [5.8, 0, 2.8],
+      "rotationYDeg": -15,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Pigment wash jars and brayer cleaning tray"
+    },
+    {
+      "id": "d26_display_shelf_north",
+      "semanticId": "atelier_ceramic_display_shelf",
+      "position": [0.0, 0, -8.8],
+      "rotationYDeg": 0,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "North archive shelf displaying ink tins and bound editions"
+    },
+    {
+      "id": "d26_magazine_basket_se",
+      "semanticId": "clutter_wicker_magazine_basket",
+      "position": [5.2, 0, 7.6],
+      "rotationYDeg": -40,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Wicker basket of sample broadsheets near entrance"
+    },
+    {
+      "id": "d26_laundry_clips_storage",
+      "semanticId": "clutter_laundry_clips_hangers",
+      "position": [4.4, 0, -7.8],
+      "rotationYDeg": 10,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Spare wooden drying-line clips below the mezzanine pulley"
+    },
+    {
+      "id": "d26_gramophone_lounge",
+      "semanticId": "exp_int_gramophone_stand",
+      "position": [8.6, 0, 8.6],
+      "rotationYDeg": -135,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Warm brass gramophone playing workshop ambience"
+    }
+  ],
+  "requestedAssets": []
+}
