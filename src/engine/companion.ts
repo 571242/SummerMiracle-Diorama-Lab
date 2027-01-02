@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { LOFI_SUMMER_PALETTE, disposeObjectTree } from './palette';
+import { LOFI_SUMMER_PALETTE, createContactShadowDecal, disposeObjectTree } from './palette';
 import type {
   CommandTargetSpec,
   CompanionController,
@@ -104,6 +104,10 @@ export function createCompanionActor(
 ): CompanionController {
   const root = new THREE.Group();
   root.position.set(startPos[0], startPos[1], startPos[2]);
+
+  // Grounding contact shadow at companion's feet
+  const contactShadow = createContactShadowDecal(0.82, 0.82, { yOffset: 0.015, opacity: 0.34 });
+  root.add(contactShadow);
 
   // Body (stylized 1.58m silhouette)
   const dress = new THREE.Mesh(

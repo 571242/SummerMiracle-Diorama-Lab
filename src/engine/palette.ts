@@ -215,6 +215,120 @@ export function disposeCachedSurfaceTextures(): void {
   cachedSurfaceTextures.clear();
 }
 
+export interface ContactShadowOptions {
+  opacity?: number;
+  yOffset?: number;
+  color?: number;
+}
+
+let cachedContactShadowTexture: THREE.Texture | null = null;
+
+function createContactShadowTexture(): THREE.Texture {
+  if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+    const size = 64;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
+
+    if (ctx) {
+      const half = size * 0.5;
+      const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
+      grad.addColorStop(0, 'rgba(26, 22, 38, 0.92)');
+      grad.addColorStop(0.42, 'rgba(26, 22, 38, 0.62)');
+      grad.addColorStop(0.74, 'rgba(26, 22, 38, 0.18)');
+      grad.addColorStop(1, 'rgba(26, 22, 38, 0)');
+      ctx.clearRect(0, 0, size, size);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+      return tex;
+    }
+  }
+
+  // Deterministic headless fallback (Node / Vitest without DOM Canvas)
+  const size = 32;
+  const data = new Uint8Array(size * size * 4);
+  const center = (size - 1) * 0.5;
+  const invRadius = 1 / (size * 0.5);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = (x - center) * invRadius;
+      const dy = (y - center) * invRadius;
+      const dist = Math.hypot(dx, dy);
+      const t = Math.max(0, 1 - dist);
+      const alpha = Math.round(t * t * 235);
+      const idx = (y * size + x) * 4;
+      data[idx] = 26;
+      data[idx + 1] = 22;
+      data[idx + 2] = 38;
+      data[idx + 3] = alpha;
+    }
+  }
+  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function getContactShadowTexture(): THREE.Texture {
+  if (!cachedContactShadowTexture) {
+    cachedContactShadowTexture = createContactShadowTexture();
+  }
+  return cachedContactShadowTexture;
+}
+
+export function hasCachedContactShadowTexture(): boolean {
+  return cachedContactShadowTexture !== null;
+}
+
+export function disposeCachedContactShadowTexture(): void {
+  if (cachedContactShadowTexture) {
+    cachedContactShadowTexture.dispose();
+    cachedContactShadowTexture = null;
+  }
+}
+
+/**
+ * Creates a lightweight soft radial contact-shadow decal plane lying slightly above y = 0
+ * to anchor props, proxies, and characters to the ground without Z-fighting.
+ */
+export function createContactShadowDecal(
+  width: number,
+  depth: number = width,
+  options: ContactShadowOptions = {}
+): THREE.Mesh {
+  const w = Math.max(0.05, width);
+  const d = Math.max(0.05, depth);
+  const geo = new THREE.PlaneGeometry(w, d);
+  geo.rotateX(-Math.PI / 2);
+
+  const mat = new THREE.MeshBasicMaterial({
+    color: options.color ?? 0xffffff,
+    map: getContactShadowTexture(),
+    transparent: true,
+    opacity: options.opacity ?? 0.34,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1
+  });
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'engine_contact_shadow';
+  mesh.position.y = options.yOffset ?? 0.015;
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  mesh.renderOrder = 1;
+  mesh.userData.isContactShadow = true;
+  return mesh;
+}
+
 function applyProceduralOverlay<T extends THREE.MeshToonMaterial | THREE.MeshStandardMaterial>(
   material: T,
   surface: SurfaceOverlayKind | undefined,

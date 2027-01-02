@@ -77,14 +77,32 @@ const d02MirrorSaltLake: DioramaModule = {
     ctx.setBlueprint(blueprintData as DioramaBlueprint);
     ctx.registerBlueprintColliders?.(blueprintData as DioramaBlueprint);
 
-    const hemi = new THREE.HemisphereLight(0xe8f5fc, 0x8baad0, 1.0);
-    const sun = new THREE.DirectionalLight(0xfff3d4, 1.5);
-    sun.position.set(16, 22, 12);
-    sun.castShadow = true;
-    root.add(hemi, sun);
+    const atmosphere = ctx.applyAtmosphere?.(
+      {
+        mood: 'daytime',
+        skyZenith: 0x6cb8eb,
+        skyHorizon: TIME_PRESETS.afternoon.sky,
+        skyGround: 0xaad4ed,
+        fogColor: TIME_PRESETS.afternoon.fog,
+        fogDensity: 0.0075,
+        sunColor: TIME_PRESETS.afternoon.sunColor,
+        sunIntensity: TIME_PRESETS.afternoon.sunIntensity,
+        sunPosition: [16, 22, 12],
+        hemiSkyColor: TIME_PRESETS.afternoon.hemiSky,
+        hemiGroundColor: TIME_PRESETS.afternoon.hemiGround,
+        hemiIntensity: 1.0
+      },
+      {
+        shadowFrustumExtent: 30,
+        practicalLights: [
+          { position: [0, 3.2, -4.5], color: ctx.palette.lampWarm, intensity: 1.5, distance: 12 },
+          { position: [2.4, 1.5, 15.0], color: ctx.palette.lampWarm, intensity: 1.1, distance: 8 }
+        ]
+      }
+    );
 
     // Mirror salt lake surface
-    const waterMat = ctx.materials.water(0x89c7eb, 0.74);
+    const waterMat = ctx.materials.water(0x89c7eb, 0.74, { surface: 'water' });
     const water = new THREE.Mesh(new THREE.CircleGeometry(30, 48), waterMat);
     water.rotation.x = -Math.PI / 2;
     water.position.y = -0.04;
@@ -94,7 +112,7 @@ const d02MirrorSaltLake: DioramaModule = {
     // Shallow reflective floor underneath so reflections pop visually
     const lakeBed = new THREE.Mesh(
       new THREE.CircleGeometry(30, 48),
-      ctx.materials.matte(0xcfe8f7)
+      ctx.materials.matte(0xcfe8f7, { surface: 'stone', overlayStrength: 0.45 })
     );
     lakeBed.rotation.x = -Math.PI / 2;
     lakeBed.position.y = -0.65;
@@ -103,7 +121,7 @@ const d02MirrorSaltLake: DioramaModule = {
     // Starting stone dock
     const dock = new THREE.Mesh(
       new THREE.CylinderGeometry(4.2, 4.6, 0.35, 16),
-      ctx.materials.toon(ctx.palette.wallCream)
+      ctx.materials.toon(ctx.palette.wallCream, { surface: 'stone' })
     );
     dock.position.set(0, -0.1, 16.5);
     dock.receiveShadow = true;
@@ -112,7 +130,7 @@ const d02MirrorSaltLake: DioramaModule = {
     // Central Bell Tower Island
     const island = new THREE.Mesh(
       new THREE.CylinderGeometry(5.6, 6.2, 0.45, 20),
-      ctx.materials.toon(ctx.palette.linenWhite)
+      ctx.materials.toon(ctx.palette.linenWhite, { surface: 'stone' })
     );
     island.position.set(0, -0.08, -4.5);
     island.receiveShadow = true;
@@ -128,6 +146,10 @@ const d02MirrorSaltLake: DioramaModule = {
     bellReflection.group.scale.y = -0.82;
     bellReflection.group.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
+        if (obj.userData?.isContactShadow) {
+          obj.visible = false;
+          return;
+        }
         obj.material = ctx.materials.toon(0xdbe9ff, { transparent: true, opacity: 0.34 });
       }
     });
@@ -141,7 +163,7 @@ const d02MirrorSaltLake: DioramaModule = {
       const x = Math.sin(t * Math.PI * 1.5) * 2.4;
       const stone = new THREE.Mesh(
         new THREE.CylinderGeometry(0.95, 1.05, 0.18, 10),
-        ctx.materials.toon(ctx.palette.wallCream)
+        ctx.materials.toon(ctx.palette.wallCream, { surface: 'stone' })
       );
       stone.position.set(x, -0.04, z);
       root.add(stone);
@@ -176,14 +198,14 @@ const d02MirrorSaltLake: DioramaModule = {
     for (const px of [-1.2, 1.2]) {
       const col = new THREE.Mesh(
         new THREE.BoxGeometry(0.28, 3.2, 0.28),
-        ctx.materials.toon(ctx.palette.wallCream)
+        ctx.materials.toon(ctx.palette.wallCream, { surface: 'stone' })
       );
       col.position.set(px, 1.6, 0);
       archGroup.add(col);
     }
     const lintel = new THREE.Mesh(
       new THREE.BoxGeometry(3.0, 0.28, 0.34),
-      ctx.materials.toon(ctx.palette.hydrangeaBlue)
+      ctx.materials.toon(ctx.palette.hydrangeaBlue, { surface: 'stone' })
     );
     lintel.position.set(0, 3.2, 0);
     archGroup.add(lintel);
@@ -209,11 +231,19 @@ const d02MirrorSaltLake: DioramaModule = {
       timeSlot = slot;
       const preset = TIME_PRESETS[slot];
       ctx.scene.background = new THREE.Color(preset.sky);
-      ctx.scene.fog = new THREE.FogExp2(preset.fog, slot === 'starlight' ? 0.011 : 0.0075);
-      sun.color.setHex(preset.sunColor);
-      sun.intensity = preset.sunIntensity;
-      hemi.color.setHex(preset.hemiSky);
-      hemi.groundColor.setHex(preset.hemiGround);
+      const targetFogDensity = slot === 'starlight' ? 0.011 : 0.0075;
+      if (ctx.scene.fog instanceof THREE.FogExp2) {
+        ctx.scene.fog.color.setHex(preset.fog);
+        ctx.scene.fog.density = targetFogDensity;
+      } else {
+        ctx.scene.fog = new THREE.FogExp2(preset.fog, targetFogDensity);
+      }
+      if (atmosphere) {
+        atmosphere.sunLight.color.setHex(preset.sunColor);
+        atmosphere.sunLight.intensity = preset.sunIntensity;
+        atmosphere.hemiLight.color.setHex(preset.hemiSky);
+        atmosphere.hemiLight.groundColor.setHex(preset.hemiGround);
+      }
       waterMat.color.setHex(preset.waterColor);
 
       for (const stone of steppingStones) {
@@ -380,6 +410,7 @@ const d02MirrorSaltLake: DioramaModule = {
 
       dispose() {
         unsubPhoto();
+        atmosphere?.dispose();
       }
     };
   }

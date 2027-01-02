@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { LOFI_SUMMER_PALETTE } from './palette';
+import { LOFI_SUMMER_PALETTE, createContactShadowDecal } from './palette';
 import type {
   AssetCatalogEntry,
   AssetToolkit,
@@ -44,7 +44,7 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
 
     const trunk = new THREE.Mesh(
       new THREE.CylinderGeometry(0.14 * scale, 0.24 * scale, 1.8 * scale, 7),
-      materials.toon(trunkColor)
+      materials.toon(trunkColor, { surface: 'timber' })
     );
     trunk.position.y = 0.9 * scale;
     trunk.castShadow = true;
@@ -59,13 +59,14 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
     for (const [x, y, z, r] of canopyOffsets) {
       const puff = new THREE.Mesh(
         new THREE.IcosahedronGeometry(r * scale, 1),
-        materials.toon(foliageColor)
+        materials.toon(foliageColor, { surface: 'plaster', overlayStrength: 0.55 })
       );
       puff.position.set(x * scale, y * scale, z * scale);
       puff.castShadow = true;
       puff.receiveShadow = true;
       group.add(puff);
     }
+    group.add(createContactShadowDecal(2.2 * scale, 2.2 * scale, { opacity: 0.36 }));
     return group;
   };
 
@@ -102,7 +103,7 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
 
     const tower = new THREE.Mesh(
       new THREE.CylinderGeometry(1.1, 2.0, height, 10),
-      materials.toon(LOFI_SUMMER_PALETTE.wallCream)
+      materials.toon(LOFI_SUMMER_PALETTE.wallCream, { surface: 'plaster' })
     );
     tower.position.y = height * 0.5;
     tower.castShadow = true;
@@ -111,7 +112,7 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
 
     const roof = new THREE.Mesh(
       new THREE.ConeGeometry(1.35, 1.8, 10),
-      materials.toon(LOFI_SUMMER_PALETTE.hydrangeaBlue)
+      materials.toon(LOFI_SUMMER_PALETTE.hydrangeaBlue, { surface: 'stone' })
     );
     roof.position.y = height + 0.9;
     roof.castShadow = true;
@@ -119,7 +120,7 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
 
     const door = new THREE.Mesh(
       new THREE.BoxGeometry(1.0, 2.0, 0.3),
-      materials.toon(LOFI_SUMMER_PALETTE.woodAccent)
+      materials.toon(LOFI_SUMMER_PALETTE.woodAccent, { surface: 'timber' })
     );
     door.position.set(0, 1.0, 1.88);
     group.add(door);
@@ -129,7 +130,7 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
 
     const hub = new THREE.Mesh(
       new THREE.SphereGeometry(0.42, 10, 10),
-      materials.toon(LOFI_SUMMER_PALETTE.oakWarm)
+      materials.toon(LOFI_SUMMER_PALETTE.oakWarm, { surface: 'timber' })
     );
     blades.add(hub);
 
@@ -139,14 +140,14 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
 
       const spar = new THREE.Mesh(
         new THREE.BoxGeometry(0.16, 4.8, 0.14),
-        materials.toon(LOFI_SUMMER_PALETTE.woodAccent)
+        materials.toon(LOFI_SUMMER_PALETTE.woodAccent, { surface: 'timber' })
       );
       spar.position.y = 2.4;
       arm.add(spar);
 
       const sail = new THREE.Mesh(
         new THREE.BoxGeometry(0.85, 3.8, 0.06),
-        materials.toon(LOFI_SUMMER_PALETTE.linenWhite)
+        materials.toon(LOFI_SUMMER_PALETTE.linenWhite, { surface: 'plaster', overlayStrength: 0.6 })
       );
       sail.position.set(0.45, 2.6, 0.04);
       sail.castShadow = true;
@@ -156,6 +157,7 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
     }
 
     group.add(blades);
+    group.add(createContactShadowDecal(4.4, 4.4, { opacity: 0.38 }));
     return { group, blades };
   };
 
@@ -165,14 +167,14 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
 
     const base = new THREE.Mesh(
       new THREE.CylinderGeometry(0.32, 0.42, 0.35, 6),
-      materials.toon(LOFI_SUMMER_PALETTE.linenWhite)
+      materials.toon(LOFI_SUMMER_PALETTE.linenWhite, { surface: 'stone' })
     );
     base.position.y = 0.175;
     group.add(base);
 
     const post = new THREE.Mesh(
       new THREE.CylinderGeometry(0.16, 0.2, 1.05, 6),
-      materials.toon(LOFI_SUMMER_PALETTE.wallCream)
+      materials.toon(LOFI_SUMMER_PALETTE.wallCream, { surface: 'stone' })
     );
     post.position.y = 0.85;
     group.add(post);
@@ -181,18 +183,19 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
       new THREE.OctahedronGeometry(0.24, 0),
       lit
         ? materials.glow(LOFI_SUMMER_PALETTE.lampWarm, 1.4)
-        : materials.toon(LOFI_SUMMER_PALETTE.shadowSoft)
+        : materials.toon(LOFI_SUMMER_PALETTE.shadowSoft, { surface: 'stone' })
     );
     glow.position.y = 1.56;
     group.add(glow);
 
     const cap = new THREE.Mesh(
       new THREE.ConeGeometry(0.54, 0.38, 6),
-      materials.toon(LOFI_SUMMER_PALETTE.shadowLavender)
+      materials.toon(LOFI_SUMMER_PALETTE.shadowLavender, { surface: 'stone' })
     );
     cap.position.y = 1.98;
     group.add(cap);
 
+    group.add(createContactShadowDecal(1.1, 1.1, { opacity: 0.32 }));
     return { group, glow };
   };
 
@@ -200,7 +203,7 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
     const group = new THREE.Group();
     const seat = new THREE.Mesh(
       new THREE.BoxGeometry(1.8, 0.1, 0.55),
-      materials.toon(LOFI_SUMMER_PALETTE.oakWarm)
+      materials.toon(LOFI_SUMMER_PALETTE.oakWarm, { surface: 'timber' })
     );
     seat.position.y = 0.48;
     seat.castShadow = true;
@@ -208,7 +211,7 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
 
     const back = new THREE.Mesh(
       new THREE.BoxGeometry(1.8, 0.42, 0.08),
-      materials.toon(LOFI_SUMMER_PALETTE.oakWarm)
+      materials.toon(LOFI_SUMMER_PALETTE.oakWarm, { surface: 'timber' })
     );
     back.position.set(0, 0.78, -0.24);
     back.rotation.x = -0.15;
@@ -217,11 +220,12 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
     for (const x of [-0.72, 0.72]) {
       const leg = new THREE.Mesh(
         new THREE.BoxGeometry(0.1, 0.48, 0.48),
-        materials.toon(LOFI_SUMMER_PALETTE.woodAccent)
+        materials.toon(LOFI_SUMMER_PALETTE.woodAccent, { surface: 'timber' })
       );
       leg.position.set(x, 0.24, 0);
       group.add(leg);
     }
+    group.add(createContactShadowDecal(1.9, 0.72, { opacity: 0.32 }));
     return group;
   };
 
@@ -246,7 +250,7 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
     const group = new THREE.Group();
     const plinth = new THREE.Mesh(
       new THREE.CylinderGeometry(2.8, 3.2, 0.6, 8),
-      materials.toon(LOFI_SUMMER_PALETTE.wallCream)
+      materials.toon(LOFI_SUMMER_PALETTE.wallCream, { surface: 'stone' })
     );
     plinth.position.y = 0.3;
     group.add(plinth);
@@ -260,7 +264,7 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
     for (const [x, z] of pillarPositions) {
       const pillar = new THREE.Mesh(
         new THREE.CylinderGeometry(0.18, 0.22, 5.2, 7),
-        materials.toon(LOFI_SUMMER_PALETTE.linenWhite)
+        materials.toon(LOFI_SUMMER_PALETTE.linenWhite, { surface: 'stone' })
       );
       pillar.position.set(x, 3.2, z);
       pillar.castShadow = true;
@@ -269,7 +273,7 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
 
     const roof = new THREE.Mesh(
       new THREE.ConeGeometry(2.4, 2.2, 4),
-      materials.toon(LOFI_SUMMER_PALETTE.hydrangeaBlue)
+      materials.toon(LOFI_SUMMER_PALETTE.hydrangeaBlue, { surface: 'stone' })
     );
     roof.rotation.y = Math.PI / 4;
     roof.position.y = 6.8;
@@ -277,11 +281,12 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
 
     const bell = new THREE.Mesh(
       new THREE.ConeGeometry(0.65, 1.0, 10),
-      materials.toon(LOFI_SUMMER_PALETTE.butterYellow)
+      materials.toon(LOFI_SUMMER_PALETTE.butterYellow, { surface: 'stone', overlayStrength: 0.5 })
     );
     bell.position.y = 4.6;
     group.add(bell);
 
+    group.add(createContactShadowDecal(6.6, 6.6, { opacity: 0.38 }));
     return { group, bell };
   };
 
@@ -289,33 +294,34 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
     const group = new THREE.Group();
     const pedestal = new THREE.Mesh(
       new THREE.CylinderGeometry(0.55, 0.72, 0.95, 8),
-      materials.toon(LOFI_SUMMER_PALETTE.wallCream)
+      materials.toon(LOFI_SUMMER_PALETTE.wallCream, { surface: 'stone' })
     );
     pedestal.position.y = 0.475;
     group.add(pedestal);
 
     const disc = new THREE.Mesh(
       new THREE.CylinderGeometry(0.52, 0.52, 0.06, 20),
-      materials.toon(LOFI_SUMMER_PALETTE.pencilOutline)
+      materials.toon(LOFI_SUMMER_PALETTE.pencilOutline, { surface: 'plaster', overlayStrength: 0.45 })
     );
     disc.position.y = 0.99;
     group.add(disc);
 
     const label = new THREE.Mesh(
       new THREE.CylinderGeometry(0.18, 0.18, 0.07, 16),
-      materials.toon(LOFI_SUMMER_PALETTE.coralSoft)
+      materials.toon(LOFI_SUMMER_PALETTE.coralSoft, { surface: 'plaster', overlayStrength: 0.45 })
     );
     label.position.y = 0.995;
     group.add(label);
 
     const gnomon = new THREE.Mesh(
       new THREE.ConeGeometry(0.06, 0.55, 4),
-      materials.toon(LOFI_SUMMER_PALETTE.butterYellow)
+      materials.toon(LOFI_SUMMER_PALETTE.butterYellow, { surface: 'stone', overlayStrength: 0.5 })
     );
     gnomon.position.set(0, 1.24, 0);
     gnomon.rotation.x = 0.35;
     group.add(gnomon);
 
+    group.add(createContactShadowDecal(1.6, 1.6, { opacity: 0.34 }));
     return { group, disc };
   };
 
@@ -490,11 +496,14 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
     const boardColor = opts.boardColor ?? LOFI_SUMMER_PALETTE.wallCream;
     const group = new THREE.Group();
 
-    const postMat = materials.toon(postColor);
-    const boardMat = materials.toon(boardColor);
-    const accentMat = materials.toon(LOFI_SUMMER_PALETTE.hydrangeaBlue);
+    const postMat = materials.toon(postColor, { surface: 'timber' });
+    const boardMat = materials.toon(boardColor, { surface: 'timber' });
+    const accentMat = materials.toon(LOFI_SUMMER_PALETTE.hydrangeaBlue, { surface: 'timber' });
 
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.26, 6), materials.toon(LOFI_SUMMER_PALETTE.shadowSoft));
+    const base = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.24, 0.26, 6),
+      materials.toon(LOFI_SUMMER_PALETTE.shadowSoft, { surface: 'stone' })
+    );
     base.position.y = 0.13;
     group.add(base);
 
@@ -519,6 +528,7 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
     cap.position.y = h - 0.08;
     group.add(cap);
 
+    group.add(createContactShadowDecal(0.85, 0.85, { opacity: 0.3 }));
     return group;
   };
 
@@ -825,6 +835,8 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
       group.add(roof);
     }
 
+    // Grounding contact shadow within the stepped plinth footprint
+    group.add(createContactShadowDecal(w + 0.2, d + 0.2, { yOffset: 0.015, opacity: 0.36 }));
     return group;
   };
 

@@ -87,8 +87,8 @@ const STEM_CONFIGS: StemConfig[] = [
 
 function createTidalRailSegment(ctx: DioramaContext, lengthM = 8.0): THREE.Group {
   const group = new THREE.Group();
-  const tieMat = ctx.materials.toon(ctx.palette.woodAccent);
-  const railMat = ctx.materials.matte(0x5d6778);
+  const tieMat = ctx.materials.toon(ctx.palette.woodAccent, { surface: 'timber' });
+  const railMat = ctx.materials.matte(0x5d6778, { surface: 'stone', overlayStrength: 0.4 });
 
   const tieCount = 8;
   for (let i = 0; i < tieCount; i++) {
@@ -358,11 +358,18 @@ const d06TidalTramStation: DioramaModule = {
     }
 
     // Coastal summer sky & lighting via shared atmosphere preset (shifts to sunset upon tram awakening)
+    const stationPracticalLights = [
+      { position: [0, 3.2, 6] as [number, number, number], color: ctx.palette.lampWarm, intensity: 1.5, distance: 12 },
+      { position: [-6, 2.4, 2] as [number, number, number], color: ctx.palette.lampWarm, intensity: 1.1, distance: 9 }
+    ];
     let atmosphereHandle: AtmosphereHandle | null = null;
     let fallbackHemi: THREE.HemisphereLight | null = null;
     let fallbackSun: THREE.DirectionalLight | null = null;
     if (ctx.applyAtmosphere) {
-      atmosphereHandle = ctx.applyAtmosphere('coastal', { shadowFrustumExtent: 34 });
+      atmosphereHandle = ctx.applyAtmosphere('coastal', {
+        shadowFrustumExtent: 34,
+        practicalLights: stationPracticalLights
+      });
     } else {
       ctx.scene.background = new THREE.Color(ctx.palette.summerSky);
       ctx.scene.fog = new THREE.FogExp2(ctx.palette.skyZenith, 0.0085);
@@ -376,7 +383,7 @@ const d06TidalTramStation: DioramaModule = {
     }
 
     // Shallow tidal sea & sandy seabed
-    const waterMat = ctx.materials.water(ctx.palette.oceanBlue, 0.76);
+    const waterMat = ctx.materials.water(ctx.palette.oceanBlue, 0.76, { surface: 'water' });
     const water = new THREE.Mesh(new THREE.CircleGeometry(42, 48), waterMat);
     water.rotation.x = -Math.PI / 2;
     water.position.y = -0.06;
@@ -385,7 +392,7 @@ const d06TidalTramStation: DioramaModule = {
 
     const seabed = new THREE.Mesh(
       new THREE.CircleGeometry(42, 48),
-      ctx.materials.matte(0xcde3ee)
+      ctx.materials.matte(0xcde3ee, { surface: 'stone', overlayStrength: 0.45 })
     );
     seabed.rotation.x = -Math.PI / 2;
     seabed.position.y = -0.65;
@@ -644,7 +651,10 @@ const d06TidalTramStation: DioramaModule = {
 
       // Warm golden coastal sunset atmosphere transition
       if (ctx.applyAtmosphere) {
-        atmosphereHandle = ctx.applyAtmosphere('sunset', { shadowFrustumExtent: 34 });
+        atmosphereHandle = ctx.applyAtmosphere('sunset', {
+          shadowFrustumExtent: 34,
+          practicalLights: stationPracticalLights
+        });
       } else {
         ctx.scene.background = new THREE.Color(0xf6b995);
         ctx.scene.fog = new THREE.FogExp2(0xfad7bd, 0.0068);

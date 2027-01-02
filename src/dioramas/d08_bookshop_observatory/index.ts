@@ -123,7 +123,7 @@ const d08BookshopObservatory: DioramaModule = {
     // Rooftop island base skirt beneath the bookshop & observatory deck
     const rooftopFoundation = new THREE.Mesh(
       new THREE.BoxGeometry(11.6, 3.2, 12.6),
-      ctx.materials.toon(0x525270)
+      ctx.materials.toon(0x525270, { surface: 'stone' })
     );
     rooftopFoundation.position.set(0, -1.8, 5.2);
     rooftopFoundation.receiveShadow = true;
@@ -131,7 +131,7 @@ const d08BookshopObservatory: DioramaModule = {
 
     const terraceFoundation = new THREE.Mesh(
       new THREE.BoxGeometry(8.4, 4.2, 8.8),
-      ctx.materials.toon(0x4a4d6b)
+      ctx.materials.toon(0x4a4d6b, { surface: 'stone' })
     );
     terraceFoundation.position.set(0, -1.3, -15.6);
     terraceFoundation.receiveShadow = true;
@@ -139,7 +139,7 @@ const d08BookshopObservatory: DioramaModule = {
 
     const turntablePillar = new THREE.Mesh(
       new THREE.CylinderGeometry(1.4, 1.8, 4.0, 12),
-      ctx.materials.toon(0x4a4d6b)
+      ctx.materials.toon(0x4a4d6b, { surface: 'stone' })
     );
     turntablePillar.position.set(0, -2.2, -8.0);
     root.add(turntablePillar);
@@ -149,9 +149,9 @@ const d08BookshopObservatory: DioramaModule = {
     //    X: [-5, +5], Z: [+2, +10], Y: [0, 3.0]
     // =========================================================================
     const roomGroup = new THREE.Group();
-    const wallMat = ctx.materials.toon(ctx.palette.wallCream);
-    const trimMat = ctx.materials.toon(ctx.palette.woodAccent);
-    const oakMat = ctx.materials.toon(ctx.palette.oakWarm);
+    const wallMat = ctx.materials.toon(ctx.palette.wallCream, { surface: 'plaster' });
+    const trimMat = ctx.materials.toon(ctx.palette.woodAccent, { surface: 'timber' });
+    const oakMat = ctx.materials.toon(ctx.palette.oakWarm, { surface: 'timber' });
     const brassMat = ctx.materials.toon(0xe0b566);
     const glassMat = ctx.materials.glass(0xdbeeff, 0.2);
 

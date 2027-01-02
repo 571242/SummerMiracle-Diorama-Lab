@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BlueprintPlacement, GodotKitFootprint } from './blueprint';
-import { LOFI_SUMMER_PALETTE } from './palette';
-import type { MaterialToolkit } from './types';
+import { LOFI_SUMMER_PALETTE, createContactShadowDecal } from './palette';
+import type { MaterialToolkit, SurfaceOverlayKind } from './types';
 
 export type ProxyCategory =
   | 'fauna'
@@ -201,6 +201,34 @@ const CATEGORY_DEFAULT_COLORS: Record<ProxyCategory, number> = {
   baseline: LOFI_SUMMER_PALETTE.wallCream
 };
 
+export const CATEGORY_SURFACE_MAP: Record<ProxyCategory, SurfaceOverlayKind> = {
+  fauna: 'plaster',
+  marina: 'timber',
+  lh: 'stone',
+  obs: 'stone',
+  mus: 'timber',
+  engawa: 'timber',
+  terrain: 'stone',
+  puz: 'stone',
+  bookcafe: 'timber',
+  garden: 'plaster',
+  gh: 'plaster',
+  ruin: 'stone',
+  vista: 'stone',
+  clutter: 'timber',
+  acc: 'plaster',
+  exp: 'plaster',
+  village_arch: 'plaster',
+  atelier: 'timber',
+  cozy: 'timber',
+  festival: 'timber',
+  lighting: 'timber',
+  tabletop: 'plaster',
+  photo_studio: 'plaster',
+  wardrobe: 'timber',
+  baseline: 'plaster'
+};
+
 /**
  * Resolves the semantic proxy category for any placement by inspecting:
  * 1. Two-segment expansion sub-prefix (e.g. `exp_mh_`, `exp_nat_`, `exp_town_`, `exp_desk_`)
@@ -336,8 +364,8 @@ type CategoryProxyBuilder = (args: ProxyBuildArgs) => THREE.Group;
 const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilder>> = {
   fauna: ({ w, h, d, color, materials }) => {
     const g = new THREE.Group();
-    const bodyMat = materials.toon(color);
-    const accentMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite);
+    const bodyMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.fauna, overlayStrength: 0.65 });
+    const accentMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite, { surface: 'plaster', overlayStrength: 0.55 });
     const bodyH = h * 0.62;
     addProxyPart(
       g,
@@ -373,8 +401,8 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   marina: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const mainMat = materials.toon(color);
-    const timberMat = materials.toon(LOFI_SUMMER_PALETTE.oakWarm);
+    const mainMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.marina });
+    const timberMat = materials.toon(LOFI_SUMMER_PALETTE.oakWarm, { surface: 'timber' });
     if (isWalkable) {
       const deckH = Math.max(0.08, h * 0.45);
       const floatH = Math.max(0.05, h - deckH);
@@ -418,7 +446,7 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   lh: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const brassMat = materials.toon(color);
+    const brassMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.lh });
     const glowMat = materials.glow(LOFI_SUMMER_PALETTE.lampWarm, 1.0);
     const r = Math.min(w, d) * 0.46;
     const baseH = h * 0.52;
@@ -448,8 +476,8 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   obs: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const slateMat = materials.toon(color);
-    const brassMat = materials.toon(LOFI_SUMMER_PALETTE.butterYellow);
+    const slateMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.obs });
+    const brassMat = materials.toon(LOFI_SUMMER_PALETTE.butterYellow, { surface: 'stone', overlayStrength: 0.6 });
     const r = Math.min(w, d) * 0.46;
     const baseH = h * 0.48;
     addProxyPart(g, new THREE.CylinderGeometry(r * 0.82, r, baseH, 12), slateMat, 0, baseH * 0.5, 0, !isWalkable);
@@ -468,8 +496,8 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   mus: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const woodMat = materials.toon(color);
-    const trimMat = materials.toon(LOFI_SUMMER_PALETTE.butterYellow);
+    const woodMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.mus });
+    const trimMat = materials.toon(LOFI_SUMMER_PALETTE.butterYellow, { surface: 'timber', overlayStrength: 0.65 });
     const bodyH = h * 0.62;
     const bodyR = Math.min(w, d) * 0.42;
     addProxyPart(
@@ -496,8 +524,8 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   engawa: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const timberMat = materials.toon(color);
-    const paperMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite);
+    const timberMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.engawa });
+    const paperMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite, { surface: 'plaster', overlayStrength: 0.6 });
     if (isWalkable) {
       const deckH = Math.max(0.08, h * 0.38);
       addProxyPart(g, new THREE.BoxGeometry(w, deckH, d), timberMat, 0, h - deckH * 0.5, 0, false);
@@ -549,8 +577,8 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   terrain: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const rockMat = materials.toon(color);
-    const mossMat = materials.toon(LOFI_SUMMER_PALETTE.leafGreen);
+    const rockMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.terrain });
+    const mossMat = materials.toon(LOFI_SUMMER_PALETTE.leafGreen, { surface: 'plaster', overlayStrength: 0.6 });
     const lowerH = h * 0.68;
     const upperH = h - lowerH;
     addProxyPart(
@@ -578,7 +606,7 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   puz: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const bronzeMat = materials.toon(color);
+    const bronzeMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.puz });
     const glowMat = materials.glow(LOFI_SUMMER_PALETTE.lampWarm, 0.95);
     const r = Math.min(w, d) * 0.45;
     const baseH = h * 0.62;
@@ -590,8 +618,8 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   bookcafe: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const woodMat = materials.toon(color);
-    const creamMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite);
+    const woodMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.bookcafe });
+    const creamMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite, { surface: 'plaster', overlayStrength: 0.7 });
     const baseH = h * 0.36;
     const topH = h - baseH;
     addProxyPart(g, new THREE.BoxGeometry(w, baseH, d), woodMat, 0, baseH * 0.5, 0, !isWalkable);
@@ -620,8 +648,8 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   garden: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const leafMat = materials.toon(color);
-    const potMat = materials.toon(LOFI_SUMMER_PALETTE.oakWarm);
+    const leafMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.garden, overlayStrength: 0.6 });
+    const potMat = materials.toon(LOFI_SUMMER_PALETTE.oakWarm, { surface: 'stone', overlayStrength: 0.8 });
     const stemH = h * 0.36;
     const r = Math.min(w, d) * 0.42;
     addProxyPart(g, new THREE.CylinderGeometry(r * 0.55, r * 0.7, stemH, 8), potMat, 0, stemH * 0.5, 0, !isWalkable);
@@ -641,8 +669,8 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   gh: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const frameMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite);
-    const glassMat = materials.toon(color, { transparent: true, opacity: 0.72 });
+    const frameMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite, { surface: CATEGORY_SURFACE_MAP.gh });
+    const glassMat = materials.toon(color, { transparent: true, opacity: 0.72, surface: 'water', overlayStrength: 0.45 });
     const plinthH = h * 0.25;
     addProxyPart(g, new THREE.BoxGeometry(w, plinthH, d), frameMat, 0, plinthH * 0.5, 0, !isWalkable);
     addProxyPart(
@@ -659,8 +687,8 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   ruin: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const stoneMat = materials.toon(color);
-    const capMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite);
+    const stoneMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.ruin });
+    const capMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite, { surface: 'stone', overlayStrength: 0.75 });
     const plinthH = h * 0.2;
     const capH = h * 0.18;
     const shaftH = Math.max(0.1, h - plinthH - capH);
@@ -680,8 +708,8 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   vista: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const seaStoneMat = materials.toon(color);
-    const peakMat = materials.toon(LOFI_SUMMER_PALETTE.leafGreen);
+    const seaStoneMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.vista });
+    const peakMat = materials.toon(LOFI_SUMMER_PALETTE.leafGreen, { surface: 'plaster', overlayStrength: 0.6 });
     const baseH = h * 0.35;
     addProxyPart(
       g,
@@ -718,8 +746,8 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   clutter: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const mainMat = materials.toon(color);
-    const accentMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite);
+    const mainMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.clutter });
+    const accentMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite, { surface: 'plaster', overlayStrength: 0.65 });
     const r = Math.min(w, d) * 0.34;
     addProxyPart(g, new THREE.CylinderGeometry(r * 0.8, r, h, 8), mainMat, -w * 0.12, h * 0.5, 0, !isWalkable);
     addProxyPart(
@@ -736,8 +764,8 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   acc: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const accentMat = materials.toon(color);
-    const standMat = materials.toon(LOFI_SUMMER_PALETTE.oakWarm);
+    const accentMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.acc, overlayStrength: 0.65 });
+    const standMat = materials.toon(LOFI_SUMMER_PALETTE.oakWarm, { surface: 'timber' });
     const baseH = h * 0.26;
     const r = Math.min(w, d) * 0.4;
     addProxyPart(g, new THREE.CylinderGeometry(r * 0.7, r, baseH, 8), standMat, 0, baseH * 0.5, 0, !isWalkable);
@@ -756,8 +784,8 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   exp: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const mainMat = materials.toon(color);
-    const trimMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite);
+    const mainMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.exp });
+    const trimMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite, { surface: 'stone', overlayStrength: 0.7 });
     const plinthH = h * 0.3;
     addProxyPart(g, new THREE.BoxGeometry(w, plinthH, d), trimMat, 0, plinthH * 0.5, 0, !isWalkable);
     addProxyPart(
@@ -774,9 +802,9 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   atelier: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const timberMat = materials.toon(color);
-    const canvasMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite);
-    const accentMat = materials.toon(LOFI_SUMMER_PALETTE.hydrangeaBlue);
+    const timberMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.atelier });
+    const canvasMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite, { surface: 'plaster', overlayStrength: 0.65 });
+    const accentMat = materials.toon(LOFI_SUMMER_PALETTE.hydrangeaBlue, { surface: 'plaster', overlayStrength: 0.65 });
     const standH = h * 0.42;
     const legR = Math.min(0.08, w * 0.08, d * 0.08);
     // Stylized atelier easel / craft stand with angled canvas board inside exact [w, h, d] envelope
@@ -825,8 +853,8 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   cozy: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const mainMat = materials.toon(color);
-    const trimMat = materials.toon(LOFI_SUMMER_PALETTE.wallCream);
+    const mainMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.cozy });
+    const trimMat = materials.toon(LOFI_SUMMER_PALETTE.wallCream, { surface: 'plaster', overlayStrength: 0.7 });
     const baseH = h * 0.46;
     addProxyPart(g, new THREE.BoxGeometry(w, baseH, d), mainMat, 0, baseH * 0.5, 0, !isWalkable);
     const topH = h - baseH;
@@ -844,8 +872,8 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   festival: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const coralMat = materials.toon(color);
-    const warmMat = materials.toon(LOFI_SUMMER_PALETTE.butterYellow);
+    const coralMat = materials.toon(color, { surface: 'plaster', overlayStrength: 0.7 });
+    const warmMat = materials.toon(LOFI_SUMMER_PALETTE.butterYellow, { surface: CATEGORY_SURFACE_MAP.festival });
     const glowMat = materials.glow(LOFI_SUMMER_PALETTE.lampWarm, 0.95);
     const baseH = h * 0.56;
     addProxyPart(g, new THREE.BoxGeometry(w * 0.86, baseH, d * 0.86), warmMat, 0, baseH * 0.5, 0, !isWalkable);
@@ -873,7 +901,7 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   lighting: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const postMat = materials.toon(LOFI_SUMMER_PALETTE.woodAccent);
+    const postMat = materials.toon(LOFI_SUMMER_PALETTE.woodAccent, { surface: CATEGORY_SURFACE_MAP.lighting });
     const bulbMat = materials.glow(color, 1.05);
     const postH = h * 0.72;
     const r = Math.min(w, d) * 0.18;
@@ -885,9 +913,9 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   tabletop: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const ceramicMat = materials.toon(color);
-    const trayMat = materials.toon(LOFI_SUMMER_PALETTE.oakWarm);
-    const linenMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite);
+    const ceramicMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.tabletop, overlayStrength: 0.65 });
+    const trayMat = materials.toon(LOFI_SUMMER_PALETTE.oakWarm, { surface: 'timber' });
+    const linenMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite, { surface: 'plaster', overlayStrength: 0.65 });
     const trayH = h * 0.16;
     const remainH = h - trayH;
     // Compact tray base
@@ -932,9 +960,9 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   photo_studio: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const frameMat = materials.toon(color);
-    const backdropMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite);
-    const accentMat = materials.toon(LOFI_SUMMER_PALETTE.butterYellow);
+    const frameMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.photo_studio, overlayStrength: 0.7 });
+    const backdropMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite, { surface: 'plaster', overlayStrength: 0.65 });
+    const accentMat = materials.toon(LOFI_SUMMER_PALETTE.butterYellow, { surface: 'plaster', overlayStrength: 0.7 });
     const baseH = h * 0.12;
     const frameH = h - baseH;
     const frameT = Math.min(w * 0.1, 0.12);
@@ -985,9 +1013,9 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   wardrobe: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const rackMat = materials.toon(LOFI_SUMMER_PALETTE.oakWarm);
-    const fabricMat = materials.toon(color);
-    const mirrorMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite);
+    const rackMat = materials.toon(LOFI_SUMMER_PALETTE.oakWarm, { surface: CATEGORY_SURFACE_MAP.wardrobe });
+    const fabricMat = materials.toon(color, { surface: 'plaster', overlayStrength: 0.65 });
+    const mirrorMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite, { surface: 'plaster', overlayStrength: 0.6 });
     const baseH = h * 0.12;
     const barR = Math.min(w * 0.04, h * 0.05, d * 0.08, 0.05);
     const postH = Math.max(0.01, h - baseH - barR);
@@ -1040,10 +1068,10 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   village_arch: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const stuccoMat = materials.toon(color);
-    const stoneMat = materials.toon(LOFI_SUMMER_PALETTE.shadowSoft);
-    const timberMat = materials.toon(LOFI_SUMMER_PALETTE.oakWarm);
-    const roofMat = materials.toon(LOFI_SUMMER_PALETTE.coralSoft);
+    const stuccoMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.village_arch });
+    const stoneMat = materials.toon(LOFI_SUMMER_PALETTE.shadowSoft, { surface: 'stone' });
+    const timberMat = materials.toon(LOFI_SUMMER_PALETTE.oakWarm, { surface: 'timber' });
+    const roofMat = materials.toon(LOFI_SUMMER_PALETTE.coralSoft, { surface: 'stone', overlayStrength: 0.75 });
 
     // 2-tier stepped pavilion base
     const lowerBaseH = Math.min(0.24, h * 0.08);
@@ -1129,5 +1157,12 @@ export function buildCategoryProxy(category: ProxyCategory, args: ProxyBuildArgs
   if (!builder) return null;
   const built = builder(args);
   built.userData.proxyCategory = category;
+  if (!args.isWalkable) {
+    const shadowW = Math.max(0.05, args.w * 0.92);
+    const shadowD = Math.max(0.05, args.d * 0.92);
+    const yOffset = Math.min(0.015, Math.max(0.002, args.h * 0.15));
+    const shadow = createContactShadowDecal(shadowW, shadowD, { yOffset, opacity: 0.34 });
+    built.add(shadow);
+  }
   return built;
 }
