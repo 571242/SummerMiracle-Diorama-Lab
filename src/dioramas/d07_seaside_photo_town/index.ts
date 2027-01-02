@@ -66,6 +66,7 @@ export const d07SeasidePhotoTown: DioramaModule = {
 
   create(ctx: DioramaContext): DioramaInstance {
     ctx.setTerrainHeightSampler(terrainHeight);
+    ctx.audio.startAmbience('waves');
 
     const atmosphere = ctx.applyAtmosphere?.('coastal', {
       shadowFrustumExtent: 48,
@@ -288,8 +289,7 @@ export const d07SeasidePhotoTown: DioramaModule = {
     };
 
     const completeBeat2 = () => {
-      if (beat2BeaconLit) return;
-      if (!beat1BridgeBuilt) completeBeat1();
+      if (beat2BeaconLit || !beat1BridgeBuilt) return;
       beat2BeaconLit = true;
       reflectorBeam.visible = true;
       beaconOrbMat.emissiveIntensity = 1.9;
@@ -300,8 +300,7 @@ export const d07SeasidePhotoTown: DioramaModule = {
     };
 
     const completeBeat3 = () => {
-      if (beat3BoatSummoned) return;
-      if (!beat2BeaconLit) completeBeat2();
+      if (beat3BoatSummoned || !beat2BeaconLit) return;
       beat3BoatSummoned = true;
       companion.setState('celebrate');
       ctx.audio.playAwakenChord();
@@ -471,36 +470,55 @@ export const d07SeasidePhotoTown: DioramaModule = {
 
     ctx.registerInteractable({
       id: 'd07_interact_vantage1',
-      label: '海口取景台：错位拍照造桥',
+      label: '海口取景台：查看错位构图提示',
       object: padPose1,
       radius: 4.5,
       onInteract: () => {
-        companionPoseStage = Math.max(companionPoseStage, 1);
-        completeBeat1();
+        ctx.audio.playInteract();
+        if (beat1BridgeBuilt) {
+          ctx.hud.showToast('跨海木桥照片已实体化，可以沿木桥前往海港广场！');
+        } else {
+          ctx.hud.showToast('先按 [F] 指挥同伴站到海口取景位，再面向海口拱框按 [Q] 拍照实体化木桥！');
+          companion.say('站好角度后按 [F] 叫我过去摆拍，再用 [Q] 拍下错位木桥吧！');
+        }
       }
     });
     ctx.registerInteractable({
       id: 'd07_interact_vantage2',
-      label: '海港反光伞：拍下折射光点亮灯塔',
+      label: '海港反光伞：查看折射校准提示',
       object: padPose2,
       radius: 4.5,
       onInteract: () => {
-        companionPoseStage = Math.max(companionPoseStage, 2);
-        completeBeat2();
+        ctx.audio.playInteract();
+        if (beat2BeaconLit) {
+          ctx.hud.showToast('反光伞已把海风与阳光折进山顶灯塔！');
+        } else if (!beat1BridgeBuilt) {
+          ctx.hud.showToast('请先用 [F] + [Q] 在海口取景台实体化跨海木桥！');
+        } else {
+          ctx.hud.showToast('按 [F] 指挥同伴扶稳海港反光伞，再对准灯塔按 [Q] 拍照校准！');
+          companion.say('按 [F] 让我去扶反光伞，你用 [Q] 把反光伞和灯塔收进取景框！');
+        }
       }
     });
     ctx.registerInteractable({
       id: 'd07_interact_vantage3',
-      label: '木码头取景位：拍下帆船召唤靠岸',
+      label: '木码头取景位：查看帆船召唤提示',
       object: padPose3,
       radius: 4.5,
       onInteract: () => {
-        companionPoseStage = Math.max(companionPoseStage, 3);
-        completeBeat3();
+        ctx.audio.playInteract();
+        if (beat3BoatSummoned) {
+          ctx.hud.showToast('白帆船已顺着错位照片停靠在东侧木码头！');
+        } else if (!beat2BeaconLit) {
+          ctx.hud.showToast('请先用 [F] + [Q] 点亮海港灯塔光束！');
+        } else {
+          ctx.hud.showToast('按 [F] 指挥同伴到东侧木码头举灯，再对准远处帆船按 [Q] 拍照召唤！');
+          companion.say('按 [F] 叫我去码头挥手，你按 [Q] 把我和白帆船拍在同一帧里！');
+        }
       }
     });
 
-    ctx.hud.setHint('[F] 指挥 AI 同伴到取景位摆拍 · 左键 / [Q] / 拍照模式错位实体化 · [E] 快捷取景');
+    ctx.hud.setHint('[F] 指挥 AI 同伴到取景位摆拍 · 左键 / [Q] / 拍照模式错位实体化 · [E] 查看取景台提示');
     refreshHud();
 
     const stepCore = (dt: number) => {
@@ -595,14 +613,15 @@ export const d07SeasidePhotoTown: DioramaModule = {
         advance(80, new THREE.Vector3(6, 1.65, -4));
         steps.push(`beat3_boat=${beat3BoatSummoned}`);
 
-        const passed = beat1BridgeBuilt && beat2BeaconLit && beat3BoatSummoned && boatProgress >= 0.9;
+        const passed = beat1BridgeBuilt && beat2BeaconLit && beat3BoatSummoned && boatProgress >= 0.9 && photoSnapCount > 0;
         return {
           passed,
           steps,
-          details: { companionPoseStage, beat1BridgeBuilt, beat2BeaconLit, beat3BoatSummoned, boatProgress }
+          details: { companionPoseStage, beat1BridgeBuilt, beat2BeaconLit, beat3BoatSummoned, boatProgress, photoSnapCount }
         };
       },
       dispose() {
+        ctx.audio.stopAmbience();
         unsubTool?.();
         unsubPhoto?.();
         unsubCompanion?.();

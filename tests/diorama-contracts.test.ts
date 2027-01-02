@@ -31,6 +31,7 @@ import type {
   DioramaContext,
   DioramaHudBridge,
   InteractableSpec,
+  ObjectiveItem,
   RuntimeState,
   VehicleAttachment
 } from '../src/engine/types';
@@ -86,6 +87,9 @@ function createMockContext(scene: THREE.Scene, camera: THREE.PerspectiveCamera) 
   const customActionHistory: CustomActionButton[][] = [];
   const companions: ReturnType<typeof createCompanionActor>[] = [];
   const collision = new CollisionWorld();
+  const startAmbienceCalls: Array<'wind' | 'waves' | 'cicadas' | 'bells'> = [];
+  let stopAmbienceCalls = 0;
+  let latestObjectives: ObjectiveItem[] = [];
   let terrainHeight: (x: number, z: number) => number = () => 0;
   let activeBlueprint: DioramaBlueprint | null = null;
   let hoveredCommandTarget: CommandTargetSpec | null = null;
@@ -94,7 +98,9 @@ function createMockContext(scene: THREE.Scene, camera: THREE.PerspectiveCamera) 
   const hud: DioramaHudBridge = {
     setHint: () => {},
     showToast: () => {},
-    setObjectives: () => {},
+    setObjectives: (items) => {
+      latestObjectives = items.map((item) => ({ ...item }));
+    },
     setCustomActions: (actions) => {
       customActionHistory.push(actions);
     },
@@ -114,8 +120,12 @@ function createMockContext(scene: THREE.Scene, camera: THREE.PerspectiveCamera) 
       playAwakenChord: () => {},
       playShutter: () => {},
       playFootstep: () => {},
-      startAmbience: () => {},
-      stopAmbience: () => {}
+      startAmbience: (kind) => {
+        startAmbienceCalls.push(kind);
+      },
+      stopAmbience: () => {
+        stopAmbienceCalls++;
+      }
     },
     hud,
     registerInteractable: (spec) => {
@@ -214,6 +224,9 @@ function createMockContext(scene: THREE.Scene, camera: THREE.PerspectiveCamera) 
     customActionHistory,
     companions,
     collision,
+    startAmbienceCalls,
+    getStopAmbienceCalls: () => stopAmbienceCalls,
+    getLatestObjectives: () => latestObjectives,
     getTerrainHeight: () => terrainHeight,
     getBlueprint: () => activeBlueprint,
     getVehicleAttachment: () => vehicleAttachment,
@@ -511,6 +524,29 @@ describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
       });
 
       it('mounts cleanly, validates blueprint portability and wishlist sync, simulates 90 frames, and passes self-test', () => {
+        const AMBIENCE_EXEMPT_IDS = new Set(['d06_tidal_tram_station']);
+        const REQUIRED_TOOL_COUNTER_BY_ID: Record<string, string> = {
+          d07_seaside_photo_town: 'photoSnapCount',
+          d09_firefly_shrine_garden: 'chimeCount',
+          d11_cliffside_cableway: 'winchFireCount',
+          d12_photo_workshop: 'cameraUseCount',
+          d13_dual_timeline_street: 'shiftCount'
+        };
+        const COOP_TOOL_COUNTER_KEYS = [
+          'photoSnapCount',
+          'chimeCount',
+          'winchFireCount',
+          'cameraUseCount',
+          'shiftCount',
+          'activeToolFireCount',
+          'activeToolUseCount',
+          'toolUseCount',
+          'pulseEmitCount',
+          'inspectionPulseCount',
+          'companionCmdCount',
+          'companionCommandCount'
+        ] as const;
+
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.1, 200);
         const {
@@ -521,11 +557,20 @@ describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
           customActionHistory,
           companions,
           collision,
+          startAmbienceCalls,
+          getStopAmbienceCalls,
           getTerrainHeight,
           getBlueprint
         } = createMockContext(scene, camera);
 
         const instance = entry.module.create(ctx);
+
+        if (meta.id in REQUIRED_TOOL_COUNTER_BY_ID) {
+          expect(
+            startAmbienceCalls.length,
+            `Diorama "${meta.id}" must call ctx.audio.startAmbience(...) on mount`
+          ).toBeGreaterThanOrEqual(1);
+        }
 
         // Must register blueprint-derived collision volumes and keep spawnPosition unblocked
         const counts = collision.getCounts();
@@ -614,6 +659,36 @@ describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
         expect(result.passed).toBe(true);
         expect(result.steps.length).toBeGreaterThanOrEqual(1);
 
+        // Every non-exempt diorama must start ambient audio (on mount or during gameplay)
+        if (!AMBIENCE_EXEMPT_IDS.has(meta.id)) {
+          expect(
+            startAmbienceCalls.length,
+            `Diorama "${meta.id}" must call ctx.audio.startAmbience(...)`
+          ).toBeGreaterThanOrEqual(1);
+        }
+
+        // Co-op dioramas must report positive tool/co-op usage after runHeadlessSelfTest()
+        if (meta.tags.includes('co-op')) {
+          const snap = (instance.getStateSnapshot?.() ?? {}) as Record<string, unknown>;
+          const requiredKey = REQUIRED_TOOL_COUNTER_BY_ID[meta.id];
+          if (requiredKey) {
+            expect(
+              typeof snap[requiredKey] === 'number' ? snap[requiredKey] : 0,
+              `Co-op diorama "${meta.id}" must report ${requiredKey} > 0 after runHeadlessSelfTest()`
+            ).toBeGreaterThan(0);
+          } else {
+            const totalCoopUses = COOP_TOOL_COUNTER_KEYS.reduce((sum, key) => {
+              const val = snap[key];
+              return sum + (typeof val === 'number' && Number.isFinite(val) ? val : 0);
+            }, 0);
+            const hasCoopCompletionFlag = Boolean(snap.finaleAwakened || snap.domeUnlocked || snap.beat4Complete);
+            expect(
+              totalCoopUses > 0 || hasCoopCompletionFlag,
+              `Co-op diorama "${meta.id}" must report positive tool/co-op progression after runHeadlessSelfTest()`
+            ).toBe(true);
+          }
+        }
+
         // Hotkey hygiene: custom actions must never collide with reserved runtime hotkeys KeyQ or KeyF
         const hotkeyCollisions = customActionHistory.flatMap((actions) => findReservedHotkeyCollisions(actions));
         expect(
@@ -622,6 +697,12 @@ describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
         ).toEqual([]);
 
         instance.dispose();
+        if (meta.id in REQUIRED_TOOL_COUNTER_BY_ID) {
+          expect(
+            getStopAmbienceCalls(),
+            `Diorama "${meta.id}" must call ctx.audio.stopAmbience() on dispose`
+          ).toBeGreaterThanOrEqual(1);
+        }
         expect(
           activeToolHandlers.size,
           `Diorama "${meta.id}" leaked onActiveToolUse handler(s) after dispose()`
@@ -632,6 +713,38 @@ describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
         ).toBe(0);
         for (const c of companions) c.dispose();
         disposeObjectTree(scene);
+
+        // Anti-bypass contract: co-op dioramas must not complete via [E] interactables alone
+        if (meta.tags.includes('co-op')) {
+          const antiScene = new THREE.Scene();
+          const antiCamera = new THREE.PerspectiveCamera(62, 16 / 9, 0.1, 200);
+          const antiMock = createMockContext(antiScene, antiCamera);
+          const antiInstance = entry.module.create(antiMock.ctx);
+
+          for (const spec of antiMock.interactables.values()) {
+            if (spec.enabled !== false) {
+              spec.onInteract();
+            }
+          }
+
+          const objs = antiMock.getLatestObjectives();
+          if (objs.length > 0) {
+            expect(
+              objs.every((o) => o.done),
+              `Co-op diorama "${meta.id}" must not complete all objectives via [E] interactables alone`
+            ).toBe(false);
+            if (meta.id in REQUIRED_TOOL_COUNTER_BY_ID) {
+              expect(
+                objs.filter((o) => o.done).length,
+                `Co-op diorama "${meta.id}" must complete zero puzzle stages via [E] interactables alone`
+              ).toBe(0);
+            }
+          }
+
+          antiInstance.dispose();
+          for (const c of antiMock.companions) c.dispose();
+          disposeObjectTree(antiScene);
+        }
       });
     });
   }

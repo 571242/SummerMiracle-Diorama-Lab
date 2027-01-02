@@ -7,6 +7,7 @@ import type {
   DioramaContext,
   DioramaInstance,
   DioramaModule,
+  RuntimeState,
   SelfTestResult
 } from '../../engine/types';
 import blueprintData from './blueprint.json';
@@ -44,7 +45,7 @@ const blueprint = blueprintData as unknown as DioramaBlueprint;
 
 export interface D09DebugHandle {
   commandCompanion: () => void;
-  ringFireflyChime: () => void;
+  ringFireflyChime: (playerPos?: THREE.Vector3) => void;
   stepSimulation: (dt: number, playerPos?: THREE.Vector3, playerForward?: THREE.Vector3) => void;
 }
 
@@ -66,6 +67,7 @@ export const d09FireflyShrineGarden: DioramaModule = {
 
   create(ctx: DioramaContext): DioramaInstance {
     ctx.setTerrainHeightSampler(terrainHeight);
+    ctx.audio.startAmbience('cicadas');
 
     const atmosphere = ctx.applyAtmosphere?.('twilight', {
       shadowFrustumExtent: 46,
@@ -213,7 +215,25 @@ export const d09FireflyShrineGarden: DioramaModule = {
     const arcTier3 = makeLanternArc(6, -22, 8);
 
     // === Living AI Companion & Command Targets ===
-    const companion = ctx.createCompanion([-2.5, 0, 16.5]);
+    type AutonomousPhase =
+      | 'basin_cat'
+      | 'lead_stairs1'
+      | 'ema_rack'
+      | 'lead_stairs2'
+      | 'sanctuary_celebrate'
+      | 'co_op_hold';
+
+    const TIER_LANTERNS = [
+      { west: new THREE.Vector3(-4, 0, 10), east: new THREE.Vector3(4, 0, 10) },
+      { west: new THREE.Vector3(-6, 3, -8), east: new THREE.Vector3(6, 3, -8) },
+      { west: new THREE.Vector3(-4, 6, -22), east: new THREE.Vector3(4, 6, -22) }
+    ] as const;
+    const EAST_LANTERN_RESONANCE_RADIUS = 5.5;
+    const WEST_LANTERN_HOLD_RADIUS = 2.4;
+    const STAIR_WAIT_DISTANCE = 7.5;
+    const STAIR_RESUME_DISTANCE = 6.5;
+
+    const companion = ctx.createCompanion([-3.8, 0, 15.2]);
     companion.setState('curious');
     companion.say('你看水盆边那只三花猫！我们一边逗猫一边点亮萤火石灯笼吧～');
     const router = new CompanionWaypointRouter(companion);
@@ -221,11 +241,17 @@ export const d09FireflyShrineGarden: DioramaModule = {
     let simTime = 0;
     let chimeTimer = 0;
     let chimeCount = 0;
+    let chimeRejectedCount = 0;
     let companionTierReady = 0; // 1, 2, 3
     let tier1Lit = false;
     let tier2Lit = false;
     let tier3Lit = false;
+    let basinCatInspected = true;
     let emaCuriousTriggered = false;
+    let autonomousPhase: AutonomousPhase = 'basin_cat';
+    let waitingForPlayer = false;
+    let waitCalloutTier = 0;
+    const lastPlayerPos = new THREE.Vector3(0, 1.65, 21);
 
     const padTier1 = new THREE.Mesh(
       new THREE.CylinderGeometry(0.75, 0.85, 0.08, 16),
@@ -247,6 +273,20 @@ export const d09FireflyShrineGarden: DioramaModule = {
     );
     padTier3.position.set(-4, 6.04, -22);
     root.add(padTier3);
+
+    // Paired east-lantern player chime rings for spatial resonance feedback
+    for (const [idx, pair] of TIER_LANTERNS.entries()) {
+      const eastRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.65, 0.85, 20),
+        ctx.materials.glow(
+          idx === 0 ? SHRINE_COLORS.lanternWarm : idx === 1 ? SHRINE_COLORS.fireflyGold : SHRINE_COLORS.fireflyMint,
+          0.85
+        )
+      );
+      eastRing.rotation.x = -Math.PI / 2;
+      eastRing.position.set(pair.east.x, pair.east.y + 0.05, pair.east.z);
+      root.add(eastRing);
+    }
 
     const refreshHud = () => {
       ctx.hud.setObjectives([
@@ -288,20 +328,23 @@ export const d09FireflyShrineGarden: DioramaModule = {
       gateBar1.visible = false;
       ctx.collision?.setBlockerEnabled('d09_gate1_blocker', false);
       ctx.audio.playAwakenChord();
+      autonomousPhase = 'lead_stairs1';
+      waitingForPlayer = false;
       companion.say('下层石灯亮啦！跟我上台阶去看看中庭的绘马架吧，别掉队哦！');
-      companion.commandState?.('lead', new THREE.Vector3(3, 3, -4));
+      companion.commandState?.('lead', new THREE.Vector3(4.2, 3, -4));
       ctx.hud.showToast('第一层萤火石灯阵已点亮，前往绘马中庭的石阶已开启！');
       refreshHud();
     };
 
     const completeTier2 = () => {
-      if (tier2Lit) return;
-      if (!tier1Lit) completeTier1();
+      if (tier2Lit || !tier1Lit) return;
       tier2Lit = true;
       arcTier2.visible = true;
       gateBar2.visible = false;
       ctx.collision?.setBlockerEnabled('d09_gate2_blocker', false);
       ctx.audio.playAwakenChord();
+      autonomousPhase = 'lead_stairs2';
+      waitingForPlayer = false;
       companion.say('萤火虫全都往山顶圣所飞去了！走吧，我们一起去最高处！');
       companion.commandState?.('lead', new THREE.Vector3(0, 6, -20));
       ctx.hud.showToast('第二层绘马中庭石灯阵共鸣成功，通往萤火圣所的阶梯已开启！');
@@ -309,10 +352,11 @@ export const d09FireflyShrineGarden: DioramaModule = {
     };
 
     const completeTier3 = () => {
-      if (tier3Lit) return;
-      if (!tier2Lit) completeTier2();
+      if (tier3Lit || !tier2Lit) return;
       tier3Lit = true;
       arcTier3.visible = true;
+      autonomousPhase = 'sanctuary_celebrate';
+      waitingForPlayer = false;
       companion.setState('celebrate');
       ctx.audio.playAwakenChord();
       companion.say('满阶梯都是萤火虫……谢谢你陪我走完这趟夏祭神社！');
@@ -391,30 +435,58 @@ export const d09FireflyShrineGarden: DioramaModule = {
       refreshHud();
     };
 
-    const ringFireflyChime = () => {
+    const checkSpatialResonance = (tierIndex: 0 | 1 | 2, playerPos: THREE.Vector3) => {
+      const pair = TIER_LANTERNS[tierIndex];
+      const playerDistXZ = Math.hypot(playerPos.x - pair.east.x, playerPos.z - pair.east.z);
+      const playerFeetY = Math.max(0, playerPos.y - 1.65);
+      const playerDistY = Math.abs(playerFeetY - pair.east.y);
+      const compDistXZ = Math.hypot(companion.root.position.x - pair.west.x, companion.root.position.z - pair.west.z);
+      return {
+        playerInRange: playerDistXZ <= EAST_LANTERN_RESONANCE_RADIUS && playerDistY <= 2.5,
+        companionAtWestLantern: compDistXZ <= WEST_LANTERN_HOLD_RADIUS
+      };
+    };
+
+    const ringFireflyChime = (overridePlayerPos?: THREE.Vector3) => {
       chimeCount++;
       chimeTimer = 0.6;
       ctx.audio.playChime(Math.min(5, chimeCount));
-      chimeRing.position.set(ctx.camera.position.x, Math.max(0.12, ctx.camera.position.y - 1.5), ctx.camera.position.z);
+      const playerPos = overridePlayerPos ?? lastPlayerPos;
+      chimeRing.position.set(playerPos.x, Math.max(0.12, playerPos.y - 1.5), playerPos.z);
       chimeRing.visible = true;
 
       if (!tier1Lit) {
-        if (companionTierReady >= 1) {
-          completeTier1();
+        const res = checkSpatialResonance(0, playerPos);
+        if (companionTierReady < 1 || !res.companionAtWestLantern) {
+          ctx.hud.showToast('先按 [F] 邀同伴守住下层西石灯，再站到东石灯旁摇铃共鸣！');
+        } else if (!res.playerInRange) {
+          chimeRejectedCount++;
+          ctx.hud.showToast('距离东侧石灯笼太远，请走到下层东石灯旁再按 [Q] 摇铃共鸣！');
+          companion.say('我守着西石灯呢，你站到对面东侧石灯笼旁边再摇风铃吧！');
         } else {
-          ctx.hud.showToast('先按 [F] 邀同伴守住下层西石灯，再摇铃共鸣！');
+          completeTier1();
         }
       } else if (!tier2Lit) {
-        if (companionTierReady >= 2) {
-          completeTier2();
+        const res = checkSpatialResonance(1, playerPos);
+        if (companionTierReady < 2 || !res.companionAtWestLantern) {
+          ctx.hud.showToast('先按 [F] 邀同伴守住中庭西石灯，再站到中庭东石灯旁摇铃共鸣！');
+        } else if (!res.playerInRange) {
+          chimeRejectedCount++;
+          ctx.hud.showToast('距离中庭东石灯太远，请走到中庭东侧石灯笼旁再按 [Q] 摇铃！');
+          companion.say('中庭很宽，站到对面东石灯笼附近风铃声才能传过来哦！');
         } else {
-          ctx.hud.showToast('先按 [F] 邀同伴守住中庭西石灯，再摇铃共鸣！');
+          completeTier2();
         }
       } else if (!tier3Lit) {
-        if (companionTierReady >= 3) {
-          completeTier3();
+        const res = checkSpatialResonance(2, playerPos);
+        if (companionTierReady < 3 || !res.companionAtWestLantern) {
+          ctx.hud.showToast('先按 [F] 邀同伴守住顶层圣所西石灯，再站到圣所东石灯旁摇铃共鸣！');
+        } else if (!res.playerInRange) {
+          chimeRejectedCount++;
+          ctx.hud.showToast('请走到顶层圣所东侧石灯笼旁再按 [Q] 摇响终章风铃！');
+          companion.say('我在圣所西石灯这边，你站到东石灯旁一起完成最后的共鸣吧！');
         } else {
-          ctx.hud.showToast('先按 [F] 邀同伴守住顶层圣所西石灯，再摇铃共鸣！');
+          completeTier3();
         }
       }
       refreshHud();
@@ -451,41 +523,60 @@ export const d09FireflyShrineGarden: DioramaModule = {
       onCommand: () => commandTier3()
     });
 
-    const unsubTool = ctx.onActiveToolUse?.(() => ringFireflyChime());
+    const unsubTool = ctx.onActiveToolUse?.((info) => ringFireflyChime(info.origin));
     const unsubCompanion = ctx.onCompanionCommand?.((info) => issueCompanionCommand(info.targetId));
 
     ctx.registerInteractable({
       id: 'd09_interact_tier1',
-      label: '下层萤火石灯阵：双人同步点亮',
+      label: '下层西石灯笼：查看双灯共鸣铭文',
       object: padTier1,
       radius: 4.5,
       onInteract: () => {
-        companionTierReady = Math.max(companionTierReady, 1);
-        completeTier1();
+        ctx.audio.playInteract();
+        if (tier1Lit) {
+          ctx.hud.showToast('下层双石灯已共鸣点亮，沿石阶前往绘马中庭吧！');
+        } else {
+          ctx.hud.showToast('先按 [F] 邀同伴守住下层西石灯，再站到对面东石灯旁按 [Q] 摇响萤火风铃！');
+          companion.say('按 [F] 让我去守西石灯，你去东侧石灯笼旁边按 [Q] 摇铃就行！');
+        }
       }
     });
     ctx.registerInteractable({
       id: 'd09_interact_tier2',
-      label: '绘马中庭石灯阵：双人同步点亮',
+      label: '绘马中庭西石灯：查看中庭共鸣铭文',
       object: padTier2,
       radius: 4.5,
       onInteract: () => {
-        companionTierReady = Math.max(companionTierReady, 2);
-        completeTier2();
+        ctx.audio.playInteract();
+        if (tier2Lit) {
+          ctx.hud.showToast('绘马中庭石灯阵已共鸣点亮，通往顶层圣所的阶梯已开启！');
+        } else if (!tier1Lit) {
+          ctx.hud.showToast('请先用 [F] + [Q] 点亮下层萤火石灯阵！');
+        } else {
+          ctx.hud.showToast('先按 [F] 邀同伴守住中庭西石灯，再站到中庭东石灯旁按 [Q] 摇响萤火风铃！');
+          companion.say('按 [F] 叫我去守中庭西石灯，你走到对面东石灯旁按 [Q] 吧！');
+        }
       }
     });
     ctx.registerInteractable({
       id: 'd09_interact_tier3',
-      label: '顶层萤火圣所：唤醒满天萤火阵',
+      label: '顶层圣所西石灯：查看终章共鸣铭文',
       object: padTier3,
       radius: 4.5,
       onInteract: () => {
-        companionTierReady = Math.max(companionTierReady, 3);
-        completeTier3();
+        ctx.audio.playInteract();
+        if (tier3Lit) {
+          ctx.hud.showToast('满阶梯萤火阵已全面觉醒，尽情欣赏夏祭夜景吧！');
+        } else if (!tier2Lit) {
+          ctx.hud.showToast('请先用 [F] + [Q] 点亮绘马中庭石灯阵！');
+        } else {
+          ctx.hud.showToast('先按 [F] 邀同伴守住圣所西石灯，再站到圣所东石灯旁按 [Q] 摇响终章风铃！');
+          companion.say('按 [F] 让我去守圣所西石灯，你站在东石灯旁按 [Q] 唤醒萤火阵！');
+        }
       }
     });
 
-    ctx.hud.setHint('[F] 邀同伴守住西侧石灯 · 左键 / [Q] 摇响萤火风铃双灯共鸣 · [E] 石灯交互');
+    ctx.hud.setHint('[F] 邀同伴守住西侧石灯 · 站到东石灯旁按左键 / [Q] 摇响萤火风铃共鸣 · [E] 查看灯铭');
     refreshHud();
 
     const stepCore = (dt: number) => {
@@ -499,10 +590,77 @@ export const d09FireflyShrineGarden: DioramaModule = {
         chimeRing.scale.set(scale, scale, 1);
       }
 
-      // Trigger curious ema dialogue when companion reaches Tier 2
-      if (tier1Lit && !tier2Lit && !emaCuriousTriggered && companion.root.position.z < -2) {
-        emaCuriousTriggered = true;
-        companion.say('绘马架上写着“希望今年夏天永远不会结束”呢……');
+      // Autonomous living companion state machine (when not actively routed for co-op lantern hold)
+      if (router.isRouting()) {
+        autonomousPhase = 'co_op_hold';
+        waitingForPlayer = false;
+      } else if (!tier1Lit && companion.getState() !== 'hold') {
+        autonomousPhase = 'basin_cat';
+        basinCatInspected = true;
+        if (companion.getState() !== 'curious') {
+          companion.setState('curious');
+        }
+        // Gently glance between the koi water basin (-6, 14) and calico cat (-4, 16)
+        const targetX = Math.sin(simTime * 0.7) > 0 ? -6 : -4;
+        const targetZ = Math.sin(simTime * 0.7) > 0 ? 14 : 16;
+        companion.root.rotation.y = Math.atan2(
+          targetX - companion.root.position.x,
+          targetZ - companion.root.position.z
+        );
+      } else if (tier1Lit && !tier2Lit && companion.getState() !== 'hold') {
+        if (autonomousPhase === 'lead_stairs1') {
+          const distToPlayer = Math.hypot(
+            lastPlayerPos.x - companion.root.position.x,
+            lastPlayerPos.z - companion.root.position.z
+          );
+          if (distToPlayer > STAIR_WAIT_DISTANCE) {
+            waitingForPlayer = true;
+            companion.root.rotation.y = Math.atan2(
+              lastPlayerPos.x - companion.root.position.x,
+              lastPlayerPos.z - companion.root.position.z
+            );
+            if (waitCalloutTier < 1) {
+              waitCalloutTier = 1;
+              companion.say('等等我呀，台阶上有点暗，快跟上来一起看中庭的绘马架！');
+            }
+          } else if (distToPlayer <= STAIR_RESUME_DISTANCE) {
+            waitingForPlayer = false;
+          }
+
+          const distToEma = Math.hypot(companion.root.position.x - 4.2, companion.root.position.z - -4);
+          if (distToEma < 2.2 || companion.root.position.z <= -2.5) {
+            autonomousPhase = 'ema_rack';
+            waitingForPlayer = false;
+            emaCuriousTriggered = true;
+            companion.commandState?.('curious', new THREE.Vector3(5.2, 3, -4));
+            companion.say('绘马架上写着“希望今年夏天永远不会结束”呢……');
+          }
+        } else if (autonomousPhase === 'ema_rack') {
+          companion.root.rotation.y = Math.atan2(
+            6 - companion.root.position.x,
+            -4 - companion.root.position.z
+          );
+        }
+      } else if (tier2Lit && !tier3Lit && companion.getState() !== 'hold') {
+        if (autonomousPhase === 'lead_stairs2') {
+          const distToPlayer = Math.hypot(
+            lastPlayerPos.x - companion.root.position.x,
+            lastPlayerPos.z - companion.root.position.z
+          );
+          if (distToPlayer > STAIR_WAIT_DISTANCE) {
+            waitingForPlayer = true;
+            companion.root.rotation.y = Math.atan2(
+              lastPlayerPos.x - companion.root.position.x,
+              lastPlayerPos.z - companion.root.position.z
+            );
+            if (waitCalloutTier < 2) {
+              waitCalloutTier = 2;
+              companion.say('上面就是萤火圣所啦，慢一点没关系，我在这边等你！');
+            }
+          } else if (distToPlayer <= STAIR_RESUME_DISTANCE) {
+            waitingForPlayer = false;
+          }
+        }
       }
 
       // Animate floating firefly swarm
@@ -523,10 +681,11 @@ export const d09FireflyShrineGarden: DioramaModule = {
       commandCompanion() {
         issueCompanionCommand();
       },
-      ringFireflyChime() {
-        ringFireflyChime();
+      ringFireflyChime(playerPos?: THREE.Vector3) {
+        ringFireflyChime(playerPos);
       },
       stepSimulation(dt, playerPos = new THREE.Vector3(0, 1.65, 16), playerForward = new THREE.Vector3(0, 0, -1)) {
+        lastPlayerPos.copy(playerPos);
         stepCore(dt);
         companion.update(dt, {
           elapsed: simTime,
@@ -540,7 +699,8 @@ export const d09FireflyShrineGarden: DioramaModule = {
     };
 
     return {
-      update(dt: number) {
+      update(dt: number, state: RuntimeState) {
+        lastPlayerPos.copy(state.playerPosition);
         stepCore(dt);
       },
       getStateSnapshot() {
@@ -550,6 +710,11 @@ export const d09FireflyShrineGarden: DioramaModule = {
           tier2Lit,
           tier3Lit,
           chimeCount,
+          chimeRejectedCount,
+          autonomousPhase,
+          waitingForPlayer,
+          basinCatInspected,
+          emaCuriousTriggered,
           companionState: companion.getState(),
           _debug: debugHandle
         };
@@ -562,35 +727,36 @@ export const d09FireflyShrineGarden: DioramaModule = {
           }
         };
 
-        // Tier 1
+        // Tier 1: Companion holds west lantern (-4, 0, 10), player chimes near east lantern (4, 1.65, 10)
         debugHandle.commandCompanion();
-        advance(120, new THREE.Vector3(0, 1.65, 12));
-        debugHandle.ringFireflyChime();
-        advance(5, new THREE.Vector3(0, 1.65, 12));
+        advance(120, new THREE.Vector3(4, 1.65, 10));
+        debugHandle.ringFireflyChime(new THREE.Vector3(4, 1.65, 10));
+        advance(5, new THREE.Vector3(4, 1.65, 10));
         steps.push(`tier1_lit=${tier1Lit}`);
 
-        // Tier 2
+        // Tier 2: Companion holds west lantern (-6, 3, -8), player chimes near east lantern (6, 4.65, -8)
         debugHandle.commandCompanion();
-        advance(260, new THREE.Vector3(0, 4.65, -4));
-        debugHandle.ringFireflyChime();
-        advance(5, new THREE.Vector3(0, 4.65, -4));
+        advance(260, new THREE.Vector3(6, 4.65, -8));
+        debugHandle.ringFireflyChime(new THREE.Vector3(6, 4.65, -8));
+        advance(5, new THREE.Vector3(6, 4.65, -8));
         steps.push(`tier2_lit=${tier2Lit}`);
 
-        // Tier 3
+        // Tier 3: Companion holds west lantern (-4, 6, -22), player chimes near east lantern (4, 7.65, -22)
         debugHandle.commandCompanion();
-        advance(260, new THREE.Vector3(0, 7.65, -20));
-        debugHandle.ringFireflyChime();
-        advance(10, new THREE.Vector3(0, 7.65, -20));
+        advance(260, new THREE.Vector3(4, 7.65, -22));
+        debugHandle.ringFireflyChime(new THREE.Vector3(4, 7.65, -22));
+        advance(10, new THREE.Vector3(4, 7.65, -22));
         steps.push(`tier3_lit=${tier3Lit}`);
 
-        const passed = tier1Lit && tier2Lit && tier3Lit && companion.getState() === 'celebrate';
+        const passed = tier1Lit && tier2Lit && tier3Lit && chimeCount > 0 && companion.getState() === 'celebrate';
         return {
           passed,
           steps,
-          details: { companionTierReady, tier1Lit, tier2Lit, tier3Lit, companionState: companion.getState() }
+          details: { companionTierReady, tier1Lit, tier2Lit, tier3Lit, chimeCount, companionState: companion.getState() }
         };
       },
       dispose() {
+        ctx.audio.stopAmbience();
         unsubTool?.();
         unsubCompanion?.();
         ctx.unregisterCommandTarget?.('d09_cmd_t1');

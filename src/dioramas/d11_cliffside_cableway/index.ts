@@ -181,6 +181,7 @@ export const d11CliffsideCableway: DioramaModule = {
 
   create(ctx: DioramaContext): DioramaInstance {
     ctx.setTerrainHeightSampler(terrainHeight);
+    ctx.audio.startAmbience('wind');
 
     const atmosphere = ctx.applyAtmosphere?.('daytime', {
       shadowFrustumExtent: 64,
@@ -1307,7 +1308,8 @@ export const d11CliffsideCableway: DioramaModule = {
 
     const powerSegment = (index: number) => {
       const seg = segments[index];
-      if (!seg) return;
+      if (!seg || seg.powered) return;
+      if (index > 0 && !segments[index - 1].powered) return;
       seg.powered = true;
       seg.targetTension = 1.0;
       seg.dwellTimer = STATION_DWELL_SEC;
@@ -1501,8 +1503,9 @@ export const d11CliffsideCableway: DioramaModule = {
       const seg = segments[segIndex];
       if (!seg) return;
       if (!seg.powered) {
+        ctx.audio.playInteract();
         if (seg.brakeReleased) {
-          powerSegment(segIndex);
+          ctx.hud.showToast(`第 ${segIndex + 1} 段铁塔制动已松开！请按 [Q] 启动电磁绞盘拉紧钢索！`);
         } else {
           ctx.hud.showToast(`请先按 [F] 指挥同伴松开第 ${segIndex + 1} 段制动，再按 [Q] 拉紧钢索！`);
         }
@@ -1544,7 +1547,6 @@ export const d11CliffsideCableway: DioramaModule = {
       });
     });
 
-    ctx.audio.startAmbience('waves');
     ctx.hud.setHint(
       '[F] 指挥同伴松制动/稳配重 · 左键 / [Q] 启动绞盘张紧钢索 · [E] 在上下站台呼叫或双人同乘缆车'
     );
@@ -1807,7 +1809,8 @@ export const d11CliffsideCableway: DioramaModule = {
           dismountVerified &&
           recallVerified &&
           seg2Verified &&
-          seg3Verified;
+          seg3Verified &&
+          winchFireCount > 0;
 
         return {
           passed,
@@ -1829,7 +1832,8 @@ export const d11CliffsideCableway: DioramaModule = {
             seg1TautSag: Number(tautSag.toFixed(2)),
             seg1DwellTimer: Number(seg1.dwellTimer.toFixed(2)),
             attachVehicleCalls,
-            detachVehicleCalls
+            detachVehicleCalls,
+            winchFireCount
           }
         };
       },
