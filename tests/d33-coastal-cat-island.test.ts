@@ -156,7 +156,7 @@ describe('D33 Coastal Cat Island Herding Co-op', () => {
     const { scene, instance, companions, getBlueprint, getTerrainHeight } = mountD33();
     const bp = getBlueprint();
 
-    // Collect assets used in d01..d24 to verify newly activated counts
+    // Collect assets used in other dioramas to verify newly activated counts
     const existingUsed = new Set<string>();
     for (const entry of getRegisteredDioramas()) {
       if (entry.module.meta.id === 'd33_coastal_cat_island_coop') continue;
@@ -214,6 +214,7 @@ describe('D33 Coastal Cat Island Herding Co-op', () => {
     expect(audit.unintendedFloatingIds).toEqual([]);
     expect(audit.duplicateIds).toEqual([]);
     expect(audit.undocumentedCustomIds).toEqual([]);
+    expect(audit.invalidPlacementIds).toEqual([]);
 
     instance.dispose();
     companions.forEach((c) => c.dispose());
