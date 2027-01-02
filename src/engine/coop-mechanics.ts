@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { CollisionWorld } from './collision';
 import { LOFI_SUMMER_PALETTE, disposeObjectTree } from './palette';
 import type { CompanionController, CompanionState, DioramaHudBridge, MaterialToolkit } from './types';
 
@@ -1250,6 +1251,454 @@ export class MacroMicroFrameGraph {
         .addScaledVector(node.slideAxis, node.slideOffset);
     }
     node.object.updateMatrixWorld(true);
+  }
+}
+
+// ============================================================================
+// 6. Directional Two-Faced Mirror Portal & Hinged Pillar Colliders (Atom 10)
+// ============================================================================
+
+export type PortalCrossingFace = 'front' | 'back';
+
+export interface DirectionalMirrorPortalSpec {
+  id: string;
+  /** Three.js Object3D representing the standing mirror frame (bottom-center pivot). */
+  frameObject: THREE.Object3D;
+  /** Realm entered when crossing through the warm front face (+normal -> -normal). */
+  frontRealmId: string;
+  /** Realm entered when crossing through the cool back face (-normal -> +normal). */
+  backRealmId: string;
+  /** Total outer width of the portal frame in meters (default 2.4m). */
+  frameWidth?: number;
+  /** Clear passable inner aperture width in meters (default 1.8m). */
+  apertureWidth?: number;
+  /** Clear passable inner aperture height in meters (default 2.8m). */
+  apertureHeight?: number;
+  /** Frame depth along its local normal in meters (default 0.65m). */
+  frameDepth?: number;
+  /** Width of each left/right side pillar blocker in meters (default derived from frame/aperture width). */
+  pillarWidth?: number;
+  /** Local front-face normal pointing outward from the front side (default (0, 0, 1)). */
+  localFrontNormal?: THREE.Vector3;
+  /** Signed-distance hysteresis threshold in meters to prevent plane-edge flickering (default 0.18m). */
+  hysteresisM?: number;
+  /** Per-actor crossing cooldown in seconds (default 0.25s). */
+  cooldownSec?: number;
+  /** Initial Y-axis hinge angle in radians (defaults to frameObject.rotation.y). */
+  initialAngleRad?: number;
+  /** Smooth hinge rotation speed in rad/s (default Math.PI * 1.8). */
+  angularSpeedRad?: number;
+}
+
+export interface PortalCrossingEvent {
+  portalId: string;
+  actorId: string;
+  face: PortalCrossingFace;
+  targetRealmId: string;
+  signedDistance: number;
+  localX: number;
+  localY: number;
+}
+
+export interface PortalActorEvaluation {
+  signedDistance: number;
+  localX: number;
+  localY: number;
+  withinAperture: boolean;
+  armedSide: -1 | 0 | 1;
+  crossing: PortalCrossingEvent | null;
+}
+
+export interface PortalPillarColliderIds {
+  leftId: string;
+  rightId: string;
+}
+
+interface PortalActorTracker {
+  prevWorldPos: THREE.Vector3;
+  prevSignedDist: number;
+  prevLocalX: number;
+  prevLocalY: number;
+  armedSide: -1 | 0 | 1;
+  crossedThroughAperture: boolean;
+  cooldownRemaining: number;
+}
+
+const _portalOrigin = new THREE.Vector3();
+const _portalQuat = new THREE.Quaternion();
+const _portalFront = new THREE.Vector3();
+const _portalRight = new THREE.Vector3();
+const _portalUp = new THREE.Vector3();
+const _portalDelta = new THREE.Vector3();
+
+/**
+ * Reusable non-Euclidean two-faced mirror doorway helper (Atom 10):
+ * - Tracks signed plane distance, aperture bounds, and crossing direction per actor (player & AI companion)
+ *   with hysteresis and cooldown to prevent rapid back-and-forth flickering.
+ * - Supports smooth Y-axis hinge rotation (`[Q]`) that keeps left/right pillar blockers in `CollisionWorld`
+ *   synchronized while leaving the center opening passable and preventing phantom crossings during rotation.
+ * - Computes live per-face `THREE.Plane` local clipping planes for folded wing previews.
+ */
+export class DirectionalMirrorPortal {
+  public readonly id: string;
+  public readonly frameObject: THREE.Object3D;
+  public readonly frontRealmId: string;
+  public readonly backRealmId: string;
+
+  public readonly frameWidth: number;
+  public readonly apertureWidth: number;
+  public readonly apertureHeight: number;
+  public readonly frameDepth: number;
+  public readonly pillarWidth: number;
+  public readonly hysteresisM: number;
+  public readonly cooldownSec: number;
+
+  private readonly localFrontNormal: THREE.Vector3;
+  private readonly localRightAxis: THREE.Vector3;
+  private readonly localUpAxis = new THREE.Vector3(0, 1, 0);
+
+  private angleRad: number;
+  private targetAngleRad: number;
+  private readonly angularSpeedRad: number;
+  private rotating = false;
+  private collidersAttached = false;
+  private enabled = true;
+
+  private readonly actors = new Map<string, PortalActorTracker>();
+
+  constructor(spec: DirectionalMirrorPortalSpec) {
+    this.id = spec.id;
+    this.frameObject = spec.frameObject;
+    this.frontRealmId = spec.frontRealmId;
+    this.backRealmId = spec.backRealmId;
+
+    this.frameWidth = Math.max(1.4, spec.frameWidth ?? 2.4);
+    this.apertureWidth = THREE.MathUtils.clamp(spec.apertureWidth ?? this.frameWidth - 0.6, 0.8, this.frameWidth - 0.2);
+    this.apertureHeight = Math.max(1.8, spec.apertureHeight ?? 2.8);
+    this.frameDepth = Math.max(0.2, spec.frameDepth ?? 0.65);
+    const derivedPillarW = Math.max(0.22, (this.frameWidth - this.apertureWidth) * 0.5);
+    this.pillarWidth = THREE.MathUtils.clamp(spec.pillarWidth ?? derivedPillarW, 0.2, 0.65);
+    this.hysteresisM = Math.max(0.05, spec.hysteresisM ?? 0.18);
+    this.cooldownSec = Math.max(0, spec.cooldownSec ?? 0.25);
+
+    this.localFrontNormal = (spec.localFrontNormal ?? new THREE.Vector3(0, 0, 1)).clone();
+    if (this.localFrontNormal.lengthSq() <= 1e-8) {
+      this.localFrontNormal.set(0, 0, 1);
+    } else {
+      this.localFrontNormal.normalize();
+    }
+    this.localRightAxis = new THREE.Vector3().crossVectors(this.localUpAxis, this.localFrontNormal);
+    if (this.localRightAxis.lengthSq() <= 1e-8) {
+      this.localRightAxis.set(1, 0, 0);
+    } else {
+      this.localRightAxis.normalize();
+    }
+
+    this.angleRad = spec.initialAngleRad ?? this.frameObject.rotation.y;
+    this.targetAngleRad = this.angleRad;
+    this.angularSpeedRad = Math.max(0.2, spec.angularSpeedRad ?? Math.PI * 1.8);
+
+    this.frameObject.rotation.y = this.angleRad;
+    this.frameObject.updateMatrixWorld(true);
+  }
+
+  public getPillarColliderIds(): PortalPillarColliderIds {
+    return {
+      leftId: `portal_${this.id}_pillar_l`,
+      rightId: `portal_${this.id}_pillar_r`
+    };
+  }
+
+  /**
+   * Registers dynamic left & right pillar BlockingVolumes attached to `frameObject` in `CollisionWorld`,
+   * keeping the center doorway aperture passable at any hinge angle.
+   */
+  public attachColliders(collision: CollisionWorld): PortalPillarColliderIds {
+    const { leftId, rightId } = this.getPillarColliderIds();
+    const pillarOffset = this.apertureWidth * 0.5 + this.pillarWidth * 0.5;
+    const height = this.apertureHeight + 0.5;
+
+    collision.addBlocker({
+      id: leftId,
+      center: [0, 0, 0],
+      size: [this.pillarWidth, height, this.frameDepth],
+      object: this.frameObject,
+      localOffset: [-pillarOffset, 0, 0],
+      enabled: this.enabled
+    });
+    collision.addBlocker({
+      id: rightId,
+      center: [0, 0, 0],
+      size: [this.pillarWidth, height, this.frameDepth],
+      object: this.frameObject,
+      localOffset: [pillarOffset, 0, 0],
+      enabled: this.enabled
+    });
+    this.collidersAttached = true;
+    return { leftId, rightId };
+  }
+
+  public setCollidersEnabled(collision: CollisionWorld, enabled: boolean): void {
+    this.enabled = enabled;
+    const { leftId, rightId } = this.getPillarColliderIds();
+    collision.setBlockerEnabled(leftId, enabled);
+    collision.setBlockerEnabled(rightId, enabled);
+  }
+
+  public detachColliders(collision: CollisionWorld): void {
+    if (!this.collidersAttached) return;
+    const { leftId, rightId } = this.getPillarColliderIds();
+    collision.removeBlocker(leftId);
+    collision.removeBlocker(rightId);
+    this.collidersAttached = false;
+  }
+
+  public setEnabled(enabled: boolean, collision?: CollisionWorld): void {
+    this.enabled = enabled;
+    if (collision && this.collidersAttached) {
+      this.setCollidersEnabled(collision, enabled);
+    }
+  }
+
+  public isEnabled(): boolean {
+    return this.enabled;
+  }
+
+  public rotateBy(deltaRad: number): void {
+    this.targetAngleRad += deltaRad;
+    this.rotating = Math.abs(this.targetAngleRad - this.angleRad) > 1e-4;
+  }
+
+  public setTargetAngle(angleRad: number): void {
+    this.targetAngleRad = angleRad;
+    this.rotating = Math.abs(this.targetAngleRad - this.angleRad) > 1e-4;
+  }
+
+  public getAngleRad(): number {
+    return this.angleRad;
+  }
+
+  public getTargetAngleRad(): number {
+    return this.targetAngleRad;
+  }
+
+  public isRotating(): boolean {
+    return this.rotating;
+  }
+
+  /**
+   * Advances smooth hinge rotation toward `targetAngleRad` and updates the frame's world matrix
+   * so dynamic pillar blockers, crossing normals, and clipping planes stay synchronized.
+   */
+  public step(dt: number): void {
+    const safeDt = Math.max(0, dt);
+    const prevAngle = this.angleRad;
+    if (Math.abs(this.targetAngleRad - this.angleRad) > 1e-4) {
+      this.angleRad = moveToward(this.angleRad, this.targetAngleRad, this.angularSpeedRad * safeDt);
+      this.frameObject.rotation.y = this.angleRad;
+      this.frameObject.updateMatrixWorld(true);
+      this.rotating = Math.abs(this.targetAngleRad - this.angleRad) > 1e-4;
+      // Clear pending aperture crossings while the frame sweeps so stationary actors never flicker
+      if (Math.abs(this.angleRad - prevAngle) > 1e-5) {
+        for (const tracker of this.actors.values()) {
+          tracker.crossedThroughAperture = false;
+        }
+      }
+    } else {
+      this.rotating = false;
+    }
+  }
+
+  public getWorldOrigin(target = new THREE.Vector3()): THREE.Vector3 {
+    this.frameObject.updateMatrixWorld(true);
+    return this.frameObject.getWorldPosition(target);
+  }
+
+  public getWorldFrontNormal(target = new THREE.Vector3()): THREE.Vector3 {
+    this.frameObject.updateMatrixWorld(true);
+    this.frameObject.getWorldQuaternion(_portalQuat);
+    return target.copy(this.localFrontNormal).applyQuaternion(_portalQuat).normalize();
+  }
+
+  /**
+   * Returns a world-space waypoint positioned `distanceM` meters in front of (`face === 'front'`)
+   * or behind (`face === 'back'`) the portal aperture at floor height.
+   */
+  public getFaceWaypoint(face: PortalCrossingFace, distanceM = 2.2, target = new THREE.Vector3()): THREE.Vector3 {
+    const origin = this.getWorldOrigin(_portalOrigin);
+    const normal = this.getWorldFrontNormal(_portalFront);
+    const sign = face === 'front' ? 1 : -1;
+    return target.copy(origin).addScaledVector(normal, sign * distanceM);
+  }
+
+  /**
+   * Updates a `THREE.Plane` for per-wing local clipping (`material.clippingPlanes`):
+   * - `face === 'front'`: keeps geometry behind the front face (`-frontNormal` side) for front-face previews.
+   * - `face === 'back'`: keeps geometry behind the back face (`+frontNormal` side) for back-face previews.
+   */
+  public updateClippingPlane(face: PortalCrossingFace, target = new THREE.Plane()): THREE.Plane {
+    const origin = this.getWorldOrigin(_portalOrigin);
+    const normal = this.getWorldFrontNormal(_portalFront);
+    if (face === 'front') {
+      normal.negate();
+    }
+    return target.setFromNormalAndCoplanarPoint(normal, origin);
+  }
+
+  public resetActor(actorId: string): void {
+    this.actors.delete(actorId);
+  }
+
+  public clearActors(): void {
+    this.actors.clear();
+  }
+
+  /**
+   * Evaluates an actor's world position against the portal plane and aperture bounds.
+   * Returns signed distance, local aperture coordinates, and a `PortalCrossingEvent` when the actor
+   * decisively crosses either face through the doorway opening.
+   */
+  public evaluateActor(actorId: string, worldPos: THREE.Vector3, dt = 0): PortalActorEvaluation {
+    this.frameObject.updateMatrixWorld(true);
+    this.frameObject.getWorldPosition(_portalOrigin);
+    this.frameObject.getWorldQuaternion(_portalQuat);
+    _portalFront.copy(this.localFrontNormal).applyQuaternion(_portalQuat).normalize();
+    _portalRight.copy(this.localRightAxis).applyQuaternion(_portalQuat).normalize();
+    _portalUp.copy(this.localUpAxis).applyQuaternion(_portalQuat).normalize();
+
+    _portalDelta.subVectors(worldPos, _portalOrigin);
+    const signedDistance = _portalDelta.dot(_portalFront);
+    const localX = _portalDelta.dot(_portalRight);
+    const localY = _portalDelta.dot(_portalUp);
+
+    const apertureHalfW = this.apertureWidth * 0.5;
+    const withinAperture =
+      Math.abs(localX) <= apertureHalfW && localY >= -0.25 && localY <= this.apertureHeight + 0.25;
+
+    let tracker = this.actors.get(actorId);
+    if (!tracker) {
+      const initialSide: -1 | 0 | 1 =
+        signedDistance >= this.hysteresisM ? 1 : signedDistance <= -this.hysteresisM ? -1 : 0;
+      tracker = {
+        prevWorldPos: worldPos.clone(),
+        prevSignedDist: signedDistance,
+        prevLocalX: localX,
+        prevLocalY: localY,
+        armedSide: initialSide,
+        crossedThroughAperture: false,
+        cooldownRemaining: 0
+      };
+      this.actors.set(actorId, tracker);
+      return {
+        signedDistance,
+        localX,
+        localY,
+        withinAperture,
+        armedSide: tracker.armedSide,
+        crossing: null
+      };
+    }
+
+    tracker.cooldownRemaining = Math.max(0, tracker.cooldownRemaining - Math.max(0, dt));
+
+    const movedSq = tracker.prevWorldPos.distanceToSquared(worldPos);
+    let crossing: PortalCrossingEvent | null = null;
+
+    if (!this.enabled || this.rotating || movedSq < 1e-4) {
+      // Safe re-arm when stationary or while the frame hinges around the actor
+      if (!this.rotating) {
+        if (signedDistance >= this.hysteresisM) {
+          tracker.armedSide = 1;
+          tracker.crossedThroughAperture = false;
+        } else if (signedDistance <= -this.hysteresisM) {
+          tracker.armedSide = -1;
+          tracker.crossedThroughAperture = false;
+        }
+      }
+      tracker.prevWorldPos.copy(worldPos);
+      tracker.prevSignedDist = signedDistance;
+      tracker.prevLocalX = localX;
+      tracker.prevLocalY = localY;
+      return {
+        signedDistance,
+        localX,
+        localY,
+        withinAperture,
+        armedSide: tracker.armedSide,
+        crossing: null
+      };
+    }
+
+    // Detect segment crossing the portal plane (signedDistance == 0)
+    const prevD = tracker.prevSignedDist;
+    const crossedPlane =
+      (prevD > 0 && signedDistance <= 0) ||
+      (prevD < 0 && signedDistance >= 0) ||
+      (prevD === 0 && Math.abs(signedDistance) > 0);
+
+    if (crossedPlane) {
+      const denom = prevD - signedDistance;
+      const t = Math.abs(denom) > 1e-6 ? THREE.MathUtils.clamp(prevD / denom, 0, 1) : 0.5;
+      const crossX = tracker.prevLocalX + t * (localX - tracker.prevLocalX);
+      const crossY = tracker.prevLocalY + t * (localY - tracker.prevLocalY);
+      const passedAperture =
+        Math.abs(crossX) <= apertureHalfW && crossY >= -0.25 && crossY <= this.apertureHeight + 0.25;
+      tracker.crossedThroughAperture = passedAperture;
+    }
+
+    if (tracker.armedSide === 0) {
+      if (signedDistance >= this.hysteresisM) {
+        tracker.armedSide = 1;
+        tracker.crossedThroughAperture = false;
+      } else if (signedDistance <= -this.hysteresisM) {
+        tracker.armedSide = -1;
+        tracker.crossedThroughAperture = false;
+      }
+    } else if (tracker.armedSide === 1 && signedDistance <= -this.hysteresisM) {
+      if (tracker.crossedThroughAperture && tracker.cooldownRemaining <= 0) {
+        crossing = {
+          portalId: this.id,
+          actorId,
+          face: 'front',
+          targetRealmId: this.frontRealmId,
+          signedDistance,
+          localX,
+          localY
+        };
+        tracker.cooldownRemaining = this.cooldownSec;
+      }
+      tracker.armedSide = -1;
+      tracker.crossedThroughAperture = false;
+    } else if (tracker.armedSide === -1 && signedDistance >= this.hysteresisM) {
+      if (tracker.crossedThroughAperture && tracker.cooldownRemaining <= 0) {
+        crossing = {
+          portalId: this.id,
+          actorId,
+          face: 'back',
+          targetRealmId: this.backRealmId,
+          signedDistance,
+          localX,
+          localY
+        };
+        tracker.cooldownRemaining = this.cooldownSec;
+      }
+      tracker.armedSide = 1;
+      tracker.crossedThroughAperture = false;
+    }
+
+    tracker.prevWorldPos.copy(worldPos);
+    tracker.prevSignedDist = signedDistance;
+    tracker.prevLocalX = localX;
+    tracker.prevLocalY = localY;
+
+    return {
+      signedDistance,
+      localX,
+      localY,
+      withinAperture,
+      armedSide: tracker.armedSide,
+      crossing
+    };
   }
 }
 
