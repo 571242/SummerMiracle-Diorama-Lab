@@ -22,6 +22,7 @@ import {
 import { CollisionWorld } from '../src/engine/collision';
 import { createCompanionActor } from '../src/engine/companion';
 import { LOFI_SUMMER_PALETTE, createMaterialToolkit, disposeObjectTree } from '../src/engine/palette';
+import { getRegisteredProxyCategories } from '../src/engine/proxy-builders';
 import type {
   ActiveToolUseInfo,
   CommandTargetSpec,
@@ -38,6 +39,7 @@ import {
   ASSET_REGISTRY_COLUMNS,
   parseAssetRegistryMarkdown,
   validateAssetToolkitParity,
+  validateProxyBuilderParity,
   type ParsedAssetRegistry
 } from './asset-registry-parser';
 
@@ -306,6 +308,7 @@ describe('Godot 72-Kit Footprint & Blueprint Parser', () => {
     ).toEqual([]);
 
     expect(registry.proceduralRows.length).toBe(13);
+    expect(registry.proxyRows.length).toBe(24);
     expect(registry.customRows.length).toBeGreaterThanOrEqual(38);
     expect(registry.customIds.has('custom_wind_ribbon_stream')).toBe(true);
     expect(registry.customIds.has('custom_vinyl_sundial')).toBe(true);
@@ -322,6 +325,23 @@ describe('Godot 72-Kit Footprint & Blueprint Parser', () => {
       parity.extraInRegistry,
       `Registry lists procedural builders not exported by createAssetToolkit: ${parity.extraInRegistry.join(', ')}`
     ).toEqual([]);
+
+    // Every modular category proxy builder in CATEGORY_PROXY_BUILDERS must have a 1:1 proxy_<category> registry row
+    const registeredProxyCategories = getRegisteredProxyCategories();
+    expect(registeredProxyCategories.length).toBe(24);
+    const proxyParity = validateProxyBuilderParity(registry, registeredProxyCategories);
+    expect(
+      proxyParity.missingInRegistry,
+      `Undocumented proxy builders missing from docs/ASSET_PRODUCTION_WISHLIST.md: ${proxyParity.missingInRegistry.join(', ')}`
+    ).toEqual([]);
+    expect(
+      proxyParity.extraInRegistry,
+      `Registry lists proxy builders not registered in CATEGORY_PROXY_BUILDERS: ${proxyParity.extraInRegistry.join(', ')}`
+    ).toEqual([]);
+    for (const row of registry.proxyRows) {
+      expect(row.pipeline, `${row.semantic_id} must use procedural_ts pipeline`).toBe('procedural_ts');
+      expect(row.status, `${row.semantic_id} must have implemented status`).toBe('implemented');
+    }
 
     // Rejects rows missing required fields or violating cell format rules
     const header = `| ${ASSET_REGISTRY_COLUMNS.join(' | ')} |`;
@@ -358,11 +378,72 @@ describe('Godot 72-Kit Footprint & Blueprint Parser', () => {
     expect(badParsed.errors.some((e) => e.semanticId === 'custom_bad_scene' && e.column === 'scene')).toBe(true);
     expect(badParsed.errors.some((e) => e.semanticId === 'custom_valid_prop' && e.column === 'semantic_id')).toBe(true);
 
+    // Rejects malformed proxy_* rows across every required column
+    const validProxyRow =
+      '| `proxy_valid_sample` | 示例代理构建器 | `prop` | `w:number, h:number, d:number, color:hex` | `parametric` | `toon:categoryColor, toon:linenWhite` | 示例代理轮廓说明 | `shared` | `procedural_ts` | `medium` | `implemented` |';
+    const invalidProxyMarkdown = [
+      '# Invalid Proxy Registry Samples',
+      header,
+      sep,
+      validProxyRow,
+      // Missing name
+      '| `proxy_missing_name` |  | `prop` | `w:number` | `parametric` | `toon:categoryColor` | 示例代理轮廓说明 | `shared` | `procedural_ts` | `medium` | `implemented` |',
+      // Invalid category
+      '| `proxy_bad_category` | 错误分类 | `invalid_cat` | `w:number` | `parametric` | `toon:categoryColor` | 示例代理轮廓说明 | `shared` | `procedural_ts` | `medium` | `implemented` |',
+      // Malformed params
+      '| `proxy_bad_params` | 错误参数 | `prop` | `not a param list` | `parametric` | `toon:categoryColor` | 示例代理轮廓说明 | `shared` | `procedural_ts` | `medium` | `implemented` |',
+      // Malformed scale
+      '| `proxy_bad_scale` | 错误尺寸 | `prop` | `w:number` | `approx 2m` | `toon:categoryColor` | 示例代理轮廓说明 | `shared` | `procedural_ts` | `medium` | `implemented` |',
+      // Malformed materials
+      '| `proxy_bad_materials` | 错误材质 | `prop` | `w:number` | `parametric` | `wood and stone` | 示例代理轮廓说明 | `shared` | `procedural_ts` | `medium` | `implemented` |',
+      // Placeholder usage
+      '| `proxy_empty_usage` | 缺用途 | `prop` | `w:number` | `parametric` | `toon:categoryColor` | tbd | `shared` | `procedural_ts` | `medium` | `implemented` |',
+      // Invalid scene
+      '| `proxy_bad_scene` | 错误场景 | `prop` | `w:number` | `parametric` | `toon:categoryColor` | 示例代理轮廓说明 | `unknown_scene` | `procedural_ts` | `medium` | `implemented` |',
+      // Invalid pipeline
+      '| `proxy_bad_pipeline` | 错误管线 | `prop` | `w:number` | `parametric` | `toon:categoryColor` | 示例代理轮廓说明 | `shared` | `unknown_pipe` | `medium` | `implemented` |',
+      // Invalid priority
+      '| `proxy_bad_priority` | 错误优先级 | `prop` | `w:number` | `parametric` | `toon:categoryColor` | 示例代理轮廓说明 | `shared` | `procedural_ts` | `urgent` | `implemented` |',
+      // Invalid status
+      '| `proxy_bad_status` | 错误状态 | `prop` | `w:number` | `parametric` | `toon:categoryColor` | 示例代理轮廓说明 | `shared` | `procedural_ts` | `medium` | `done` |',
+      // Duplicate proxy semantic_id
+      '| `proxy_valid_sample` | 重复代理 | `prop` | `w:number` | `parametric` | `toon:categoryColor` | 示例代理轮廓说明 | `shared` | `procedural_ts` | `medium` | `implemented` |'
+    ].join('\n');
+
+    const badProxyParsed = parseAssetRegistryMarkdown(invalidProxyMarkdown);
+    expect(badProxyParsed.errors.some((e) => e.semanticId === 'proxy_missing_name' && e.column === 'name')).toBe(true);
+    expect(badProxyParsed.errors.some((e) => e.semanticId === 'proxy_bad_category' && e.column === 'category')).toBe(true);
+    expect(badProxyParsed.errors.some((e) => e.semanticId === 'proxy_bad_params' && e.column === 'params')).toBe(true);
+    expect(badProxyParsed.errors.some((e) => e.semanticId === 'proxy_bad_scale' && e.column === 'scale')).toBe(true);
+    expect(badProxyParsed.errors.some((e) => e.semanticId === 'proxy_bad_materials' && e.column === 'materials')).toBe(true);
+    expect(badProxyParsed.errors.some((e) => e.semanticId === 'proxy_empty_usage' && e.column === 'usage')).toBe(true);
+    expect(badProxyParsed.errors.some((e) => e.semanticId === 'proxy_bad_scene' && e.column === 'scene')).toBe(true);
+    expect(badProxyParsed.errors.some((e) => e.semanticId === 'proxy_bad_pipeline' && e.column === 'pipeline')).toBe(true);
+    expect(badProxyParsed.errors.some((e) => e.semanticId === 'proxy_bad_priority' && e.column === 'priority')).toBe(true);
+    expect(badProxyParsed.errors.some((e) => e.semanticId === 'proxy_bad_status' && e.column === 'status')).toBe(true);
+    expect(badProxyParsed.errors.some((e) => e.semanticId === 'proxy_valid_sample' && e.column === 'semantic_id')).toBe(true);
+
     // Detects undocumented AssetToolkit builder when procedural table omits a runtime method
     const partialRegistry = parseAssetRegistryMarkdown([header, sep, validRow].join('\n'));
     const partialParity = validateAssetToolkitParity(partialRegistry, toolkit);
     expect(partialParity.missingInRegistry).toContain('createTree');
     expect(partialParity.missingInRegistry.length).toBe(13);
+
+    // Detects undocumented or orphaned proxy builders in both directions
+    const partialProxyParity = validateProxyBuilderParity(partialRegistry, registeredProxyCategories);
+    expect(partialProxyParity.missingInRegistry).toContain('proxy_fauna');
+    expect(partialProxyParity.missingInRegistry.length).toBe(registeredProxyCategories.length);
+
+    const addedRuntimeCategoryParity = validateProxyBuilderParity(registry, [
+      ...registeredProxyCategories,
+      'unregistered_new_cat'
+    ]);
+    expect(addedRuntimeCategoryParity.missingInRegistry).toEqual(['proxy_unregistered_new_cat']);
+    expect(addedRuntimeCategoryParity.extraInRegistry).toEqual([]);
+
+    const extraProxyRegistry = parseAssetRegistryMarkdown([header, sep, validProxyRow].join('\n'));
+    const extraProxyParity = validateProxyBuilderParity(extraProxyRegistry, registeredProxyCategories);
+    expect(extraProxyParity.extraInRegistry).toEqual(['proxy_valid_sample']);
 
     // Fails when a requestedAssets entry is absent from the custom wishlist table
     const missingBlueprint: DioramaBlueprint = {
