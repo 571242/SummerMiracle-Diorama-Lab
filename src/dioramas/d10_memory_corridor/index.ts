@@ -296,6 +296,7 @@ function buildTokenOrb(ctx: DioramaContext, initialColor: number): {
 function buildMirrorPortal(ctx: DioramaContext, scale = 1.0): {
   group: THREE.Group;
   mirrorMat: THREE.MeshStandardMaterial;
+  sightlineMat: THREE.MeshStandardMaterial;
   haloRing: THREE.Mesh;
   haloMat: THREE.MeshStandardMaterial;
 } {
@@ -334,13 +335,27 @@ function buildMirrorPortal(ctx: DioramaContext, scale = 1.0): {
   const mirrorPane = new THREE.Mesh(new THREE.PlaneGeometry(3.05, 3.95), mirrorMat);
   mirrorPane.position.set(0, 2.1, 0);
 
+  // Inner sightline depth frame that brightens when the player looks directly into the destination portal
+  const sightlineMat = new THREE.MeshStandardMaterial({
+    color: 0xeaf6ff,
+    emissive: 0x7ec8f2,
+    emissiveIntensity: 0.75,
+    roughness: 0.08,
+    metalness: 0.2,
+    transparent: true,
+    opacity: 0.22,
+    side: THREE.DoubleSide
+  });
+  const sightlinePane = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 3.25), sightlineMat);
+  sightlinePane.position.set(0, 2.1, -0.06);
+
   const haloMat = ctx.materials.glow(0xe9c97b, 1.0);
   const haloRing = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.045, 10, 32), haloMat);
   haloRing.position.set(0, 5.15, 0);
 
-  group.add(leftPillar, rightPillar, lintel, stepBase, mirrorPane, haloRing);
+  group.add(leftPillar, rightPillar, lintel, stepBase, mirrorPane, sightlinePane, haloRing);
   group.scale.setScalar(scale);
-  return { group, mirrorMat, haloRing, haloMat };
+  return { group, mirrorMat, sightlineMat, haloRing, haloMat };
 }
 
 type VitrineThemeId = 'd01' | 'd02' | 'd03' | 'd04' | 'd05' | 'd06_d08';
@@ -495,6 +510,81 @@ const d10MemoryCorridor: DioramaModule = {
     let reachedOverlook = false;
     let finaleTriggered = false;
     let resonanceFlash = 0;
+    let portalTransitCount = 0;
+    let portalCooldown = 0;
+
+    // Register real vertical lift column UpdraftVolumes for the ascent shafts
+    const UPDRAFT_IDS = [
+      'd10_updraft_lower_central',
+      'd10_updraft_upper_central',
+      'd10_updraft_buoyant_west',
+      'd10_updraft_buoyant_east'
+    ] as const;
+
+    ctx.collision?.addUpdraft({
+      id: UPDRAFT_IDS[0],
+      center: [0, 0, -4.5],
+      size: [4.4, 4.4, 6.2],
+      liftSpeed: 4.6,
+      enabled: false
+    });
+    ctx.collision?.addUpdraft({
+      id: UPDRAFT_IDS[1],
+      center: [0, 3.0, -19.0],
+      size: [4.4, 4.4, 5.8],
+      liftSpeed: 5.0,
+      enabled: false
+    });
+    ctx.collision?.addUpdraft({
+      id: UPDRAFT_IDS[2],
+      center: [-8, 0, -5.0],
+      size: [3.6, 4.2, 5.6],
+      liftSpeed: 5.4,
+      enabled: false
+    });
+    ctx.collision?.addUpdraft({
+      id: UPDRAFT_IDS[3],
+      center: [8, 0, -5.0],
+      size: [3.6, 4.2, 5.6],
+      liftSpeed: 5.4,
+      enabled: false
+    });
+
+    const syncGravityPhysics = (rule: GravityRule): void => {
+      if (rule === 'normal') {
+        ctx.setGlideConfig?.({
+          enabled: false,
+          maxFallSpeed: 2.2,
+          horizontalSpeed: 7.4,
+          updraftBoost: 1.25
+        });
+        for (const id of UPDRAFT_IDS) {
+          ctx.collision?.setUpdraftEnabled(id, false);
+        }
+      } else if (rule === 'low-gravity') {
+        ctx.setGlideConfig?.({
+          enabled: true,
+          maxFallSpeed: 1.4,
+          horizontalSpeed: 7.6,
+          updraftBoost: 1.35
+        });
+        ctx.collision?.setUpdraftEnabled(UPDRAFT_IDS[0], true);
+        ctx.collision?.setUpdraftEnabled(UPDRAFT_IDS[1], true);
+        ctx.collision?.setUpdraftEnabled(UPDRAFT_IDS[2], false);
+        ctx.collision?.setUpdraftEnabled(UPDRAFT_IDS[3], false);
+      } else {
+        ctx.setGlideConfig?.({
+          enabled: true,
+          maxFallSpeed: 0.75,
+          horizontalSpeed: 8.6,
+          updraftBoost: 1.65
+        });
+        for (const id of UPDRAFT_IDS) {
+          ctx.collision?.setUpdraftEnabled(id, true);
+        }
+      }
+    };
+    syncGravityPhysics(gravity);
 
     const memoryAudio = new MemoryCorridorAudio();
 
@@ -903,8 +993,10 @@ const d10MemoryCorridor: DioramaModule = {
 
       mezzaninePortal.mirrorMat.color.setHex(theme.portalColor);
       mezzaninePortal.mirrorMat.emissive.setHex(theme.portalColor);
+      mezzaninePortal.sightlineMat.emissive.setHex(theme.accentColor);
       overlookPortal.mirrorMat.color.setHex(theme.portalColor);
       overlookPortal.mirrorMat.emissive.setHex(theme.portalColor);
+      overlookPortal.sightlineMat.emissive.setHex(theme.accentColor);
 
       // Update weather visibility
       dustPoints.visible = weather === 'clear';
@@ -1001,8 +1093,9 @@ const d10MemoryCorridor: DioramaModule = {
     const setGravity = (next: GravityRule, silent = false): void => {
       gravity = next;
       changedAxes.add('gravity');
-      // Refresh terrain height sampler registration so any external caller querying it sees live gravity
+      // Refresh terrain height sampler registration & real glide/updraft physics
       ctx.setTerrainHeightSampler((x, z) => computeGalleryHeight(x, z, gravity, simElapsed));
+      syncGravityPhysics(gravity);
       syncVisualRules();
       if (!silent) {
         const idx = GRAVITY_RULES.indexOf(next);
@@ -1086,6 +1179,7 @@ const d10MemoryCorridor: DioramaModule = {
       changedAxes.add('palette');
       changedAxes.add('audio');
       ctx.setTerrainHeightSampler((x, z) => computeGalleryHeight(x, z, gravity, simElapsed));
+      syncGravityPhysics(gravity);
       syncVisualRules();
       ctx.audio.playAwakenChord();
       memoryAudio.playRuleChime(4, true);
@@ -1093,6 +1187,26 @@ const d10MemoryCorridor: DioramaModule = {
       companion.setState('lead');
       companion.setTarget(new THREE.Vector3(0, 6.0, -24));
       companion.say(preset.line, 4.5);
+    };
+
+    const teleportBetweenPortals = (direction: 'mezzanine-to-overlook' | 'overlook-to-mezzanine'): void => {
+      portalTransitCount += 1;
+      portalCooldown = 1.6;
+      resonanceFlash = Math.max(resonanceFlash, 0.75);
+      ctx.audio.playChime(direction === 'mezzanine-to-overlook' ? 4 : 2);
+      memoryAudio.playRuleChime(direction === 'mezzanine-to-overlook' ? 4 : 2, true);
+
+      if (direction === 'mezzanine-to-overlook') {
+        ctx.teleportPlayer?.(0, 6.0 + 1.65, -23.6);
+        reachedOverlook = true;
+        ctx.hud.showToast('穿过夹层镜门，跃迁至 Y=6m 终章高台！', 3800);
+        companion.setState('celebrate');
+        companion.say('哇，镜门把我们直接带到了高台！试试再穿过镜门回到夹层，或者拍张照吧！', 4.6);
+      } else {
+        ctx.teleportPlayer?.(0, 3.0 + 1.65, -11.6);
+        ctx.hud.showToast('穿过终章镜门，返回 Y=3m 夹层回廊', 3400);
+      }
+      updateObjectives();
     };
 
     const triggerFinaleResonance = (source: 'portal' | 'photo'): void => {
@@ -1110,7 +1224,7 @@ const d10MemoryCorridor: DioramaModule = {
       ctx.hud.showToast(
         source === 'photo'
           ? '拍照共鸣成功！记忆拼贴终章已定格'
-          : '终章镜门共鸣！全画廊光环点亮'
+          : '终章镜门共鸣！再次互动可经镜门往返夹层'
       );
       updateObjectives();
     };
@@ -1156,6 +1270,7 @@ const d10MemoryCorridor: DioramaModule = {
       'token_palette',
       'token_audio',
       'rule_console',
+      'mezzanine_mirror_portal',
       'overlook_mirror_portal'
     ];
 
@@ -1200,11 +1315,25 @@ const d10MemoryCorridor: DioramaModule = {
     });
 
     ctx.registerInteractable({
+      id: 'mezzanine_mirror_portal',
+      label: '穿过夹层镜门跃迁至终章高台',
+      object: mezzaninePortal.group,
+      radius: 4.8,
+      onInteract: () => teleportBetweenPortals('mezzanine-to-overlook')
+    });
+
+    ctx.registerInteractable({
       id: 'overlook_mirror_portal',
-      label: '触碰终章镜门触发共鸣',
+      label: '触碰终章镜门触发共鸣 / 往返夹层',
       object: overlookPortal.group,
       radius: 5.5,
-      onInteract: () => triggerFinaleResonance('portal')
+      onInteract: () => {
+        if (!finaleTriggered) {
+          triggerFinaleResonance('portal');
+        } else {
+          teleportBetweenPortals('overlook-to-mezzanine');
+        }
+      }
     });
 
     // Photo resonance listener
@@ -1257,15 +1386,42 @@ const d10MemoryCorridor: DioramaModule = {
         v.turntable.rotation.y = state.elapsed * (0.45 + (idx % 3) * 0.12);
       });
 
-      // Animate mirror portal halos & resonance flash decay
+      // Animate mirror portal halos, directional sightline alignment & proximity step-through
       if (resonanceFlash > 0) {
         resonanceFlash = Math.max(0, resonanceFlash - dt * 0.7);
+      }
+      if (portalCooldown > 0) {
+        portalCooldown = Math.max(0, portalCooldown - dt);
       }
       const haloIntensity = 0.95 + Math.sin(state.elapsed * 2.5) * 0.2 + resonanceFlash * 1.6;
       mezzaninePortal.haloMat.emissiveIntensity = haloIntensity;
       overlookPortal.haloMat.emissiveIntensity = haloIntensity + (finaleTriggered ? 0.45 : 0);
       mezzaninePortal.haloRing.rotation.z = state.elapsed * 0.45;
       overlookPortal.haloRing.rotation.z = -state.elapsed * (finaleTriggered ? 1.1 : 0.55);
+
+      const toMezz = new THREE.Vector3(0, 5.1, -14).sub(state.playerPosition);
+      const mezzDist = toMezz.length();
+      const mezzAlign = mezzDist > 0.001 ? Math.max(0, state.playerForward.dot(toMezz.normalize())) : 0;
+      mezzaninePortal.sightlineMat.opacity = 0.16 + mezzAlign * 0.42 + resonanceFlash * 0.2;
+      mezzaninePortal.mirrorMat.emissiveIntensity = 0.42 + mezzAlign * 0.65 + resonanceFlash * 0.7;
+
+      const toOverlook = new THREE.Vector3(0, 8.1, -26).sub(state.playerPosition);
+      const overlookDist = toOverlook.length();
+      const overlookAlign =
+        overlookDist > 0.001 ? Math.max(0, state.playerForward.dot(toOverlook.normalize())) : 0;
+      overlookPortal.sightlineMat.opacity = 0.16 + overlookAlign * 0.42 + resonanceFlash * 0.2;
+      overlookPortal.mirrorMat.emissiveIntensity = 0.42 + overlookAlign * 0.65 + resonanceFlash * 0.7;
+
+      if (portalCooldown <= 0) {
+        const px = state.playerPosition.x;
+        const py = state.playerPosition.y;
+        const pz = state.playerPosition.z;
+        if (Math.abs(px) < 1.35 && Math.abs(pz - -14) < 0.55 && Math.abs(py - 4.65) < 1.25 && state.playerForward.z < -0.25) {
+          teleportBetweenPortals('mezzanine-to-overlook');
+        } else if (Math.abs(px) < 1.45 && Math.abs(pz - -26) < 0.55 && Math.abs(py - 7.65) < 1.25 && state.playerForward.z < -0.25) {
+          teleportBetweenPortals('overlook-to-mezzanine');
+        }
+      }
 
       // Smoothly animate gravity riser pads & buoyant stepping stones
       const lerpAlpha = Math.min(1, dt * 5.0);
@@ -1334,6 +1490,8 @@ const d10MemoryCorridor: DioramaModule = {
       changedAxesCount: changedAxes.size,
       reachedOverlook,
       finaleTriggered,
+      glideEnabled: gravity !== 'normal',
+      portalTransitCount,
       companionState: companion.getState(),
       lowerRampHeightM: Number(computeGalleryHeight(0, -5, gravity, simElapsed).toFixed(2)),
       upperRampHeightM: Number(computeGalleryHeight(0, -19, gravity, simElapsed).toFixed(2))
@@ -1442,6 +1600,15 @@ const d10MemoryCorridor: DioramaModule = {
       memoryAudio.dispose();
       atmosphere?.dispose();
       ctx.audio.stopAmbience();
+      ctx.setGlideConfig?.({
+        enabled: false,
+        maxFallSpeed: 2.2,
+        horizontalSpeed: 7.4,
+        updraftBoost: 1.25
+      });
+      for (const id of UPDRAFT_IDS) {
+        ctx.collision?.removeUpdraft(id);
+      }
       ctx.hud.setCustomActions([]);
       ctx.hud.setCompanionSpeech(null);
       for (const id of registeredIds) {

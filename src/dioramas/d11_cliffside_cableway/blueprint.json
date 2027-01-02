@@ -211,6 +211,224 @@
       "role": "walkable",
       "groundSnap": true,
       "notes": "Tiered hillside coastal lookout terrace"
+    },
+    {
+      "id": "d11_t0_boathouse_west",
+      "semanticId": "arch_harbor_boathouse_shed",
+      "position": [-12, 0, 24],
+      "rotationYDeg": 90,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Harbor boathouse framing the west edge of Tier 0 pier"
+    },
+    {
+      "id": "d11_t0_coffee_cart",
+      "semanticId": "exp_cozy_coffee_cart",
+      "position": [-6, 0, 34],
+      "rotationYDeg": 35,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Pier-side espresso cart welcoming ferry arrivals"
+    },
+    {
+      "id": "d11_t0_bench_planter_east",
+      "semanticId": "summer_coastal_bench_planter",
+      "position": [12, 0, 34],
+      "rotationYDeg": -90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Coastal bench and planter overlooking the breakwater"
+    },
+    {
+      "id": "d11_t0_cypress_west",
+      "semanticId": "bot_coastal_cypress_trio",
+      "position": [-13, 0, 37],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Wind-sculpted coastal cypress trio by the harbor dock"
+    },
+    {
+      "id": "d11_t0_harbor_lantern_east",
+      "semanticId": "marina_beacon_buoy_lantern",
+      "position": [14, 0, 24],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Marina beacon lantern illuminating Segment 1 lower station"
+    },
+    {
+      "id": "d11_t0_harbor_cat",
+      "semanticId": "fauna_cat_calico_sit",
+      "position": [-4, 0, 32],
+      "rotationYDeg": 45,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Harbor calico cat watching arriving ferries"
+    },
+    {
+      "id": "d11_t1_bakery_corner",
+      "semanticId": "arch_seaside_bakery_corner",
+      "position": [-12, 0, 0],
+      "rotationYDeg": 90,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Seaside bakery corner anchoring the west Tier 1 market"
+    },
+    {
+      "id": "d11_t1_clock_post_office",
+      "semanticId": "arch_clock_post_office_small",
+      "position": [12, 0, 0],
+      "rotationYDeg": -90,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Cliffside clock post office flanking the east Tier 1 market"
+    },
+    {
+      "id": "d11_t1_flower_wagon",
+      "semanticId": "exp_cozy_flower_wagon",
+      "position": [4, 0, 2],
+      "rotationYDeg": -25,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Market flower wagon along Tier 1 promenade"
+    },
+    {
+      "id": "d11_t1_menu_stand",
+      "semanticId": "exp_town_chalkboard_menu_stand",
+      "position": [-10, 0, 9],
+      "rotationYDeg": 70,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Daily bakery specials chalkboard stand"
+    },
+    {
+      "id": "d11_t1_bougainvillea_west",
+      "semanticId": "bot_bougainvillea_wall_cascade",
+      "position": [-14, 0, 6],
+      "rotationYDeg": 90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Bougainvillea cascade softening Tier 1 cliff terrace"
+    },
+    {
+      "id": "d11_t1_hydrangea_east",
+      "semanticId": "exp_nat_hydrangea_bush",
+      "position": [13, 0, 10],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Summer hydrangea cluster by the cliff overlook"
+    },
+    {
+      "id": "d11_t1_bench_planter",
+      "semanticId": "summer_coastal_bench_planter",
+      "position": [6, 0, 10],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Sea-view seating bench on Tier 1 market edge"
+    },
+    {
+      "id": "d11_t2_terrace_house_west",
+      "semanticId": "arch_hillside_terrace_house",
+      "position": [-12, 0, -26],
+      "rotationYDeg": 90,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Hillside terrace house framing Music Harbor on Tier 2"
+    },
+    {
+      "id": "d11_t2_pergola_gallery",
+      "semanticId": "arch_shaded_pergola_gallery",
+      "position": [-10, 0, -16],
+      "rotationYDeg": 90,
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "Shaded coastal pergola gallery overlooking Tier 1"
+    },
+    {
+      "id": "d11_t2_birdbath_fountain",
+      "semanticId": "exp_town_birdbath_fountain",
+      "position": [-2, 0, -22],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Courtyard fountain beside the street bandstand"
+    },
+    {
+      "id": "d11_t2_cypress_east",
+      "semanticId": "bot_coastal_cypress_trio",
+      "position": [12, 0, -26],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Tall cypress trio framing Tier 2 transfer pylon"
+    },
+    {
+      "id": "d11_t2_parasol_set",
+      "semanticId": "summer_beach_parasol_loungers",
+      "position": [11, 0, -19],
+      "rotationYDeg": -40,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Terrace sun loungers facing the harbor vista"
+    },
+    {
+      "id": "d11_t2_napping_cat",
+      "semanticId": "fauna_cat_orange_nap",
+      "position": [-4, 0, -20],
+      "rotationYDeg": -20,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Orange tabby napping beside the music bandstand"
+    },
+    {
+      "id": "d11_t3_villa_balcony",
+      "semanticId": "arch_villa_stucco_balcony",
+      "position": [-11, 0, -52],
+      "rotationYDeg": 40,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Summit cliffside stucco villa overlooking the cableway"
+    },
+    {
+      "id": "d11_t3_chapel_belltower",
+      "semanticId": "arch_coastal_chapel_belltower",
+      "position": [10, 0, -52],
+      "rotationYDeg": -35,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Summit coastal chapel belltower crowning the skyline"
+    },
+    {
+      "id": "d11_t3_pampas_grass",
+      "semanticId": "bot_coastal_pampas_grass_bed",
+      "position": [-6, 0, -42],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Wind-swept pampas grass along the summit ridge"
+    },
+    {
+      "id": "d11_t3_driftwood_bench",
+      "semanticId": "camp_driftwood_log_bench",
+      "position": [6, 0, -42],
+      "rotationYDeg": -15,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Summit lookout bench facing the sea horizon"
+    },
+    {
+      "id": "d11_vista_sailing_yacht",
+      "semanticId": "vista_classic_sailing_yacht",
+      "position": [-32, 0, 22],
+      "rotationYDeg": 30,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Classic sailing yacht cruising offshore west of the cliff town"
+    },
+    {
+      "id": "d11_vista_coastal_ferry",
+      "semanticId": "vista_coastal_ferry_vessel",
+      "position": [34, 0, 38],
+      "rotationYDeg": -55,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Coastal ferry approaching the harbor pier"
     }
   ],
   "requestedAssets": []

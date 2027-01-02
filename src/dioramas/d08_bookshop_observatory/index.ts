@@ -1,6 +1,12 @@
 import * as THREE from 'three';
 import type { DioramaBlueprint } from '../../engine/blueprint';
-import type { DioramaContext, DioramaInstance, DioramaModule } from '../../engine/types';
+import type {
+  AtmosphereHandle,
+  CustomActionButton,
+  DioramaContext,
+  DioramaInstance,
+  DioramaModule
+} from '../../engine/types';
 import blueprintData from './blueprint.json';
 
 function observatoryTerrainHeight(_x: number, z: number): number {
@@ -64,30 +70,55 @@ const d08BookshopObservatory: DioramaModule = {
       }
     );
 
-    // Deep twilight-indigo evening sky contrasting with the warm amber bookshop interior
-    const atmosphere = ctx.applyAtmosphere?.(
-      {
-        mood: 'twilight',
-        skyZenith: 0x161d3a,
-        skyHorizon: 0x232d54,
-        skyGround: 0x20223c,
-        fogColor: 0x2b3661,
-        fogDensity: 0.011,
-        sunColor: 0xd9e6ff,
-        sunIntensity: 1.15,
-        sunPosition: [14, 24, -18],
-        hemiSkyColor: 0x8ea8e6,
-        hemiGroundColor: 0x3b3556,
-        hemiIntensity: 0.85
-      },
-      {
-        shadowFrustumExtent: 24,
+    // Deep twilight-indigo evening atmosphere with bounded warm interior bookshop practical lights
+    let atmosphereHandle: AtmosphereHandle | null = null;
+    if (ctx.applyAtmosphere) {
+      atmosphereHandle = ctx.applyAtmosphere('twilight', {
+        shadowFrustumExtent: 28,
         practicalLights: [
-          { position: [0, 2.45, 6.0], color: 0xffcb80, intensity: 2.4, distance: 14, decay: 1.5 },
-          { position: [3.5, 1.75, 9.5], color: 0xffbe6b, intensity: 1.6, distance: 10, decay: 1.6 }
+          {
+            position: [0, 2.45, 6.0],
+            color: 0xffcb80,
+            intensity: 2.4,
+            distance: 10.5,
+            decay: 2.0
+          },
+          {
+            position: [3.5, 1.75, 9.5],
+            color: 0xffbe6b,
+            intensity: 1.6,
+            distance: 8.0,
+            decay: 2.0,
+            backingPlane: {
+              width: 0.9,
+              height: 1.2,
+              offset: [0, 0, 0.35],
+              color: 0x3b3556
+            }
+          }
         ]
-      }
-    );
+      });
+    } else {
+      ctx.scene.background = new THREE.Color(0x232d54);
+      ctx.scene.fog = new THREE.FogExp2(0x2b3661, 0.011);
+
+      const hemi = new THREE.HemisphereLight(0x8ea8e6, 0x3b3556, 0.85);
+      const moonLight = new THREE.DirectionalLight(0xd9e6ff, 1.15);
+      moonLight.position.set(14, 24, -18);
+      moonLight.castShadow = true;
+      moonLight.shadow.mapSize.set(1024, 1024);
+      moonLight.shadow.camera.left = -24;
+      moonLight.shadow.camera.right = 24;
+      moonLight.shadow.camera.top = 24;
+      moonLight.shadow.camera.bottom = -24;
+      root.add(hemi, moonLight);
+
+      const deskWarmLight = new THREE.PointLight(0xffcb80, 2.4, 10.5, 2.0);
+      deskWarmLight.position.set(0, 2.45, 6.0);
+      const cornerLampLight = new THREE.PointLight(0xffbe6b, 1.6, 8.0, 2.0);
+      cornerLampLight.position.set(3.5, 1.75, 9.5);
+      root.add(deskWarmLight, cornerLampLight);
+    }
 
     // Rooftop island base skirt beneath the bookshop & observatory deck
     const rooftopFoundation = new THREE.Mesh(
@@ -368,9 +399,13 @@ const d08BookshopObservatory: DioramaModule = {
       new THREE.CylinderGeometry(0.24, 0.24, 0.12, 12),
       ctx.materials.glow(0xbde2ff, 1.4)
     );
-    telescopeLens.position.set(0, 2.22, 3.55);
-    telescopeLens.rotation.x = Math.PI * 0.34;
-    macroDome.add(telescopeTube, telescopeLens);
+    telescopeLens.position.set(0, 1.4, 0);
+    telescopeTube.add(telescopeLens);
+
+    const eyepieceAnchor = new THREE.Object3D();
+    eyepieceAnchor.position.set(0, 0.9, 0);
+    telescopeTube.add(eyepieceAnchor);
+    macroDome.add(telescopeTube);
 
     domeBaseGroup.add(macroDome);
     root.add(domeBaseGroup);
@@ -503,6 +538,8 @@ const d08BookshopObservatory: DioramaModule = {
     }
 
     const constellationGroup = new THREE.Group();
+    const constellationStarMeshes: THREE.Mesh[] = [];
+    const constellationBeamMeshes: THREE.Mesh[] = [];
     const shimmerParticles: Array<{ mesh: THREE.Mesh; basePos: THREE.Vector3; phase: number }> = [];
     const constellationNodes: Array<[number, number, number]> = [
       [-6.5, 9.5, -18],
@@ -516,6 +553,7 @@ const d08BookshopObservatory: DioramaModule = {
       const starNode = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), ctx.materials.glow(0xffe099, 1.8));
       starNode.position.set(x, y, z);
       constellationGroup.add(starNode);
+      constellationStarMeshes.push(starNode);
       if (i > 0) {
         const prev = constellationNodes[i - 1];
         const pA = new THREE.Vector3(prev[0], prev[1], prev[2]);
@@ -528,6 +566,7 @@ const d08BookshopObservatory: DioramaModule = {
         beam.position.copy(pA).add(pB).multiplyScalar(0.5);
         beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pB.clone().sub(pA).normalize());
         constellationGroup.add(beam);
+        constellationBeamMeshes.push(beam);
       }
     }
     constellationGroup.visible = false;
@@ -642,6 +681,21 @@ const d08BookshopObservatory: DioramaModule = {
     let photoShimmerTriggered = false;
     let shimmerTimer = 0;
 
+    // Rooftop telescope optical eyepiece state
+    const EYEPIECE_FOV = 26;
+    const defaultCameraFov = Number.isFinite(ctx.camera.fov) && ctx.camera.fov > 0 ? ctx.camera.fov : 62;
+    let savedCameraFov = defaultCameraFov;
+    let eyepieceActive = false;
+    let domeAimActive = false;
+    let domeAzimuth = Math.PI - 0.28;
+    let tubeElevation = 0.34;
+    const lockedConstellationNodes = new Set<number>();
+    const optOrigin = new THREE.Vector3();
+    const optDir = new THREE.Vector3();
+    const optTarget = new THREE.Vector3();
+    const optNodeVec = new THREE.Vector3();
+    const optQuat = new THREE.Quaternion();
+
     // Stage AI companion inside the cozy bookshop beside the miniature desk & window
     const companion = ctx.createCompanion([1.55, 0, 5.2]);
     companion.setState('curious');
@@ -662,13 +716,41 @@ const d08BookshopObservatory: DioramaModule = {
           done: stargazingCompleted
         }
       ]);
-      if (stargazingCompleted) {
+      if (eyepieceActive) {
+        ctx.hud.setStatusBadge(
+          stargazingCompleted
+            ? '望远镜目镜已锁定夏季星图 · [Space]/[E] 退出目镜'
+            : `望远镜目镜瞄准中 · WASD/拖拽转动穹顶与镜筒（锁定 ${lockedConstellationNodes.size}/${constellationNodes.length}）`
+        );
+      } else if (stargazingCompleted) {
         ctx.hud.setStatusBadge('屋顶星穹已点亮 · 观星达成');
       } else if (walkwayAligned) {
         ctx.hud.setStatusBadge('星光步道已连通 · 可前往屋顶天文台');
       } else {
         ctx.hud.setStatusBadge(`尺度联动进度 · ${alignedCount}/3 对齐`);
       }
+
+      const actions: CustomActionButton[] = [
+        {
+          id: 'rotate_next_dial',
+          label: '转动下一组刻度盘 (R)',
+          hotkey: 'KeyR',
+          onClick: () => {
+            const next = dials.find((d) => !d.aligned) ?? dials[0];
+            rotateDial(next);
+          }
+        }
+      ];
+      if (walkwayAligned) {
+        actions.push({
+          id: 'toggle_telescope_eyepiece',
+          label: eyepieceActive ? '退出望远镜目镜 (T)' : '进入望远镜目镜 (T)',
+          hotkey: 'KeyT',
+          active: eyepieceActive,
+          onClick: () => useTelescope(false)
+        });
+      }
+      ctx.hud.setCustomActions(actions);
     };
 
     const updateDialVisualState = (dial: ScaleLinkedDial) => {
@@ -730,11 +812,11 @@ const d08BookshopObservatory: DioramaModule = {
       syncHud();
     };
 
-    const useTelescope = () => {
-      if (!walkwayAligned) {
-        ctx.hud.showToast('请先在室内微缩书桌对齐全部 3 组刻度盘，连通星光步道！', 3600);
-        return;
+    const completeStargazing = () => {
+      for (const beam of constellationBeamMeshes) {
+        beam.visible = true;
       }
+      constellationGroup.visible = true;
       if (stargazingCompleted) {
         ctx.audio.playChime(4);
         shimmerTimer = Math.max(shimmerTimer, 4.5);
@@ -742,7 +824,6 @@ const d08BookshopObservatory: DioramaModule = {
         return;
       }
       stargazingCompleted = true;
-      constellationGroup.visible = true;
       shimmerTimer = 8.0;
       ctx.audio.playAwakenChord();
       companion.setState('celebrate');
@@ -750,6 +831,109 @@ const d08BookshopObservatory: DioramaModule = {
       companion.say('满天星座全都亮起来了！从旧书店的书桌一直走到星空底下，真像一场夏夜奇迹！', 6.0);
       ctx.hud.showToast('屋顶天文台观星完成！夏季星图已在夜空展开', 5200);
       syncHud();
+    };
+
+    const syncTelescopeOptics = () => {
+      macroDome.rotation.y = domeAzimuth;
+      telescopeTube.rotation.x = tubeElevation;
+      domeBaseGroup.updateMatrixWorld(true);
+      telescopeLens.getWorldPosition(optOrigin);
+      telescopeTube.getWorldQuaternion(optQuat);
+      optDir.set(0, 1, 0).applyQuaternion(optQuat).normalize();
+    };
+
+    const applyTelescopeAim = (deltaAzimuth: number, deltaElevation: number) => {
+      domeAzimuth += deltaAzimuth;
+      tubeElevation = THREE.MathUtils.clamp(tubeElevation + deltaElevation, 0.12, 1.25);
+      syncTelescopeOptics();
+    };
+
+    const evaluateConstellationLockOn = (): boolean => {
+      let lockedAny = false;
+      for (let i = 0; i < constellationNodes.length; i++) {
+        const [nx, ny, nz] = constellationNodes[i];
+        optNodeVec.set(nx, ny, nz).sub(optOrigin).normalize();
+        const align = optDir.dot(optNodeVec);
+        const mat = constellationStarMeshes[i].material as THREE.MeshStandardMaterial;
+        if (align >= 0.965) {
+          lockedAny = true;
+          if (!lockedConstellationNodes.has(i)) {
+            lockedConstellationNodes.add(i);
+            ctx.audio.playChime(Math.min(5, i + 1));
+          }
+          mat.emissiveIntensity = 2.6;
+          constellationStarMeshes[i].scale.setScalar(1.35);
+        } else if (!lockedConstellationNodes.has(i)) {
+          mat.emissiveIntensity = 1.4;
+          constellationStarMeshes[i].scale.setScalar(1.0);
+        }
+      }
+      if (lockedAny && !stargazingCompleted) {
+        completeStargazing();
+      }
+      return lockedAny;
+    };
+
+    const exitEyepieceMode = (shouldDetach = true) => {
+      if (!eyepieceActive) return;
+      eyepieceActive = false;
+      ctx.camera.fov = savedCameraFov;
+      ctx.camera.updateProjectionMatrix?.();
+      if (shouldDetach) {
+        ctx.detachFromVehicle?.();
+      }
+      if (!stargazingCompleted) {
+        constellationGroup.visible = false;
+      }
+      ctx.setInteractableLabel('rooftop_telescope', '使用屋顶天文台黄铜望远镜观星');
+      ctx.hud.setHint('WASD 室内外漫步 · [E] 转动微缩刻度盘联动窗外建筑 · [P] 拍照模式 · [V] 切换上帝视角');
+      syncHud();
+    };
+
+    const enterEyepieceMode = () => {
+      if (!walkwayAligned || eyepieceActive) return;
+      eyepieceActive = true;
+      domeAimActive = true;
+      savedCameraFov = Number.isFinite(ctx.camera.fov) && ctx.camera.fov > 0 ? ctx.camera.fov : defaultCameraFov;
+      ctx.camera.fov = EYEPIECE_FOV;
+      ctx.camera.updateProjectionMatrix?.();
+
+      // Reveal constellation star targets through the eyepiece (beams illuminate on lock-on)
+      constellationGroup.visible = true;
+      for (const beam of constellationBeamMeshes) {
+        beam.visible = stargazingCompleted;
+      }
+      syncTelescopeOptics();
+
+      ctx.attachToVehicle?.({
+        id: 'd08_telescope_eyepiece',
+        object: eyepieceAnchor,
+        localOffset: [0, 0, 0],
+        eyeHeight: 0,
+        allowLook: false,
+        onDismount: () => exitEyepieceMode(false)
+      });
+
+      ctx.setInteractableLabel('rooftop_telescope', '退出黄铜望远镜目镜');
+      ctx.hud.setHint('望远镜目镜模式 · WASD / 方向键 / 鼠标拖拽瞄准穹顶与镜筒 · [Space] / [E] / [Esc] 退出');
+      ctx.hud.showToast('已进入黄铜望远镜目镜！缓缓转动穹顶与镜筒，锁定夜空星座节点', 4200);
+      syncHud();
+    };
+
+    const useTelescope = (instant = false) => {
+      if (!walkwayAligned) {
+        ctx.hud.showToast('请先在室内微缩书桌对齐全部 3 组刻度盘，连通星光步道！', 3600);
+        return;
+      }
+      if (instant) {
+        completeStargazing();
+        return;
+      }
+      if (eyepieceActive) {
+        exitEyepieceMode(true);
+      } else {
+        enterEyepieceMode();
+      }
     };
 
     // Register 3 interactive miniature dials on the desk
@@ -771,7 +955,7 @@ const d08BookshopObservatory: DioramaModule = {
       object: domeBaseGroup,
       radius: 5.5,
       enabled: false,
-      onInteract: useTelescope
+      onInteract: () => useTelescope(false)
     });
 
     // Photo mode listener: capturing the aligned rooftop dome through the panoramic window
@@ -789,19 +973,6 @@ const d08BookshopObservatory: DioramaModule = {
       }
     });
 
-    // Quick custom action button for easy inspection & photo resonance
-    ctx.hud.setCustomActions([
-      {
-        id: 'rotate_next_dial',
-        label: '转动下一组刻度盘 (R)',
-        hotkey: 'KeyR',
-        onClick: () => {
-          const next = dials.find((d) => !d.aligned) ?? dials[0];
-          rotateDial(next);
-        }
-      }
-    ]);
-
     ctx.hud.setHint('WASD 室内外漫步 · [E] 转动微缩刻度盘联动窗外建筑 · [P] 拍照模式 · [V] 切换上帝视角');
     ctx.audio.startAmbience('bells');
     syncHud();
@@ -817,6 +988,7 @@ const d08BookshopObservatory: DioramaModule = {
           d.currentRad += diff * easeFactor;
         }
         d.miniHub.rotation.y = d.currentRad;
+        if (d.id === 'dial_dome' && domeAimActive) continue;
         d.macroGroup.rotation.y = d.currentRad;
       }
     };
@@ -824,6 +996,30 @@ const d08BookshopObservatory: DioramaModule = {
     return {
       update(dt, state) {
         stepRotationEasing(dt);
+
+        // Continuous optical telescope aiming while in rooftop eyepiece view
+        if (eyepieceActive) {
+          if (ctx.isKeyHeld?.('Escape')) {
+            exitEyepieceMode(true);
+          } else {
+            let azInput = 0;
+            let elInput = 0;
+            if (ctx.isKeyHeld?.('KeyA') || ctx.isKeyHeld?.('ArrowLeft')) azInput += 1;
+            if (ctx.isKeyHeld?.('KeyD') || ctx.isKeyHeld?.('ArrowRight')) azInput -= 1;
+            if (ctx.isKeyHeld?.('KeyW') || ctx.isKeyHeld?.('ArrowUp')) elInput -= 1;
+            if (ctx.isKeyHeld?.('KeyS') || ctx.isKeyHeld?.('ArrowDown')) elInput += 1;
+
+            const drag = state.pointerDragDelta;
+            const dragAz = drag ? -drag[0] * 0.004 : 0;
+            const dragEl = drag ? drag[1] * 0.003 : 0;
+
+            applyTelescopeAim(azInput * 0.72 * dt + dragAz, elInput * 0.52 * dt + dragEl);
+            ctx.camera.position.copy(optOrigin);
+            optTarget.copy(optOrigin).addScaledVector(optDir, 24);
+            ctx.camera.lookAt(optTarget);
+            evaluateConstellationLockOn();
+          }
+        }
 
         // Gentle star twinkle
         for (let i = 0; i < ambientStars.length; i++) {
@@ -849,6 +1045,10 @@ const d08BookshopObservatory: DioramaModule = {
           alignedDials: dials.filter((d) => d.aligned).map((d) => d.id),
           walkwayAligned,
           stargazingCompleted,
+          eyepieceActive,
+          domeAzimuthDeg: Number(THREE.MathUtils.radToDeg(macroDome.rotation.y).toFixed(1)),
+          tubeElevationDeg: Number(THREE.MathUtils.radToDeg(telescopeTube.rotation.x).toFixed(1)),
+          lockedConstellations: lockedConstellationNodes.size,
           photoShimmerTriggered,
           companionState: companion.getState()
         };
@@ -878,13 +1078,27 @@ const d08BookshopObservatory: DioramaModule = {
         );
         steps.push(`Verified macro rotation sync: ${macroSynced}`);
 
-        useTelescope();
-        steps.push(`Triggered rooftop telescope climax: ${stargazingCompleted}`);
+        // Verify eyepiece mode narrows FOV, aims smoothly onto constellation node, and restores FOV on exit
+        enterEyepieceMode();
+        const fovNarrowed = ctx.camera.fov < savedCameraFov;
+        applyTelescopeAim(Math.PI - domeAzimuth, 0.21 - tubeElevation);
+        const lockedOn = evaluateConstellationLockOn();
+        if (!stargazingCompleted) {
+          useTelescope(true);
+        }
+        exitEyepieceMode(true);
+        const fovRestored = Math.abs(ctx.camera.fov - savedCameraFov) < 0.01;
+        steps.push(
+          `Verified eyepiece optics (fovNarrowed=${fovNarrowed}, lockedOn=${lockedOn}, fovRestored=${fovRestored}, climax=${stargazingCompleted})`
+        );
 
         const passed =
           dials.every((d) => d.aligned) &&
           macroSynced &&
           walkwayAligned &&
+          fovNarrowed &&
+          lockedOn &&
+          fovRestored &&
           stargazingCompleted;
 
         return {
@@ -893,6 +1107,9 @@ const d08BookshopObservatory: DioramaModule = {
           details: {
             walkwayAligned,
             macroSynced,
+            fovNarrowed,
+            lockedOn,
+            fovRestored,
             stargazingCompleted,
             dialAnglesDeg: dials.map((d) => d.stepIndex * 90)
           }
@@ -900,8 +1117,12 @@ const d08BookshopObservatory: DioramaModule = {
       },
 
       dispose() {
+        exitEyepieceMode(true);
+        ctx.camera.fov = defaultCameraFov;
+        ctx.camera.updateProjectionMatrix?.();
+        atmosphereHandle?.dispose();
+        atmosphereHandle = null;
         unsubPhoto();
-        atmosphere?.dispose();
       }
     };
   }
