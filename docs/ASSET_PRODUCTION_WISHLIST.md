@@ -1,11 +1,11 @@
 # 标准化素材注册表与待制作需求清单（Asset Registry & Production Wishlist）
 
 > **效果优先与本地资产对齐原则**：Web 箱庭实验室已同步对齐本地 Godot 4.8 全部 **725 件实测可用资产**——包含基准 72 件 [godot-kit-footprint.json](../public/assets/godot-kit-footprint.json) + 新增 54 套件 **653 件**高精 Blender 扩充资产 [godot-expansion-footprint.json](../public/assets/godot-expansion-footprint.json)（分类速查表见 [LOCAL_GODOT_EXPANSION_INDEX.md](LOCAL_GODOT_EXPANSION_INDEX.md)）。常规建筑、地形、远景、植栽、灯具、码头、露营、缘侧、书店、花房、天文台、灯塔、动物、家具与杂物**请优先直接选用这 725 件真实 `semanticId`**，确保后期搬回 Godot 零返工一键换真模；仅对真正独创的机制机关使用 `custom_<name>` 并登记到下表。  
-> 每当新增程序化构建器（`src/engine/assets.ts` 中的 `create*` 方法）或 725 件之外的自定义素材（`custom_<name>`）时，必须在本文件对应表格中登记完整 11 列元数据，并在对应箱庭的 `blueprint.json -> requestedAssets` 同步声明，由 `npm run test:contracts` 自动校验。
+> 每当新增程序化构建器（`src/engine/assets.ts` 中的 `create*` 方法）、模块化分类代理构建器（`src/engine/proxy-builders.ts` 中的 `proxy_*`）或 725 件之外的自定义素材（`custom_<name>`）时，必须在本文件对应表格中登记完整 11 列元数据，并在对应箱庭的 `blueprint.json -> requestedAssets` 同步声明（针对 `custom_*`），由 `npm run test:contracts` 自动校验。
 
 ## 字段规范（Unified 11-Column Schema）
 
-- `semantic_id`：反引号包裹的唯一标识（程序化构建器为 `create*`，自定义待制作素材为 `custom_*`）。
+- `semantic_id`：反引号包裹的唯一标识（程序化构建器为 `create*`，自定义待制作素材为 `custom_*`，模块化分类代理构建器为 `proxy_*`）。
 - `name`：可读资产名称（非空）。
 - `category`：反引号包裹枚举 `arch | effect | foliage | interactable | landmark | prop`。
 - `params`：反引号包裹 `none` 或逗号分隔的 `key:type` / `key?:type` 参数列表（枚举写成 `enum(a/b/c)`，避免使用 `|`）。
@@ -99,4 +99,33 @@
 | `custom_atelier_masonry_core` | 工坊中央砖石承重核 | `arch` | `none` | `2.4 x 3.0 x 2.4` | `stone:wallCream, surface:stone, wood:oakWarm` | 贯穿一至三层的中央 2.4m x 3.0m x 2.4m 砖石核心筒节段，承托各层楼板与屋顶露台 | `d17_cutaway_atelier` | `blender_glb` | `medium` | `待制作` |
 | `custom_atelier_stair_plinth` | 工坊楼梯砖石阶梯基座 | `arch` | `heightM?:number` | `2.0 x 1.0 x 2.0` | `stone:wallCream, surface:stone, toon:shadowSoft` | 承托标准 2m 楼梯高架段的砌石实体基座（1.0m/2.0m 阶差），避免拉伸地砖占位 | `d17_cutaway_atelier` | `blender_glb` | `medium` | `待制作` |
 | `custom_stone_towpath_ramp` | 运河船闸石砌纤道坡道 | `arch` | `none` | `3.0 x 2.8 x 6.0` | `stone:shadowSoft, surface:stone, stone:wallCream` | 连接下层码头（Y=1.0m）与船闸纤道（Y=3.8m）的 3.0m 净宽斜坡石道，匹配 2.8m 高差 | `d14_rain_canal_locks` | `blender_glb` | `medium` | `待制作` |
+
+## 3. 扩充资产分类代理构建器台账（Modular Category Proxy Builders — `src/engine/proxy-builders.ts`）
+
+| semantic_id | name | category | params | scale | materials | usage | scene | pipeline | priority | status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `proxy_acc` | 角色配饰展台代理 | `prop` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:categoryColor, toon:oakWarm` | 圆柱木质基座叠加椭球展示轮廓，用于角色配饰与饰品套件占位 | `shared` | `procedural_ts` | `medium` | `implemented` |
+| `proxy_atelier` | 工坊画架与手作台代理 | `prop` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:categoryColor, toon:linenWhite, toon:hydrangeaBlue` | 双柱支架、木质托板、倾斜画板与颜料罐轮廓，用于海岸工坊与手作道具占位 | `shared` | `procedural_ts` | `medium` | `implemented` |
+| `proxy_bookcafe` | 复古书店与咖啡馆柜台代理 | `prop` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:categoryColor, toon:linenWhite` | 实木底座、奶油柜体与前缘横杆组合，用于书店咖啡馆家具与展示架占位 | `shared` | `procedural_ts` | `medium` | `implemented` |
+| `proxy_clutter` | 生活杂物组合代理 | `prop` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:categoryColor, toon:linenWhite` | 圆柱容器与方形小箱错位叠放轮廓，用于桌面杂物与生活点缀占位 | `shared` | `procedural_ts` | `medium` | `implemented` |
+| `proxy_cozy` | 温馨室内家具与陈设代理 | `prop` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:categoryColor, toon:wallCream` | 方形底座叠加圆润顶饰轮廓，用于室内陈设、衣帽间与日常道具占位 | `shared` | `procedural_ts` | `medium` | `implemented` |
+| `proxy_engawa` | 日式缘侧廊台与障子屏代理 | `arch` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:categoryColor, toon:linenWhite` | 可行走时生成四柱架空木廊台，不可行走时生成木框和纸障子屏与檐梁轮廓 | `shared` | `procedural_ts` | `high` | `implemented` |
+| `proxy_exp` | 通用场景扩充组件代理 | `prop` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:categoryColor, toon:linenWhite` | 奶油石座搭配八棱主体圆柱，用于通用场景扩充件与定制占位 | `shared` | `procedural_ts` | `medium` | `implemented` |
+| `proxy_fauna` | 治愈系动物轮廓代理 | `prop` | `w:number, h:number, d:number, color:hex` | `parametric` | `toon:categoryColor, toon:linenWhite` | 椭球躯干、球形头部与尖耳圆锥组合，用于海鸥、猫咪等柔和动物占位 | `shared` | `procedural_ts` | `medium` | `implemented` |
+| `proxy_festival` | 夏日祭摊位与露营亭代理 | `landmark` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:categoryColor, toon:butterYellow, glow:lampWarm` | 暖黄台体、四角尖顶篷与前悬暖光灯笼组合，用于夏日祭摊位、美食车与露营设施占位 | `shared` | `procedural_ts` | `high` | `implemented` |
+| `proxy_garden` | 庭院植栽与盆景代理 | `foliage` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:leafGreen, toon:oakWarm` | 陶木花盆底座叠加十二面体蓬松树冠，用于庭院灌木、盆栽与植物装饰占位 | `shared` | `procedural_ts` | `high` | `implemented` |
+| `proxy_gh` | 玻璃花房与温室结构代理 | `arch` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:linenWhite, toon:categoryColor, transparent:glass` | 白色台座叠加半透明八棱玻璃罩体，用于玻璃花房、穹顶隔断与温室展台占位 | `shared` | `procedural_ts` | `high` | `implemented` |
+| `proxy_lh` | 灯塔菲涅尔透镜与塔台代理 | `landmark` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:categoryColor, glow:lampWarm` | 黄铜基座、暖光自发光透镜核心与锥顶罩组合，用于灯塔内部与信标设施占位 | `shared` | `procedural_ts` | `high` | `implemented` |
+| `proxy_lighting` | 户外路灯与暖光灯柱代理 | `prop` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:woodAccent, glow:lampWarm` | 细长木质灯杆与顶部暖光球形灯罩组合，用于路径照明与氛围灯具占位 | `shared` | `procedural_ts` | `high` | `implemented` |
+| `proxy_marina` | 水上漂浮码头与港湾桩台代理 | `arch` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:categoryColor, toon:oakWarm` | 可行走时生成橡木甲板与双侧浮筒，不可行走时生成港湾系船柱与航标塔轮廓 | `shared` | `procedural_ts` | `high` | `implemented` |
+| `proxy_mus` | 乐器与声学演奏器具代理 | `prop` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:categoryColor, toon:butterYellow` | 扁椭圆共鸣箱体搭配顶部黄铜琴颈或立柱，用于乐器与声学道具占位 | `shared` | `procedural_ts` | `medium` | `implemented` |
+| `proxy_obs` | 山顶天文台与望远镜代理 | `landmark` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:categoryColor, toon:butterYellow` | 十二棱石质基座与倾斜黄铜镜筒组合，用于天文台与观星仪器占位 | `shared` | `procedural_ts` | `high` | `implemented` |
+| `proxy_photo_studio` | 拍照工坊取景框与补光灯架代理 | `prop` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:categoryColor, toon:linenWhite, toon:butterYellow` | 底座双立柱取景框架、哑光背景板与中央反光环轮廓，用于拍照模式工坊与摄影道具占位 | `shared` | `procedural_ts` | `medium` | `implemented` |
+| `proxy_puz` | 解谜机关与遗迹节点代理 | `interactable` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:categoryColor, glow:lampWarm` | 八棱青铜基座托起悬浮发光八面体核心，用于解谜机关、中继台与互动节点占位 | `shared` | `procedural_ts` | `high` | `implemented` |
+| `proxy_ruin` | 古遗迹石柱与残垣代理 | `arch` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:categoryColor, toon:linenWhite` | 方形石基、八棱风化柱身与浅色柱帽三段式结构，用于遗迹石柱与残垣占位 | `shared` | `procedural_ts` | `medium` | `implemented` |
+| `proxy_tabletop` | 桌面茶具与约会餐盘组合代理 | `prop` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:categoryColor, toon:oakWarm, toon:linenWhite` | 木质托盘底座搭配主器皿、顶盖点缀与副杯具轮廓，用于第一人称约会桌面与微缩桌景道具占位 | `shared` | `procedural_ts` | `medium` | `implemented` |
+| `proxy_terrain` | 大尺度地形崖石与苔地代理 | `arch` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:categoryColor, toon:leafGreen` | 七棱岩层底座叠加顶部绿苔台面，用于悬崖块、海堤与大尺度地形地台占位 | `shared` | `procedural_ts` | `high` | `implemented` |
+| `proxy_village_arch` | 海滨村落双层基座廊亭代理 | `arch` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:categoryColor, toon:shadowSoft, toon:oakWarm, toon:coralSoft` | 双层阶梯基座、四角立柱、木质檐口与四坡尖顶轮廓，用于海滨村落可行走亭台与建筑占位 | `shared` | `procedural_ts` | `high` | `implemented` |
+| `proxy_vista` | 远景海岛与双峰剪影代理 | `landmark` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:categoryColor, toon:leafGreen` | 宽阔海岩基座叠加双层错落圆锥山峰轮廓，用于远景海岛群与海岸天际线占位 | `shared` | `procedural_ts` | `medium` | `implemented` |
+| `proxy_wardrobe` | 夏日衣帽挂架与试衣镜代理 | `prop` | `w:number, h:number, d:number, color:hex, isWalkable:boolean` | `parametric` | `toon:oakWarm, toon:categoryColor, toon:linenWhite` | 阶梯底座、双侧圆柱立杆、横梁与悬垂服饰镜面展板轮廓，用于夏日衣帽陈列与更衣室道具占位 | `shared` | `procedural_ts` | `medium` | `implemented` |
 

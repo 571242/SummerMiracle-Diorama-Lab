@@ -360,8 +360,10 @@ function buildSemanticProxy(
     });
   }
 
-  // Sloped roofs
-  if (sid.includes('roof') && assets.createRoofSection) {
+  const solidVillageBuilding = isSolidVillageBuilding(sid, known);
+
+  // Sloped roofs (exclude full village buildings such as arch_tiled_roof_gazebo_round)
+  if (!solidVillageBuilding && sid.includes('roof') && assets.createRoofSection) {
     return assets.createRoofSection({
       width: w,
       height: h,
@@ -383,7 +385,6 @@ function buildSemanticProxy(
 
   // Compound architectural facades for multi-story buildings, huts, pavilions, stations, chapels, booths,
   // and solid `arch_*` village buildings from `kit_arch_seaside_villages`
-  const solidVillageBuilding = isSolidVillageBuilding(sid, known);
   const isArchitecturalBuilding =
     placement.role !== 'walkable' &&
     placement.role !== 'effect' &&
