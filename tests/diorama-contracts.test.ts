@@ -539,10 +539,12 @@ describe('Diorama Lab Registry & Automated Contract Self-Tests', () => {
           'cameraUseCount',
           'shiftCount',
           'activeToolFireCount',
+          'activeToolUseCount',
           'toolUseCount',
           'pulseEmitCount',
           'inspectionPulseCount',
-          'companionCmdCount'
+          'companionCmdCount',
+          'companionCommandCount'
         ] as const;
 
         const scene = new THREE.Scene();

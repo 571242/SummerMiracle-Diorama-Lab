@@ -150,6 +150,7 @@ export const d33CoastalCatIslandCoop: DioramaModule = {
 
   create(ctx: DioramaContext): DioramaInstance {
     ctx.setTerrainHeightSampler(terrainHeight);
+    ctx.audio.startAmbience('waves');
 
     const atmosphere = ctx.applyAtmosphere?.('coastal', {
       shadowFrustumExtent: 46,
@@ -1203,6 +1204,7 @@ export const d33CoastalCatIslandCoop: DioramaModule = {
         }
         visualPulseRings.length = 0;
         pulseRingGeo.dispose();
+        ctx.audio.stopAmbience();
         atmosphere?.dispose();
         if (root.parent) root.parent.remove(root);
         disposeObjectTree(root);

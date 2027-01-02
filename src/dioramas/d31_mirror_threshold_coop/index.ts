@@ -196,6 +196,7 @@ export const d31MirrorThresholdCoop: DioramaModule = {
 
   create(ctx: DioramaContext): DioramaInstance {
     ctx.setTerrainHeightSampler(terrainHeight);
+    ctx.audio.startAmbience('bells');
 
     const atmosphere = ctx.applyAtmosphere?.('daytime', {
       shadowFrustumExtent: 40,
@@ -1029,6 +1030,7 @@ export const d31MirrorThresholdCoop: DioramaModule = {
         }
         ctx.hud.setCustomActions([]);
         ctx.hud.setHint('');
+        ctx.audio.stopAmbience();
         atmosphere?.dispose();
         disposeObjectTree(root);
         ctx.scene.remove(root);

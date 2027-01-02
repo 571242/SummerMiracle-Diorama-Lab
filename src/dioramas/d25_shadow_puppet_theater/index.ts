@@ -118,6 +118,7 @@ export const d25ShadowPuppetTheater: DioramaModule = {
 
   create(ctx: DioramaContext): DioramaInstance {
     ctx.setTerrainHeightSampler(terrainHeight);
+    ctx.audio.startAmbience('bells');
 
     const atmosphere = ctx.applyAtmosphere?.('twilight', {
       shadowFrustumExtent: 30,
@@ -1104,6 +1105,7 @@ export const d25ShadowPuppetTheater: DioramaModule = {
         }
         ctx.hud.setCustomActions([]);
         ctx.hud.setCompanionSpeech(null);
+        ctx.audio.stopAmbience();
         atmosphere?.dispose();
         ctx.scene.remove(root);
         disposeObjectTree(root);
