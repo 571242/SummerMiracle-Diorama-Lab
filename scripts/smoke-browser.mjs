@@ -82,7 +82,7 @@ async function main() {
 
     for (const d of dioramas) {
       await page.evaluate((id) => window.__DIORAMA_LAB__.openDiorama(id), d.id);
-      await wait(900);
+      await wait(600);
 
       // Verify WebGL canvas renders non-uniform pixels (not all black / blank)
       const pixelStats = await page.evaluate(() => {
@@ -110,15 +110,44 @@ async function main() {
 
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${d.id}_fp.png`) });
 
-      // Trigger all registered interactables and verify orbit view too
+      // Trigger all registered interactables, co-op inputs ([F], [Q]), and #custom-actions buttons
       const interactables = await page.evaluate(() => window.__DIORAMA_LAB__.listInteractables());
       for (const item of interactables) {
         await page.evaluate((id) => window.__DIORAMA_LAB__.triggerInteractable(id), item.id);
-        await wait(120);
+        await wait(60);
       }
 
+      // Exercise co-op companion command [F], active tool [Q], and #custom-actions buttons
+      await page.evaluate(() =>
+        document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined
+      );
+      await page.keyboard.press('KeyF');
+      await wait(50);
+      await page.keyboard.press('KeyQ');
+      await wait(50);
+
+      const customActionIds = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('#custom-actions button')).map(
+          (btn) => btn.getAttribute('data-action-id') || ''
+        )
+      );
+      for (let i = 0; i < customActionIds.length; i++) {
+        const actionId = customActionIds[i];
+        const selector = actionId
+          ? `#custom-actions button[data-action-id="${actionId}"]`
+          : `#custom-actions button:nth-of-type(${i + 1})`;
+        const loc = page.locator(selector).first();
+        if ((await loc.count()) > 0 && (await loc.isVisible())) {
+          await loc.click();
+          await wait(50);
+        }
+      }
+      await page.evaluate(() =>
+        document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined
+      );
+
       await page.evaluate(() => window.__DIORAMA_LAB__.setCameraMode('orbit'));
-      await wait(450);
+      await wait(300);
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${d.id}_orbit.png`) });
 
       const snap = await page.evaluate(() => window.__DIORAMA_LAB__.getStateSnapshot());
@@ -316,6 +345,12 @@ async function main() {
       { width: 1280, height: 800, tag: '1280x800' },
       { width: 320, height: 568, tag: '320x568' }
     ];
+    const wcagDioramas = ['d02_mirror_saltlake', 'd22_macro_micro_coop', 'd23_tether_gust'];
+    for (const requiredId of wcagDioramas) {
+      if (!dioramas.some((d) => d.id === requiredId)) {
+        throw new Error(`Required WCAG/reflow diorama "${requiredId}" is not registered`);
+      }
+    }
 
     for (const vp of viewports) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
@@ -333,185 +368,199 @@ async function main() {
       }
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, `hub_${vp.tag}.png`) });
 
-      const targetDiorama = dioramas.some((d) => d.id === 'd02_mirror_saltlake')
-        ? 'd02_mirror_saltlake'
-        : dioramas[0].id;
-      await page.evaluate((id) => window.__DIORAMA_LAB__.openDiorama(id), targetDiorama);
-      await wait(700);
+      for (const targetDiorama of wcagDioramas) {
+        await page.evaluate((id) => window.__DIORAMA_LAB__.openDiorama(id), targetDiorama);
+        await wait(700);
 
-      // Trigger interactables so at least one objective is marked .done (and D02 switches to dusk/starlight)
-      const stageInteractables = await page.evaluate(() => window.__DIORAMA_LAB__.listInteractables());
-      if (Array.isArray(stageInteractables) && stageInteractables.length > 0) {
-        await page.evaluate((id) => window.__DIORAMA_LAB__.triggerInteractable(id), stageInteractables[0].id);
-        await wait(200);
-        // On D02, triggering sundial twice switches to Starlight sky and completes the first objective
-        if (targetDiorama === 'd02_mirror_saltlake') {
+        // Trigger interactables so at least one objective is marked .done (and D02 switches to dusk/starlight)
+        const stageInteractables = await page.evaluate(() => window.__DIORAMA_LAB__.listInteractables());
+        if (Array.isArray(stageInteractables) && stageInteractables.length > 0) {
           await page.evaluate((id) => window.__DIORAMA_LAB__.triggerInteractable(id), stageInteractables[0].id);
-          await wait(250);
+          await wait(200);
+          // On D02, triggering sundial twice switches to Starlight sky and completes the first objective
+          if (targetDiorama === 'd02_mirror_saltlake') {
+            await page.evaluate((id) => window.__DIORAMA_LAB__.triggerInteractable(id), stageInteractables[0].id);
+            await wait(250);
+          }
         }
-      }
 
-      const stageCheck = await page.evaluate(() => {
-        function parseRgba(str) {
-          const m = str.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
-          if (!m) return null;
-          return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] === undefined ? 1 : Number(m[4]) };
+        // On co-op scenes, also fire [F] and [Q] so companion speech and active custom actions are verified in reflow checks
+        if (targetDiorama === 'd22_macro_micro_coop' || targetDiorama === 'd23_tether_gust') {
+          await page.evaluate(() =>
+            document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined
+          );
+          await page.keyboard.press('KeyF');
+          await wait(120);
+          await page.keyboard.press('KeyQ');
+          await wait(120);
         }
-        function composite(fg, bg) {
-          const a = fg.a;
-          return {
-            r: fg.r * a + bg.r * (1 - a),
-            g: fg.g * a + bg.g * (1 - a),
-            b: fg.b * a + bg.b * (1 - a),
-            a: 1
+
+        const stageCheck = await page.evaluate(() => {
+          function parseRgba(str) {
+            const m = str.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+            if (!m) return null;
+            return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] === undefined ? 1 : Number(m[4]) };
+          }
+          function composite(fg, bg) {
+            const a = fg.a;
+            return {
+              r: fg.r * a + bg.r * (1 - a),
+              g: fg.g * a + bg.g * (1 - a),
+              b: fg.b * a + bg.b * (1 - a),
+              a: 1
+            };
+          }
+          function relLum({ r, g, b }) {
+            const lin = [r, g, b].map((c) => {
+              const s = c / 255;
+              return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+          }
+          function contrast(c1, c2) {
+            const l1 = relLum(c1);
+            const l2 = relLum(c2);
+            return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+          }
+
+          const hudStack = document.querySelector('.hud-header-stack');
+          const hudTop = document.querySelector('.hud-top');
+          const hudGroup = document.querySelector('.hud-top .hud-group');
+          const objectives = document.querySelector('#objectives-panel');
+          const btnInteract = document.querySelector('#btn-interact');
+          const interactPrompt = document.querySelector('#interact-prompt');
+          const companionBubble = document.querySelector('#companion-bubble');
+          const hudBottom = document.querySelector('.hud-bottom');
+          const btnBack = document.querySelector('#btn-back');
+          const switcher = document.querySelector('#diorama-switcher');
+          const objTitle = document.querySelector('.objectives-title');
+          const doneItem = document.querySelector('.objectives-list li.done');
+
+          if (!hudStack || !hudTop || !objectives || !btnInteract || !interactPrompt || !hudBottom || !btnBack || !switcher || !objTitle) {
+            return { ok: false, reason: 'missing required Stage HUD elements' };
+          }
+
+          // Temporarily unhide interact prompt to verify live contrast and non-overlapping layout
+          const wasHidden = interactPrompt.classList.contains('hidden');
+          if (wasHidden) interactPrompt.classList.remove('hidden');
+
+          const hudTopRect = hudTop.getBoundingClientRect();
+          const objRect = objectives.getBoundingClientRect();
+          const interactRect = interactPrompt.getBoundingClientRect();
+          const hudBottomRect = hudBottom.getBoundingClientRect();
+          const companionVisible = companionBubble && !companionBubble.classList.contains('hidden');
+          const companionRect = companionVisible ? companionBubble.getBoundingClientRect() : null;
+
+          const btnStyle = getComputedStyle(btnInteract);
+          const btnFg = parseRgba(btnStyle.color);
+          const btnBg = parseRgba(btnStyle.backgroundColor);
+          const btnInteractContrast = btnFg && btnBg ? contrast(btnFg, btnBg) : 0;
+
+          // Check --ink-soft and --accent-leaf over --bg-glass composited over pure black worst-case sky
+          const black = { r: 0, g: 0, b: 0, a: 1 };
+          const white = { r: 255, g: 255, b: 255, a: 1 };
+          const glassBg = composite(parseRgba(getComputedStyle(objectives).backgroundColor), black);
+          const titleFg = parseRgba(getComputedStyle(objTitle).color);
+          const titleContrast = contrast(titleFg, glassBg);
+
+          let doneContrast = null;
+          let doneOpacity = null;
+          if (doneItem) {
+            const doneStyle = getComputedStyle(doneItem);
+            doneOpacity = Number(doneStyle.opacity);
+            const doneFg = parseRgba(doneStyle.color);
+            doneContrast = Number(contrast(doneFg, glassBg).toFixed(2));
+          }
+
+          // Check --border-soft on .hud-select against white background
+          const selectBorder = parseRgba(getComputedStyle(switcher).borderTopColor);
+          const selectBg = parseRgba(getComputedStyle(switcher).backgroundColor) || white;
+          const selectBorderContrast = contrast(composite(selectBorder, selectBg), selectBg);
+
+          const pointerEvents = {
+            stack: getComputedStyle(hudStack).pointerEvents,
+            group: getComputedStyle(hudGroup).pointerEvents,
+            objectives: getComputedStyle(objectives).pointerEvents
           };
+
+          if (wasHidden) interactPrompt.classList.add('hidden');
+
+          return {
+            ok: true,
+            scrollWidth: document.documentElement.scrollWidth,
+            hudTopBottom: hudTopRect.bottom,
+            objectivesTop: objRect.top,
+            interactBottom: interactRect.bottom,
+            companionTop: companionRect ? companionRect.top : null,
+            companionBottom: companionRect ? companionRect.bottom : null,
+            hudBottomTop: hudBottomRect.top,
+            btnInteractContrast: Number(btnInteractContrast.toFixed(2)),
+            titleContrast: Number(titleContrast.toFixed(2)),
+            doneContrast,
+            doneOpacity,
+            selectBorderContrast: Number(selectBorderContrast.toFixed(2)),
+            pointerEvents
+          };
+        });
+
+        if (!stageCheck.ok) {
+          throw new Error(`Stage HUD check failed for ${targetDiorama} at ${vp.tag}: ${stageCheck.reason}`);
         }
-        function relLum({ r, g, b }) {
-          const lin = [r, g, b].map((c) => {
-            const s = c / 255;
-            return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-          });
-          return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+        if (stageCheck.scrollWidth > vp.width) {
+          throw new Error(
+            `Stage horizontal overflow for ${targetDiorama} at ${vp.tag}: scrollWidth=${stageCheck.scrollWidth} > ${vp.width}`
+          );
         }
-        function contrast(c1, c2) {
-          const l1 = relLum(c1);
-          const l2 = relLum(c2);
-          return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        if (stageCheck.hudTopBottom > stageCheck.objectivesTop + 0.5) {
+          throw new Error(
+            `Stage HUD overlap for ${targetDiorama} at ${vp.tag}: .hud-top bottom (${stageCheck.hudTopBottom}) > .objectives-panel top (${stageCheck.objectivesTop})`
+          );
         }
-
-        const hudStack = document.querySelector('.hud-header-stack');
-        const hudTop = document.querySelector('.hud-top');
-        const hudGroup = document.querySelector('.hud-top .hud-group');
-        const objectives = document.querySelector('#objectives-panel');
-        const btnInteract = document.querySelector('#btn-interact');
-        const interactPrompt = document.querySelector('#interact-prompt');
-        const companionBubble = document.querySelector('#companion-bubble');
-        const hudBottom = document.querySelector('.hud-bottom');
-        const btnBack = document.querySelector('#btn-back');
-        const switcher = document.querySelector('#diorama-switcher');
-        const objTitle = document.querySelector('.objectives-title');
-        const doneItem = document.querySelector('.objectives-list li.done');
-
-        if (!hudStack || !hudTop || !objectives || !btnInteract || !interactPrompt || !hudBottom || !btnBack || !switcher || !objTitle) {
-          return { ok: false, reason: 'missing required Stage HUD elements' };
+        if (stageCheck.interactBottom > stageCheck.hudBottomTop + 0.5) {
+          throw new Error(
+            `Stage bottom HUD overlap for ${targetDiorama} at ${vp.tag}: #interact-prompt bottom (${stageCheck.interactBottom}) > .hud-bottom top (${stageCheck.hudBottomTop})`
+          );
         }
-
-        // Temporarily unhide interact prompt to verify live contrast and non-overlapping layout
-        const wasHidden = interactPrompt.classList.contains('hidden');
-        if (wasHidden) interactPrompt.classList.remove('hidden');
-
-        const hudTopRect = hudTop.getBoundingClientRect();
-        const objRect = objectives.getBoundingClientRect();
-        const interactRect = interactPrompt.getBoundingClientRect();
-        const hudBottomRect = hudBottom.getBoundingClientRect();
-        const companionVisible = companionBubble && !companionBubble.classList.contains('hidden');
-        const companionRect = companionVisible ? companionBubble.getBoundingClientRect() : null;
-
-        const btnStyle = getComputedStyle(btnInteract);
-        const btnFg = parseRgba(btnStyle.color);
-        const btnBg = parseRgba(btnStyle.backgroundColor);
-        const btnInteractContrast = btnFg && btnBg ? contrast(btnFg, btnBg) : 0;
-
-        // Check --ink-soft and --accent-leaf over --bg-glass composited over pure black worst-case sky
-        const black = { r: 0, g: 0, b: 0, a: 1 };
-        const white = { r: 255, g: 255, b: 255, a: 1 };
-        const glassBg = composite(parseRgba(getComputedStyle(objectives).backgroundColor), black);
-        const titleFg = parseRgba(getComputedStyle(objTitle).color);
-        const titleContrast = contrast(titleFg, glassBg);
-
-        let doneContrast = null;
-        let doneOpacity = null;
-        if (doneItem) {
-          const doneStyle = getComputedStyle(doneItem);
-          doneOpacity = Number(doneStyle.opacity);
-          const doneFg = parseRgba(doneStyle.color);
-          doneContrast = Number(contrast(doneFg, glassBg).toFixed(2));
+        if (stageCheck.companionBottom !== null && stageCheck.companionBottom > stageCheck.hudBottomTop + 0.5) {
+          throw new Error(
+            `Stage companion overlap for ${targetDiorama} at ${vp.tag}: .companion-bubble bottom (${stageCheck.companionBottom}) > .hud-bottom top (${stageCheck.hudBottomTop})`
+          );
+        }
+        if (stageCheck.btnInteractContrast < 4.5) {
+          throw new Error(
+            `#btn-interact contrast below WCAG AA 4.5:1 for ${targetDiorama} at ${vp.tag}: ${stageCheck.btnInteractContrast}:1`
+          );
+        }
+        if (stageCheck.titleContrast < 4.5) {
+          throw new Error(
+            `.objectives-title contrast over --bg-glass below 4.5:1 for ${targetDiorama} at ${vp.tag}: ${stageCheck.titleContrast}:1`
+          );
+        }
+        if (stageCheck.doneContrast !== null && (stageCheck.doneContrast < 4.5 || stageCheck.doneOpacity !== 1)) {
+          throw new Error(
+            `.objectives-list li.done failed contrast/opacity for ${targetDiorama} at ${vp.tag}: contrast=${stageCheck.doneContrast}:1, opacity=${stageCheck.doneOpacity}`
+          );
+        }
+        if (stageCheck.selectBorderContrast < 3.0) {
+          throw new Error(
+            `.hud-select border contrast below WCAG 1.4.11 3.0:1 for ${targetDiorama} at ${vp.tag}: ${stageCheck.selectBorderContrast}:1`
+          );
+        }
+        if (
+          stageCheck.pointerEvents.stack !== 'none' ||
+          stageCheck.pointerEvents.group !== 'auto' ||
+          stageCheck.pointerEvents.objectives !== 'auto'
+        ) {
+          throw new Error(
+            `Unexpected HUD pointer-events for ${targetDiorama} at ${vp.tag}: ${JSON.stringify(stageCheck.pointerEvents)}`
+          );
         }
 
-        // Check --border-soft on .hud-select against white background
-        const selectBorder = parseRgba(getComputedStyle(switcher).borderTopColor);
-        const selectBg = parseRgba(getComputedStyle(switcher).backgroundColor) || white;
-        const selectBorderContrast = contrast(composite(selectBorder, selectBg), selectBg);
-
-        const pointerEvents = {
-          stack: getComputedStyle(hudStack).pointerEvents,
-          group: getComputedStyle(hudGroup).pointerEvents,
-          objectives: getComputedStyle(objectives).pointerEvents
-        };
-
-        if (wasHidden) interactPrompt.classList.add('hidden');
-
-        return {
-          ok: true,
-          scrollWidth: document.documentElement.scrollWidth,
-          hudTopBottom: hudTopRect.bottom,
-          objectivesTop: objRect.top,
-          interactBottom: interactRect.bottom,
-          companionTop: companionRect ? companionRect.top : null,
-          companionBottom: companionRect ? companionRect.bottom : null,
-          hudBottomTop: hudBottomRect.top,
-          btnInteractContrast: Number(btnInteractContrast.toFixed(2)),
-          titleContrast: Number(titleContrast.toFixed(2)),
-          doneContrast,
-          doneOpacity,
-          selectBorderContrast: Number(selectBorderContrast.toFixed(2)),
-          pointerEvents
-        };
-      });
-
-      if (!stageCheck.ok) {
-        throw new Error(`Stage HUD check failed at ${vp.tag}: ${stageCheck.reason}`);
-      }
-      if (stageCheck.scrollWidth > vp.width) {
-        throw new Error(`Stage horizontal overflow at ${vp.tag}: scrollWidth=${stageCheck.scrollWidth} > ${vp.width}`);
-      }
-      if (stageCheck.hudTopBottom > stageCheck.objectivesTop + 0.5) {
-        throw new Error(
-          `Stage HUD overlap at ${vp.tag}: .hud-top bottom (${stageCheck.hudTopBottom}) > .objectives-panel top (${stageCheck.objectivesTop})`
+        await page.screenshot({ path: path.join(SCREENSHOT_DIR, `stage_${targetDiorama}_${vp.tag}.png`) });
+        console.log(
+          `PASS WCAG/Reflow ${targetDiorama} ${vp.tag} | hubScrollW=${hubReflow.scrollWidth} | hudTopBottom=${Math.round(stageCheck.hudTopBottom)} <= objTop=${Math.round(stageCheck.objectivesTop)} | btnContrast=${stageCheck.btnInteractContrast}:1 | titleContrast=${stageCheck.titleContrast}:1 | doneContrast=${stageCheck.doneContrast}:1 | borderContrast=${stageCheck.selectBorderContrast}:1`
         );
       }
-      if (stageCheck.interactBottom > stageCheck.hudBottomTop + 0.5) {
-        throw new Error(
-          `Stage bottom HUD overlap at ${vp.tag}: #interact-prompt bottom (${stageCheck.interactBottom}) > .hud-bottom top (${stageCheck.hudBottomTop})`
-        );
-      }
-      if (stageCheck.companionBottom !== null && stageCheck.companionBottom > stageCheck.hudBottomTop + 0.5) {
-        throw new Error(
-          `Stage companion overlap at ${vp.tag}: .companion-bubble bottom (${stageCheck.companionBottom}) > .hud-bottom top (${stageCheck.hudBottomTop})`
-        );
-      }
-      if (stageCheck.btnInteractContrast < 4.5) {
-        throw new Error(
-          `#btn-interact contrast below WCAG AA 4.5:1 at ${vp.tag}: ${stageCheck.btnInteractContrast}:1`
-        );
-      }
-      if (stageCheck.titleContrast < 4.5) {
-        throw new Error(
-          `.objectives-title contrast over --bg-glass below 4.5:1 at ${vp.tag}: ${stageCheck.titleContrast}:1`
-        );
-      }
-      if (stageCheck.doneContrast !== null && (stageCheck.doneContrast < 4.5 || stageCheck.doneOpacity !== 1)) {
-        throw new Error(
-          `.objectives-list li.done failed contrast/opacity at ${vp.tag}: contrast=${stageCheck.doneContrast}:1, opacity=${stageCheck.doneOpacity}`
-        );
-      }
-      if (stageCheck.selectBorderContrast < 3.0) {
-        throw new Error(
-          `.hud-select border contrast below WCAG 1.4.11 3.0:1 at ${vp.tag}: ${stageCheck.selectBorderContrast}:1`
-        );
-      }
-      if (
-        stageCheck.pointerEvents.stack !== 'none' ||
-        stageCheck.pointerEvents.group !== 'auto' ||
-        stageCheck.pointerEvents.objectives !== 'auto'
-      ) {
-        throw new Error(`Unexpected HUD pointer-events at ${vp.tag}: ${JSON.stringify(stageCheck.pointerEvents)}`);
-      }
-
-      await page.screenshot({ path: path.join(SCREENSHOT_DIR, `stage_${targetDiorama}_${vp.tag}.png`) });
-      console.log(
-        `PASS WCAG/Reflow ${vp.tag} | hubScrollW=${hubReflow.scrollWidth} | hudTopBottom=${Math.round(stageCheck.hudTopBottom)} <= objTop=${Math.round(stageCheck.objectivesTop)} | btnContrast=${stageCheck.btnInteractContrast}:1 | titleContrast=${stageCheck.titleContrast}:1 | doneContrast=${stageCheck.doneContrast}:1 | borderContrast=${stageCheck.selectBorderContrast}:1`
-      );
     }
     if (errors.length > 0) {
       throw new Error(`Browser smoke detected errors:\n${errors.join('\n')}`);
