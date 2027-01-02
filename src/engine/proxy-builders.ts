@@ -837,6 +837,20 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
   }
 };
 
+const REGISTERED_PROXY_CATEGORIES: readonly ProxyCategory[] = Object.freeze(
+  (Object.keys(CATEGORY_PROXY_BUILDERS) as ProxyCategory[])
+    .filter((category) => typeof CATEGORY_PROXY_BUILDERS[category] === 'function')
+    .sort()
+);
+
+/**
+ * Returns the sorted read-only list of active modular proxy builder categories
+ * registered in `CATEGORY_PROXY_BUILDERS`.
+ */
+export function getRegisteredProxyCategories(): readonly ProxyCategory[] {
+  return REGISTERED_PROXY_CATEGORIES;
+}
+
 /**
  * Builds a low-poly procedural silhouette for the given expansion `ProxyCategory`
  * within the exact `[w, h, d]` footprint envelope and bottom-center `(0, 0, 0)` pivot.

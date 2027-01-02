@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createAssetToolkit } from '../src/engine/assets';
@@ -17,6 +19,8 @@ import {
 } from '../src/engine/blueprint';
 import { CollisionWorld } from '../src/engine/collision';
 import { LOFI_SUMMER_PALETTE, createMaterialToolkit, disposeObjectTree } from '../src/engine/palette';
+import { getRegisteredProxyCategories } from '../src/engine/proxy-builders';
+import { parseAssetRegistryMarkdown } from './asset-registry-parser';
 
 describe('Local Godot 725-Asset Expansion Footprint Alignment', () => {
   it('exposes all 653 verified local expansion footprints alongside the 72 legacy footprints with zero ID collisions', () => {
@@ -227,6 +231,32 @@ describe('Local Godot 725-Asset Expansion Footprint Alignment', () => {
       (item) => !isWalkthroughArchway(item.id, item) && resolveProxyCategory({ semanticId: item.id }, item) === 'baseline'
     );
     expect(uncovered).toEqual([]);
+
+    // Verify every non-baseline category resolved for the 653 expansion assets that is backed by
+    // CATEGORY_PROXY_BUILDERS maps to a documented proxy_<category> row in docs/ASSET_PRODUCTION_WISHLIST.md
+    const wishlistPath = fileURLToPath(new URL('../docs/ASSET_PRODUCTION_WISHLIST.md', import.meta.url));
+    const registry = parseAssetRegistryMarkdown(readFileSync(wishlistPath, 'utf8'));
+    expect(registry.errors).toEqual([]);
+
+    const registeredProxyCategories = new Set(getRegisteredProxyCategories());
+    const resolvedBackedCategories = new Set<string>();
+    const undocumentedBackedCategories: string[] = [];
+
+    for (const item of expansion) {
+      const category = resolveProxyCategory({ semanticId: item.id }, item);
+      if (category === 'baseline' || !registeredProxyCategories.has(category)) {
+        continue;
+      }
+      if (!resolvedBackedCategories.has(category)) {
+        resolvedBackedCategories.add(category);
+        if (!registry.proxyIds.has(`proxy_${category}`)) {
+          undocumentedBackedCategories.push(`proxy_${category}`);
+        }
+      }
+    }
+
+    expect(resolvedBackedCategories.size).toBeGreaterThan(0);
+    expect(undocumentedBackedCategories).toEqual([]);
 
     disposeObjectTree(built.group);
   });
