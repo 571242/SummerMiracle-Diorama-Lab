@@ -292,13 +292,61 @@
       "role": "walkable"
     },
     {
-      "id": "t3_lookout_deck_c",
+      "id": "t3_lookout_deck_n_w2",
       "semanticId": "cliff_terrace_4m",
-      "position": [0, 4.0, -20],
+      "position": [-6, 4.0, -22],
       "groundSnap": false,
-      "sizeOverride": [16.0, 2.0, 8.0],
       "role": "walkable",
-      "notes": "三层海崖圣所与星盘观景台（顶面 Y=6.0m）"
+      "notes": "三层海崖圣所与星盘观景台模块（顶面 Y=6.0m）"
+    },
+    {
+      "id": "t3_lookout_deck_n_w1",
+      "semanticId": "cliff_terrace_4m",
+      "position": [-2, 4.0, -22],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "t3_lookout_deck_n_e1",
+      "semanticId": "cliff_terrace_4m",
+      "position": [2, 4.0, -22],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "t3_lookout_deck_n_e2",
+      "semanticId": "cliff_terrace_4m",
+      "position": [6, 4.0, -22],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "t3_lookout_deck_s_w2",
+      "semanticId": "cliff_terrace_4m",
+      "position": [-6, 4.0, -18],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "t3_lookout_deck_s_w1",
+      "semanticId": "cliff_terrace_4m",
+      "position": [-2, 4.0, -18],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "t3_lookout_deck_s_e1",
+      "semanticId": "cliff_terrace_4m",
+      "position": [2, 4.0, -18],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "t3_lookout_deck_s_e2",
+      "semanticId": "cliff_terrace_4m",
+      "position": [6, 4.0, -18],
+      "groundSnap": false,
+      "role": "walkable"
     },
     {
       "id": "sanctuary_astrolabe_altar",

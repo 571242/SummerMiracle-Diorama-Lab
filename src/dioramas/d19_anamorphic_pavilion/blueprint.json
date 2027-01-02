@@ -8,28 +8,97 @@
   "boundsRadiusM": 34,
   "placements": [
     {
-      "id": "south_plaza_tile_w",
+      "id": "south_plaza_tile_w1_n",
       "semanticId": "stepped_plaza_tile",
-      "position": [-6, -0.2, 16],
-      "scale": [2, 1, 3],
+      "position": [-8, -0.2, 12],
       "role": "walkable",
       "notes": "南侧入口阶梯中庭西翼（Y=0.0m）"
     },
     {
-      "id": "south_plaza_tile_c",
+      "id": "south_plaza_tile_w1_m",
       "semanticId": "stepped_plaza_tile",
-      "position": [0, -0.2, 16],
-      "scale": [1, 1, 3],
+      "position": [-8, -0.2, 16],
+      "role": "walkable"
+    },
+    {
+      "id": "south_plaza_tile_w1_s",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-8, -0.2, 20],
+      "role": "walkable"
+    },
+    {
+      "id": "south_plaza_tile_w2_n",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-4, -0.2, 12],
+      "role": "walkable"
+    },
+    {
+      "id": "south_plaza_tile_w2_m",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-4, -0.2, 16],
+      "role": "walkable"
+    },
+    {
+      "id": "south_plaza_tile_w2_s",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-4, -0.2, 20],
+      "role": "walkable"
+    },
+    {
+      "id": "south_plaza_tile_c_n",
+      "semanticId": "stepped_plaza_tile",
+      "position": [0, -0.2, 12],
       "role": "walkable",
       "notes": "南侧入口阶梯中庭中轴观景台（Y=0.0m）"
     },
     {
-      "id": "south_plaza_tile_e",
+      "id": "south_plaza_tile_c_m",
       "semanticId": "stepped_plaza_tile",
-      "position": [6, -0.2, 16],
-      "scale": [2, 1, 3],
+      "position": [0, -0.2, 16],
+      "role": "walkable"
+    },
+    {
+      "id": "south_plaza_tile_c_s",
+      "semanticId": "stepped_plaza_tile",
+      "position": [0, -0.2, 20],
+      "role": "walkable"
+    },
+    {
+      "id": "south_plaza_tile_e1_n",
+      "semanticId": "stepped_plaza_tile",
+      "position": [4, -0.2, 12],
       "role": "walkable",
       "notes": "南侧入口阶梯中庭东翼（Y=0.0m）"
+    },
+    {
+      "id": "south_plaza_tile_e1_m",
+      "semanticId": "stepped_plaza_tile",
+      "position": [4, -0.2, 16],
+      "role": "walkable"
+    },
+    {
+      "id": "south_plaza_tile_e1_s",
+      "semanticId": "stepped_plaza_tile",
+      "position": [4, -0.2, 20],
+      "role": "walkable"
+    },
+    {
+      "id": "south_plaza_tile_e2_n",
+      "semanticId": "stepped_plaza_tile",
+      "position": [8, -0.2, 12],
+      "role": "walkable"
+    },
+    {
+      "id": "south_plaza_tile_e2_m",
+      "semanticId": "stepped_plaza_tile",
+      "position": [8, -0.2, 16],
+      "role": "walkable"
+    },
+    {
+      "id": "south_plaza_tile_e2_s",
+      "semanticId": "stepped_plaza_tile",
+      "position": [8, -0.2, 20],
+      "role": "walkable"
     },
     {
       "id": "north_lower_landing_w",
@@ -144,13 +213,47 @@
       "notes": "三层北侧双环观景挑台（Y=6.0m）"
     },
     {
-      "id": "belvedere_island_deck",
+      "id": "belvedere_island_deck_nw",
       "semanticId": "stepped_plaza_tile",
-      "position": [0, 5.8, -28],
+      "position": [-4, 5.8, -30],
       "groundSnap": false,
-      "scale": [3, 1, 2],
       "role": "walkable",
       "notes": "海滨穹顶观景亭岛屿平台（Y=6.0m）"
+    },
+    {
+      "id": "belvedere_island_deck_nc",
+      "semanticId": "stepped_plaza_tile",
+      "position": [0, 5.8, -30],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "belvedere_island_deck_ne",
+      "semanticId": "stepped_plaza_tile",
+      "position": [4, 5.8, -30],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "belvedere_island_deck_sw",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-4, 5.8, -26],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "belvedere_island_deck_sc",
+      "semanticId": "stepped_plaza_tile",
+      "position": [0, 5.8, -26],
+      "groundSnap": false,
+      "role": "walkable"
+    },
+    {
+      "id": "belvedere_island_deck_se",
+      "semanticId": "stepped_plaza_tile",
+      "position": [4, 5.8, -26],
+      "groundSnap": false,
+      "role": "walkable"
     },
     {
       "id": "colonnade_south_w",
@@ -348,17 +451,39 @@
       "notes": "穹顶中央日晷铜钟，敲响后点亮全庭三道错视光线"
     },
     {
-      "id": "railing_south_w",
+      "id": "railing_south_w1",
       "semanticId": "railing_2m_iron",
-      "position": [-6, 0, 10],
-      "scale": [3, 1, 1],
+      "position": [-8, 0, 10],
       "role": "prop"
     },
     {
-      "id": "railing_south_e",
+      "id": "railing_south_w2",
+      "semanticId": "railing_2m_iron",
+      "position": [-6, 0, 10],
+      "role": "prop"
+    },
+    {
+      "id": "railing_south_w3",
+      "semanticId": "railing_2m_iron",
+      "position": [-4, 0, 10],
+      "role": "prop"
+    },
+    {
+      "id": "railing_south_e1",
+      "semanticId": "railing_2m_iron",
+      "position": [4, 0, 10],
+      "role": "prop"
+    },
+    {
+      "id": "railing_south_e2",
       "semanticId": "railing_2m_iron",
       "position": [6, 0, 10],
-      "scale": [3, 1, 1],
+      "role": "prop"
+    },
+    {
+      "id": "railing_south_e3",
+      "semanticId": "railing_2m_iron",
+      "position": [8, 0, 10],
       "role": "prop"
     },
     {

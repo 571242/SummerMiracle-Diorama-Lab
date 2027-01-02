@@ -8,32 +8,65 @@
   "boundsRadiusM": 30,
   "placements": [
     {
-      "id": "lower_wharf_west_deck",
+      "id": "lower_wharf_west_deck_n",
       "semanticId": "stepped_plaza_tile",
-      "position": [-8.0, 0, 16.0],
-      "sizeOverride": [8.0, 0.2, 14.0],
+      "position": [-8.0, 1.0, 12.5],
+      "groundSnap": false,
+      "sizeOverride": [8.0, 0.2, 7.0],
       "role": "walkable",
-      "notes": "下层西侧石砌码头主平台 (Y=1.0m)"
+      "notes": "下层西侧石砌码头主平台北段 (Y=1.0m)"
     },
     {
-      "id": "lower_wharf_east_deck",
+      "id": "lower_wharf_west_deck_s",
       "semanticId": "stepped_plaza_tile",
-      "position": [8.0, 0, 16.0],
-      "sizeOverride": [8.0, 0.2, 14.0],
+      "position": [-8.0, 1.0, 19.5],
+      "groundSnap": false,
+      "sizeOverride": [8.0, 0.2, 7.0],
       "role": "walkable",
-      "notes": "下层东侧石砌码头主平台 (Y=1.0m)"
+      "notes": "下层西侧石砌码头主平台南段 (Y=1.0m)"
     },
     {
-      "id": "lower_boarding_pier_west",
-      "semanticId": "wooden_pier_entry",
+      "id": "lower_wharf_east_deck_n",
+      "semanticId": "stepped_plaza_tile",
+      "position": [8.0, 1.0, 12.5],
+      "groundSnap": false,
+      "sizeOverride": [8.0, 0.2, 7.0],
+      "role": "walkable",
+      "notes": "下层东侧石砌码头主平台北段 (Y=1.0m)"
+    },
+    {
+      "id": "lower_wharf_east_deck_s",
+      "semanticId": "stepped_plaza_tile",
+      "position": [8.0, 1.0, 19.5],
+      "groundSnap": false,
+      "sizeOverride": [8.0, 0.2, 7.0],
+      "role": "walkable",
+      "notes": "下层东侧石砌码头主平台南段 (Y=1.0m)"
+    },
+    {
+      "id": "lower_boarding_pier_west_n",
+      "semanticId": "boardwalk_2m",
+      "position": [-4.5, 0, 11.0],
+      "role": "walkable",
+      "notes": "木舟停泊登船栈桥北段"
+    },
+    {
+      "id": "lower_boarding_pier_west_m",
+      "semanticId": "boardwalk_2m",
       "position": [-4.5, 0, 13.0],
-      "sizeOverride": [2.0, 0.24, 6.0],
       "role": "walkable",
-      "notes": "木舟停泊登船栈桥"
+      "notes": "木舟停泊登船栈桥中段"
+    },
+    {
+      "id": "lower_boarding_pier_west_s",
+      "semanticId": "boardwalk_2m",
+      "position": [-4.5, 0, 15.0],
+      "role": "walkable",
+      "notes": "木舟停泊登船栈桥南段"
     },
     {
       "id": "west_towpath_ramp",
-      "semanticId": "ramp_2m_05m",
+      "semanticId": "custom_stone_towpath_ramp",
       "position": [-6.5, 0, 11.0],
       "sizeOverride": [3.0, 2.8, 6.0],
       "role": "walkable",
@@ -41,51 +74,125 @@
     },
     {
       "id": "east_towpath_ramp",
-      "semanticId": "ramp_2m_05m",
+      "semanticId": "custom_stone_towpath_ramp",
       "position": [6.5, 0, 11.0],
       "sizeOverride": [3.0, 2.8, 6.0],
       "role": "walkable",
       "notes": "连接下层东码头至船闸纤道的 3m 宽石坡道"
     },
     {
-      "id": "lock_towpath_west",
-      "semanticId": "paver_2m",
-      "position": [-7.5, 0, 1.0],
-      "sizeOverride": [8.6, 0.2, 14.0],
-      "role": "walkable",
-      "notes": "船闸西侧石砌纤道 (Y=3.8m, 净宽 >= 3.0m)"
-    },
-    {
-      "id": "lock_towpath_east",
-      "semanticId": "paver_2m",
-      "position": [7.5, 0, 1.0],
-      "sizeOverride": [8.6, 0.2, 14.0],
-      "role": "walkable",
-      "notes": "船闸东侧石砌纤道与闸守小屋台地 (Y=3.8m)"
-    },
-    {
-      "id": "upper_wharf_west",
+      "id": "lock_towpath_west_n",
       "semanticId": "stepped_plaza_tile",
-      "position": [-9.0, 0, -14.0],
-      "sizeOverride": [10.0, 0.2, 16.0],
+      "position": [-7.5, 0, -2.5],
+      "sizeOverride": [8.6, 0.2, 7.0],
       "role": "walkable",
-      "notes": "上游集市西岸石砌码头 (Y=3.8m)"
+      "notes": "船闸西侧石砌纤道北段 (Y=3.8m, 净宽 >= 3.0m)"
     },
     {
-      "id": "upper_wharf_east",
+      "id": "lock_towpath_west_s",
       "semanticId": "stepped_plaza_tile",
-      "position": [9.0, 0, -14.0],
-      "sizeOverride": [10.0, 0.2, 16.0],
+      "position": [-7.5, 0, 4.5],
+      "sizeOverride": [8.6, 0.2, 7.0],
       "role": "walkable",
-      "notes": "上游集市东岸石砌码头 (Y=3.8m)"
+      "notes": "船闸西侧石砌纤道南段 (Y=3.8m, 净宽 >= 3.0m)"
     },
     {
-      "id": "north_beacon_pier",
+      "id": "lock_towpath_east_n",
+      "semanticId": "stepped_plaza_tile",
+      "position": [7.5, 0, -2.5],
+      "sizeOverride": [8.6, 0.2, 7.0],
+      "role": "walkable",
+      "notes": "船闸东侧石砌纤道与闸守小屋台地北段 (Y=3.8m)"
+    },
+    {
+      "id": "lock_towpath_east_s",
+      "semanticId": "stepped_plaza_tile",
+      "position": [7.5, 0, 4.5],
+      "sizeOverride": [8.6, 0.2, 7.0],
+      "role": "walkable",
+      "notes": "船闸东侧石砌纤道与闸守小屋台地南段 (Y=3.8m)"
+    },
+    {
+      "id": "upper_wharf_west_nw",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-11.5, 0, -18.0],
+      "sizeOverride": [5.0, 0.2, 8.0],
+      "role": "walkable",
+      "notes": "上游集市西岸石砌码头西北段 (Y=3.8m)"
+    },
+    {
+      "id": "upper_wharf_west_ne",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-6.5, 0, -18.0],
+      "sizeOverride": [5.0, 0.2, 8.0],
+      "role": "walkable"
+    },
+    {
+      "id": "upper_wharf_west_sw",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-11.5, 0, -10.0],
+      "sizeOverride": [5.0, 0.2, 8.0],
+      "role": "walkable"
+    },
+    {
+      "id": "upper_wharf_west_se",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-6.5, 0, -10.0],
+      "sizeOverride": [5.0, 0.2, 8.0],
+      "role": "walkable"
+    },
+    {
+      "id": "upper_wharf_east_nw",
+      "semanticId": "stepped_plaza_tile",
+      "position": [6.5, 0, -18.0],
+      "sizeOverride": [5.0, 0.2, 8.0],
+      "role": "walkable",
+      "notes": "上游集市东岸石砌码头西北段 (Y=3.8m)"
+    },
+    {
+      "id": "upper_wharf_east_ne",
+      "semanticId": "stepped_plaza_tile",
+      "position": [11.5, 0, -18.0],
+      "sizeOverride": [5.0, 0.2, 8.0],
+      "role": "walkable"
+    },
+    {
+      "id": "upper_wharf_east_sw",
+      "semanticId": "stepped_plaza_tile",
+      "position": [6.5, 0, -10.0],
+      "sizeOverride": [5.0, 0.2, 8.0],
+      "role": "walkable"
+    },
+    {
+      "id": "upper_wharf_east_se",
+      "semanticId": "stepped_plaza_tile",
+      "position": [11.5, 0, -10.0],
+      "sizeOverride": [5.0, 0.2, 8.0],
+      "role": "walkable"
+    },
+    {
+      "id": "north_beacon_pier_w",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-7.5, 0, -24.0],
+      "sizeOverride": [7.0, 0.2, 6.0],
+      "role": "walkable",
+      "notes": "北端港湾灯塔终章码头西段 (Y=3.8m)"
+    },
+    {
+      "id": "north_beacon_pier_c",
       "semanticId": "stepped_plaza_tile",
       "position": [0.0, 0, -24.0],
-      "sizeOverride": [22.0, 0.2, 6.0],
+      "sizeOverride": [8.0, 0.2, 6.0],
       "role": "walkable",
-      "notes": "北端港湾灯塔终章码头 (Y=3.8m)"
+      "notes": "北端港湾灯塔终章码头中段 (Y=3.8m)"
+    },
+    {
+      "id": "north_beacon_pier_e",
+      "semanticId": "stepped_plaza_tile",
+      "position": [7.5, 0, -24.0],
+      "sizeOverride": [7.0, 0.2, 6.0],
+      "role": "walkable",
+      "notes": "北端港湾灯塔终章码头东段 (Y=3.8m)"
     },
     {
       "id": "lock_keeper_cottage",
@@ -275,6 +382,16 @@
       "purpose": "覆盖运河与石砌码头的轻量化斜向雨丝氛围层，衬托阴雨海滨冷色调与暖窗灯对比",
       "styleNotes": "低面半透明微斜雨丝条带，支持 SwiftShader 稳定流畅渲染",
       "godotPipelineHint": "godot_shader_vfx",
+      "priority": "medium"
+    },
+    {
+      "semanticId": "custom_stone_towpath_ramp",
+      "name": "运河船闸石砌纤道坡道 (Stone Towpath Ramp)",
+      "category": "arch",
+      "approxSizeM": [3.0, 2.8, 6.0],
+      "purpose": "连接下层码头（Y=1.0m）与船闸纤道（Y=3.8m）的 3.0m 净宽斜坡石道，匹配 2.8m 高差",
+      "styleNotes": "湿润花岗岩条石侧墙与防滑斜坡踏面，与码头石灰岩压顶齐平",
+      "godotPipelineHint": "blender_glb",
       "priority": "medium"
     }
   ]
