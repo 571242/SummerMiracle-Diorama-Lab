@@ -219,7 +219,14 @@ const d18HeliodonMonastery: DioramaModule = {
       't2_terrace_w',
       't2_terrace_c',
       't2_terrace_e',
-      't3_lookout_deck_c',
+      't3_lookout_deck_n_w2',
+      't3_lookout_deck_n_w1',
+      't3_lookout_deck_n_e1',
+      't3_lookout_deck_n_e2',
+      't3_lookout_deck_s_w2',
+      't3_lookout_deck_s_w1',
+      't3_lookout_deck_s_e1',
+      't3_lookout_deck_s_e2',
       'sanctuary_astrolabe_altar',
       'sanctuary_astrolabe_orb'
     ];

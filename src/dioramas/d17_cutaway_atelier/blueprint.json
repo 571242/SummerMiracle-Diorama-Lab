@@ -8,24 +8,124 @@
   "boundsRadiusM": 24,
   "placements": [
     {
-      "id": "courtyard_plaza_center",
+      "id": "courtyard_plaza_r0_c0",
       "semanticId": "stepped_plaza_tile",
-      "position": [0, -0.2, 8],
-      "sizeOverride": [16.0, 0.2, 12.0],
+      "position": [-6, -0.2, 4],
       "role": "walkable",
       "notes": "联排工坊南侧石板街区广场"
     },
     {
-      "id": "atelier_ground_slab",
+      "id": "courtyard_plaza_r0_c1",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-2, -0.2, 4],
+      "role": "walkable"
+    },
+    {
+      "id": "courtyard_plaza_r0_c2",
+      "semanticId": "stepped_plaza_tile",
+      "position": [2, -0.2, 4],
+      "role": "walkable"
+    },
+    {
+      "id": "courtyard_plaza_r0_c3",
+      "semanticId": "stepped_plaza_tile",
+      "position": [6, -0.2, 4],
+      "role": "walkable"
+    },
+    {
+      "id": "courtyard_plaza_r1_c0",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-6, -0.2, 8],
+      "role": "walkable"
+    },
+    {
+      "id": "courtyard_plaza_r1_c1",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-2, -0.2, 8],
+      "role": "walkable"
+    },
+    {
+      "id": "courtyard_plaza_r1_c2",
+      "semanticId": "stepped_plaza_tile",
+      "position": [2, -0.2, 8],
+      "role": "walkable"
+    },
+    {
+      "id": "courtyard_plaza_r1_c3",
+      "semanticId": "stepped_plaza_tile",
+      "position": [6, -0.2, 8],
+      "role": "walkable"
+    },
+    {
+      "id": "courtyard_plaza_r2_c0",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-6, -0.2, 12],
+      "role": "walkable"
+    },
+    {
+      "id": "courtyard_plaza_r2_c1",
+      "semanticId": "stepped_plaza_tile",
+      "position": [-2, -0.2, 12],
+      "role": "walkable"
+    },
+    {
+      "id": "courtyard_plaza_r2_c2",
+      "semanticId": "stepped_plaza_tile",
+      "position": [2, -0.2, 12],
+      "role": "walkable"
+    },
+    {
+      "id": "courtyard_plaza_r2_c3",
+      "semanticId": "stepped_plaza_tile",
+      "position": [6, -0.2, 12],
+      "role": "walkable"
+    },
+    {
+      "id": "atelier_ground_slab_nw",
       "semanticId": "paver_2m",
-      "position": [0, -0.2, 0],
-      "sizeOverride": [12.0, 0.2, 8.0],
+      "position": [-4, -0.2, -2],
+      "scale": [2, 1, 2],
       "role": "walkable",
       "notes": "底层（Y=0m）制图室地面基础板"
     },
     {
-      "id": "load_column_nw_f1",
+      "id": "atelier_ground_slab_nc",
       "semanticId": "paver_2m",
+      "position": [0, -0.2, -2],
+      "scale": [2, 1, 2],
+      "role": "walkable"
+    },
+    {
+      "id": "atelier_ground_slab_ne",
+      "semanticId": "paver_2m",
+      "position": [4, -0.2, -2],
+      "scale": [2, 1, 2],
+      "role": "walkable"
+    },
+    {
+      "id": "atelier_ground_slab_sw",
+      "semanticId": "paver_2m",
+      "position": [-4, -0.2, 2],
+      "scale": [2, 1, 2],
+      "role": "walkable"
+    },
+    {
+      "id": "atelier_ground_slab_sc",
+      "semanticId": "paver_2m",
+      "position": [0, -0.2, 2],
+      "scale": [2, 1, 2],
+      "role": "walkable"
+    },
+    {
+      "id": "atelier_ground_slab_se",
+      "semanticId": "paver_2m",
+      "position": [4, -0.2, 2],
+      "scale": [2, 1, 2],
+      "role": "walkable"
+    },
+    {
+      "id": "load_column_nw_f1",
+      "semanticId": "custom_atelier_masonry_column",
       "position": [-5, 0, -3],
       "sizeOverride": [1.0, 3.0, 1.0],
       "role": "walkable",
@@ -33,7 +133,7 @@
     },
     {
       "id": "load_column_ne_f1",
-      "semanticId": "paver_2m",
+      "semanticId": "custom_atelier_masonry_column",
       "position": [5, 0, -3],
       "sizeOverride": [1.0, 3.0, 1.0],
       "role": "walkable",
@@ -41,51 +141,174 @@
     },
     {
       "id": "load_core_f1",
-      "semanticId": "paver_2m",
+      "semanticId": "custom_atelier_masonry_core",
       "position": [0, 0, 0],
       "sizeOverride": [2.4, 3.0, 2.4],
       "role": "walkable",
       "notes": "一层中央砖石承重核（承托二层楼板）"
     },
     {
-      "id": "atelier_floor2_slab",
+      "id": "atelier_floor2_slab_nw",
       "semanticId": "boardwalk_2m",
-      "position": [0, 2.8, 0],
-      "sizeOverride": [12.0, 0.2, 8.0],
+      "position": [-4, 2.8, -2],
+      "scale": [2, 1, 2],
+      "floating": true,
       "role": "walkable",
       "notes": "二层（Y=3.0m）木梁楼板与抽屉导轨框架"
     },
     {
+      "id": "atelier_floor2_slab_nc",
+      "semanticId": "boardwalk_2m",
+      "position": [0, 2.8, -2],
+      "scale": [2, 1, 2],
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "atelier_floor2_slab_ne",
+      "semanticId": "boardwalk_2m",
+      "position": [4, 2.8, -2],
+      "scale": [2, 1, 2],
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "atelier_floor2_slab_sw",
+      "semanticId": "boardwalk_2m",
+      "position": [-4, 2.8, 2],
+      "scale": [2, 1, 2],
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "atelier_floor2_slab_sc",
+      "semanticId": "boardwalk_2m",
+      "position": [0, 2.8, 2],
+      "scale": [2, 1, 2],
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "atelier_floor2_slab_se",
+      "semanticId": "boardwalk_2m",
+      "position": [4, 2.8, 2],
+      "scale": [2, 1, 2],
+      "floating": true,
+      "role": "walkable"
+    },
+    {
       "id": "load_core_f2",
-      "semanticId": "paver_2m",
+      "semanticId": "custom_atelier_masonry_core",
       "position": [0, 3.0, 0],
       "sizeOverride": [2.4, 3.0, 2.4],
       "role": "walkable",
       "notes": "二层中央砖石承重核（承托三层楼板）"
     },
     {
-      "id": "atelier_floor3_slab",
+      "id": "atelier_floor3_slab_nw",
       "semanticId": "boardwalk_2m",
-      "position": [0, 5.8, 0],
-      "sizeOverride": [12.0, 0.2, 8.0],
+      "position": [-4, 5.8, -2],
+      "scale": [2, 1, 2],
+      "floating": true,
       "role": "walkable",
       "notes": "三层阁楼（Y=6.0m）工坊楼板"
     },
     {
+      "id": "atelier_floor3_slab_nc",
+      "semanticId": "boardwalk_2m",
+      "position": [0, 5.8, -2],
+      "scale": [2, 1, 2],
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "atelier_floor3_slab_ne",
+      "semanticId": "boardwalk_2m",
+      "position": [4, 5.8, -2],
+      "scale": [2, 1, 2],
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "atelier_floor3_slab_sw",
+      "semanticId": "boardwalk_2m",
+      "position": [-4, 5.8, 2],
+      "scale": [2, 1, 2],
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "atelier_floor3_slab_sc",
+      "semanticId": "boardwalk_2m",
+      "position": [0, 5.8, 2],
+      "scale": [2, 1, 2],
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "atelier_floor3_slab_se",
+      "semanticId": "boardwalk_2m",
+      "position": [4, 5.8, 2],
+      "scale": [2, 1, 2],
+      "floating": true,
+      "role": "walkable"
+    },
+    {
       "id": "load_core_f3",
-      "semanticId": "paver_2m",
+      "semanticId": "custom_atelier_masonry_core",
       "position": [0, 6.0, 0],
       "sizeOverride": [2.4, 3.0, 2.4],
       "role": "walkable",
       "notes": "三层中央砖石承重核（承托屋顶观景露台）"
     },
     {
-      "id": "atelier_rooftop_terrace",
+      "id": "atelier_rooftop_terrace_nw",
       "semanticId": "boardwalk_2m",
-      "position": [0, 8.8, 0],
-      "sizeOverride": [12.0, 0.2, 8.0],
+      "position": [-4, 8.8, -2],
+      "scale": [2, 1, 2],
+      "floating": true,
       "role": "walkable",
       "notes": "屋顶观景露台（Y=9.0m，终章展开折叠围栏与采光棚）"
+    },
+    {
+      "id": "atelier_rooftop_terrace_nc",
+      "semanticId": "boardwalk_2m",
+      "position": [0, 8.8, -2],
+      "scale": [2, 1, 2],
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "atelier_rooftop_terrace_ne",
+      "semanticId": "boardwalk_2m",
+      "position": [4, 8.8, -2],
+      "scale": [2, 1, 2],
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "atelier_rooftop_terrace_sw",
+      "semanticId": "boardwalk_2m",
+      "position": [-4, 8.8, 2],
+      "scale": [2, 1, 2],
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "atelier_rooftop_terrace_sc",
+      "semanticId": "boardwalk_2m",
+      "position": [0, 8.8, 2],
+      "scale": [2, 1, 2],
+      "floating": true,
+      "role": "walkable"
+    },
+    {
+      "id": "atelier_rooftop_terrace_se",
+      "semanticId": "boardwalk_2m",
+      "position": [4, 8.8, 2],
+      "scale": [2, 1, 2],
+      "floating": true,
+      "role": "walkable"
     },
     {
       "id": "hinged_facade_left",
@@ -142,7 +365,7 @@
     },
     {
       "id": "stair_f1_b_base",
-      "semanticId": "paver_2m",
+      "semanticId": "custom_atelier_stair_plinth",
       "position": [5, 0, 0],
       "sizeOverride": [2.0, 1.0, 2.0],
       "role": "walkable",
@@ -158,7 +381,7 @@
     },
     {
       "id": "stair_f1_c_base",
-      "semanticId": "paver_2m",
+      "semanticId": "custom_atelier_stair_plinth",
       "position": [5, 0, -2],
       "sizeOverride": [2.0, 2.0, 2.0],
       "role": "walkable",
@@ -182,7 +405,7 @@
     },
     {
       "id": "stair_f2_b_base",
-      "semanticId": "paver_2m",
+      "semanticId": "custom_atelier_stair_plinth",
       "position": [-5, 3.0, 0],
       "sizeOverride": [2.0, 1.0, 2.0],
       "role": "walkable",
@@ -198,7 +421,7 @@
     },
     {
       "id": "stair_f2_c_base",
-      "semanticId": "paver_2m",
+      "semanticId": "custom_atelier_stair_plinth",
       "position": [-5, 3.0, 2],
       "sizeOverride": [2.0, 2.0, 2.0],
       "role": "walkable",
@@ -222,7 +445,7 @@
     },
     {
       "id": "stair_f3_b_base",
-      "semanticId": "paver_2m",
+      "semanticId": "custom_atelier_stair_plinth",
       "position": [5, 6.0, 0],
       "sizeOverride": [2.0, 1.0, 2.0],
       "role": "walkable",
@@ -238,7 +461,7 @@
     },
     {
       "id": "stair_f3_c_base",
-      "semanticId": "paver_2m",
+      "semanticId": "custom_atelier_stair_plinth",
       "position": [5, 6.0, -2],
       "sizeOverride": [2.0, 2.0, 2.0],
       "role": "walkable",
@@ -372,6 +595,36 @@
       "styleNotes": "奶油砌石竖井外壳 + 半透明观察玻璃窗格 + 内置抛光黄铜双滑轨与分流挡板",
       "godotPipelineHint": "blender_glb",
       "priority": "high"
+    },
+    {
+      "semanticId": "custom_atelier_masonry_column",
+      "name": "工坊砖石承重方柱",
+      "category": "arch",
+      "approxSizeM": [1.0, 3.0, 1.0],
+      "purpose": "一层转角 3.0m 标准层高砖石承重方柱，承托二层木梁楼板并与剖面墙体对齐",
+      "styleNotes": "奶油灰岩砌石柱身与底座倒角压顶，匹配工坊砖石立面色盘",
+      "godotPipelineHint": "blender_glb",
+      "priority": "medium"
+    },
+    {
+      "semanticId": "custom_atelier_masonry_core",
+      "name": "工坊中央砖石承重核",
+      "category": "arch",
+      "approxSizeM": [2.4, 3.0, 2.4],
+      "purpose": "贯穿一至三层的中央 2.4m x 3.0m x 2.4m 砖石核心筒节段，承托各层楼板与屋顶露台",
+      "styleNotes": "奶油砌石核心墙与暖橡木托梁支座，与剖面工坊室内结构一致",
+      "godotPipelineHint": "blender_glb",
+      "priority": "medium"
+    },
+    {
+      "semanticId": "custom_atelier_stair_plinth",
+      "name": "工坊楼梯砖石阶梯基座",
+      "category": "arch",
+      "approxSizeM": [2.0, 1.0, 2.0],
+      "purpose": "承托标准 2m 楼梯高架段的砌石实体基座（1.0m/2.0m 阶差），避免拉伸地砖占位",
+      "styleNotes": "奶油石灰岩砌块基座，顶面平整对齐 stair_2m_1m 底部枢轴",
+      "godotPipelineHint": "blender_glb",
+      "priority": "medium"
     }
   ]
 }
