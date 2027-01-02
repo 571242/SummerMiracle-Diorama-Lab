@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { LOFI_SUMMER_PALETTE } from './palette';
+import { createCustomAssetBuilders } from './custom-assets';
 import type {
   AssetCatalogEntry,
   AssetToolkit,
@@ -877,6 +878,7 @@ export function createAssetToolkit(materials: MaterialToolkit): AssetToolkit {
     createRoofSection,
     createAwning,
     createRailing,
-    createSignpost
+    createSignpost,
+    ...createCustomAssetBuilders(materials)
   };
 }

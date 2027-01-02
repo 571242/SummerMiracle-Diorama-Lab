@@ -125,10 +125,7 @@ export const d20ChronoFlashlight: DioramaModule = {
 
     // === Grounded Terraces & Coastal Sea ===
     const stoneMat = ctx.materials.matte(CHRONO_COLORS.limestone, { surface: 'stone' });
-    const cliffMat = ctx.materials.toon(0x8a877d, { surface: 'stone' });
     const waterMat = ctx.materials.water(0x3a88a8, 0.86, { surface: 'water' });
-    const brassMat = ctx.materials.matte(CHRONO_COLORS.brass);
-    const ironMat = ctx.materials.matte(CHRONO_COLORS.iron);
     const oakMat = ctx.materials.toon(CHRONO_COLORS.oak, { surface: 'timber' });
 
     const seaMesh = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), waterMat);
@@ -144,14 +141,19 @@ export const d20ChronoFlashlight: DioramaModule = {
       w: number,
       topY: number,
       d: number,
-      mat: THREE.Material
+      colorHex: number
     ) => {
       const h = topY + 1.2;
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-      mesh.position.set(cx, topY - h / 2, cz);
-      mesh.receiveShadow = true;
-      mesh.castShadow = true;
-      root.add(mesh);
+      const deck = ctx.assets.createQuayDeck({
+        width: w,
+        height: h,
+        depth: d,
+        color: colorHex,
+        copingColor: CHRONO_COLORS.limestone,
+        style: 'quay'
+      });
+      deck.position.set(cx, topY - h, cz);
+      root.add(deck);
       ctx.collision?.addWalkable({
         id,
         kind: 'box',
@@ -161,11 +163,11 @@ export const d20ChronoFlashlight: DioramaModule = {
     };
 
     // Tier 1 South Promenade (Y=0)
-    addTerrace('d20_walk_tier1', 0, 16, 30, 0.0, 20, stoneMat);
+    addTerrace('d20_walk_tier1', 0, 16, 30, 0.0, 20, CHRONO_COLORS.limestone);
     // Tier 2 North Cliff Terrace (Y=3)
-    addTerrace('d20_walk_tier2', 0, -10.5, 30, 3.0, 7.0, cliffMat);
+    addTerrace('d20_walk_tier2', 0, -10.5, 30, 3.0, 7.0, 0x8a877d);
     // Tier 3 Sanctuary & Lighthouse Terrace (Y=6)
-    addTerrace('d20_walk_tier3', 0, -28, 30, 6.0, 16.0, stoneMat);
+    addTerrace('d20_walk_tier3', 0, -28, 30, 6.0, 16.0, CHRONO_COLORS.limestone);
 
     // West Stairway Tier 2 -> Tier 3 (locked until Beat 3 counterweight pulled)
     const westStairBlockerId = 'd20_west_stair_gate_blocker';
@@ -202,55 +204,32 @@ export const d20ChronoFlashlight: DioramaModule = {
     root.add(stoneWallOccluder);
     occluderObjects.push(stoneWallOccluder);
 
-    // === Helper: Frozen Amber Halo ===
-    const createFreezeHalo = (radius: number, height: number): THREE.Mesh => {
-      const halo = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius, radius, height, 14, 1, true),
-        new THREE.MeshBasicMaterial({
-          color: CHRONO_COLORS.amberGlow,
-          wireframe: true,
-          transparent: true,
-          opacity: 0.72
-        })
-      );
-      halo.visible = false;
-      return halo;
-    };
-
     // === BEAT 1: Tidal Crushing Sluice Gate (z = 12) ===
-    const gate1Group = new THREE.Group();
+    const gate1Handle = ctx.assets.createChronoDualGate({
+      width: 5.9,
+      height: 4.6,
+      depth: 1.3,
+      hasLintel: true,
+      stoneColor: CHRONO_COLORS.limestone,
+      ironColor: CHRONO_COLORS.iron,
+      sealColor: 0xd96b5c,
+      haloColor: CHRONO_COLORS.amberGlow
+    });
+    const gate1Group = gate1Handle.group;
     gate1Group.position.set(0, 0, 12);
     root.add(gate1Group);
+    const gate1Leaf = gate1Handle.leaf;
+    const gate1Halo = gate1Handle.halo;
+    const gate1LockOrb = gate1Handle.seal;
+    const gate1LockOrbMat = gate1Handle.sealMat;
 
     for (const side of [-2.4, 2.4]) {
-      const pier = new THREE.Mesh(new THREE.BoxGeometry(1.1, 4.6, 1.3), stoneMat);
-      pier.position.set(side, 2.3, 0);
-      pier.castShadow = true;
-      gate1Group.add(pier);
       ctx.collision?.addBlocker({
         id: `d20_gate1_pier_${side < 0 ? 'w' : 'e'}`,
         center: [side, 0, 12],
         size: [1.1, 4.6, 1.3]
       });
     }
-    const gate1Lintel = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.9, 1.4), stoneMat);
-    gate1Lintel.position.set(0, 4.8, 0);
-    gate1Group.add(gate1Lintel);
-
-    const gate1Leaf = new THREE.Mesh(new THREE.BoxGeometry(3.6, 3.6, 0.45), ironMat);
-    gate1Leaf.position.set(0, 1.8, 0);
-    gate1Leaf.castShadow = true;
-    gate1Group.add(gate1Leaf);
-
-    const gate1Halo = createFreezeHalo(2.1, 3.8);
-    gate1Halo.position.set(0, 2.0, 0);
-    gate1Group.add(gate1Halo);
-
-    const gate1LockOrbMat = ctx.materials.glow(0xd96b5c, 1.1);
-    const gate1LockOrb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), gate1LockOrbMat);
-    gate1LockOrb.position.set(0, 4.8, 0.8);
-    gate1Group.add(gate1LockOrb);
-
     ctx.collision?.addBlocker({
       id: 'd20_gate1_leaf_blocker',
       center: [0, 0, 12],
@@ -258,31 +237,19 @@ export const d20ChronoFlashlight: DioramaModule = {
     });
 
     // === BEAT 2: Giant Brass Pendulum Carrier & Lowerable Timber Gangway ===
-    const pendulumPivot = new THREE.Group();
-    pendulumPivot.position.set(0, 9.2, -1.0);
-    root.add(pendulumPivot);
-
-    const pendulumArm = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 7.2, 10), brassMat);
-    pendulumArm.position.set(0, -3.6, 0);
-    pendulumPivot.add(pendulumArm);
-
-    const pendulumDeck = new THREE.Group();
-    pendulumDeck.position.set(0, -7.2, 0);
-    pendulumPivot.add(pendulumDeck);
-
-    const pendulumPlate = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.35, 2.6), oakMat);
-    pendulumPlate.castShadow = true;
-    pendulumPlate.receiveShadow = true;
-    pendulumDeck.add(pendulumPlate);
-
-    const pendulumRing = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.1, 8, 20), brassMat);
-    pendulumRing.rotation.x = Math.PI / 2;
-    pendulumRing.position.y = 0.25;
-    pendulumDeck.add(pendulumRing);
-
-    const pendulumHalo = createFreezeHalo(2.0, 2.0);
-    pendulumHalo.position.y = 0.8;
-    pendulumDeck.add(pendulumHalo);
+    const pendulumHandle = ctx.assets.createChronoPendulumBridge({
+      armLength: 7.2,
+      deckWidth: 3.4,
+      deckDepth: 2.6,
+      grounded: false,
+      brassColor: CHRONO_COLORS.brass,
+      oakColor: CHRONO_COLORS.oak,
+      haloColor: CHRONO_COLORS.amberGlow
+    });
+    pendulumHandle.group.position.set(0, 9.2, -1.0);
+    root.add(pendulumHandle.group);
+    const pendulumPivot = pendulumHandle.pivot;
+    const pendulumHalo = pendulumHandle.halo;
 
     // Lowerable timber gangway bridge (at x=4, z=-7..6)
     const gangwayPivot = new THREE.Group();
@@ -307,28 +274,21 @@ export const d20ChronoFlashlight: DioramaModule = {
     });
 
     // === BEAT 3: Dynamic Waterfall -> Frozen Amber Ice-Stair ===
-    const waterfallGroup = new THREE.Group();
+    const waterfallHandle = ctx.assets.createChronoWaterfallStair({
+      width: 2.8,
+      height: 3.0,
+      depth: 6.0,
+      stepCount: 6,
+      waterColor: CHRONO_COLORS.waterFlow,
+      emissiveColor: 0x2a6a8a,
+      haloColor: CHRONO_COLORS.amberGlow
+    });
+    const waterfallGroup = waterfallHandle.group;
     waterfallGroup.position.set(8, 3.0, -17.0);
     root.add(waterfallGroup);
-
-    const waterfallMat = ctx.materials.toon(CHRONO_COLORS.waterFlow, {
-      transparent: true,
-      opacity: 0.72,
-      emissive: 0x2a6a8a,
-      emissiveIntensity: 0.35
-    });
-    const waterfallSteps: THREE.Mesh[] = [];
-    for (let i = 0; i < 6; i++) {
-      const step = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.48, 1.05), waterfallMat);
-      step.position.set(0, 0.25 + i * 0.5, 2.5 - i * 1.0);
-      step.castShadow = true;
-      step.receiveShadow = true;
-      waterfallGroup.add(step);
-      waterfallSteps.push(step);
-    }
-    const waterfallHalo = createFreezeHalo(2.3, 3.6);
-    waterfallHalo.position.set(0, 1.8, 0);
-    waterfallGroup.add(waterfallHalo);
+    const waterfallMat = waterfallHandle.waterMat;
+    const waterfallSteps = waterfallHandle.steps;
+    const waterfallHalo = waterfallHandle.halo;
 
     ctx.collision?.addWalkable({
       id: 'd20_walk_waterfall_stair',
@@ -340,47 +300,30 @@ export const d20ChronoFlashlight: DioramaModule = {
     });
 
     // === BEAT 4: Central Prism Stand & Twin Rebounding Sanctuary Gates ===
-    const prismGroup = new THREE.Group();
+    const prismHandle = ctx.assets.createChronoPrismStand({
+      stoneColor: CHRONO_COLORS.limestone,
+      crystalColor: CHRONO_COLORS.prismCrystal,
+      haloColor: CHRONO_COLORS.amberGlow
+    });
+    const prismGroup = prismHandle.group;
     prismGroup.position.set(0, 6.0, -24.0);
     root.add(prismGroup);
-
-    const prismPlinth = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 1.2, 8), stoneMat);
-    prismPlinth.position.y = 0.6;
-    prismPlinth.castShadow = true;
-    prismGroup.add(prismPlinth);
-
-    const prismCrystalMat = ctx.materials.glass(CHRONO_COLORS.prismCrystal, 0.82);
-    const prismCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), prismCrystalMat);
-    prismCrystal.position.y = 1.75;
-    prismGroup.add(prismCrystal);
-
-    const prismHalo = createFreezeHalo(1.15, 2.2);
-    prismHalo.position.y = 1.3;
-    prismGroup.add(prismHalo);
+    const prismCrystal = prismHandle.crystal;
+    const prismHalo = prismHandle.halo;
 
     const buildDualGate = (xPos: number, idPrefix: string) => {
-      const g = new THREE.Group();
-      g.position.set(xPos, 6.0, -28.0);
-      root.add(g);
-
-      for (const s of [-1.8, 1.8]) {
-        const p = new THREE.Mesh(new THREE.BoxGeometry(0.7, 3.8, 0.9), stoneMat);
-        p.position.set(s, 1.9, 0);
-        g.add(p);
-      }
-      const leaf = new THREE.Mesh(new THREE.BoxGeometry(2.9, 3.2, 0.36), ironMat);
-      leaf.position.set(0, 1.6, 0);
-      leaf.castShadow = true;
-      g.add(leaf);
-
-      const sealMat = ctx.materials.glow(0xd96b5c, 1.0);
-      const seal = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), sealMat);
-      seal.position.set(0, 3.9, 0.5);
-      g.add(seal);
-
-      const halo = createFreezeHalo(1.85, 3.6);
-      halo.position.set(0, 1.9, 0);
-      g.add(halo);
+      const handle = ctx.assets.createChronoDualGate({
+        width: 4.3,
+        height: 3.8,
+        depth: 0.9,
+        hasLintel: false,
+        stoneColor: CHRONO_COLORS.limestone,
+        ironColor: CHRONO_COLORS.iron,
+        sealColor: 0xd96b5c,
+        haloColor: CHRONO_COLORS.amberGlow
+      });
+      handle.group.position.set(xPos, 6.0, -28.0);
+      root.add(handle.group);
 
       ctx.collision?.addBlocker({
         id: `${idPrefix}_blocker`,
@@ -388,7 +331,7 @@ export const d20ChronoFlashlight: DioramaModule = {
         size: [3.0, 3.4, 0.6]
       });
 
-      return { group: g, leaf, sealMat, halo };
+      return handle;
     };
 
     const dualGateLeft = buildDualGate(-7, 'd20_gate4_left');

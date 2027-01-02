@@ -292,7 +292,7 @@ describe('Godot 72-Kit Footprint & Blueprint Parser', () => {
         .join('\n')}`
     ).toEqual([]);
 
-    expect(registry.proceduralRows.length).toBe(13);
+    expect(registry.proceduralRows.length).toBe(33);
     expect(registry.customRows.length).toBeGreaterThanOrEqual(38);
     expect(registry.customIds.has('custom_wind_ribbon_stream')).toBe(true);
     expect(registry.customIds.has('custom_vinyl_sundial')).toBe(true);
@@ -349,7 +349,52 @@ describe('Godot 72-Kit Footprint & Blueprint Parser', () => {
     const partialRegistry = parseAssetRegistryMarkdown([header, sep, validRow].join('\n'));
     const partialParity = validateAssetToolkitParity(partialRegistry, toolkit);
     expect(partialParity.missingInRegistry).toContain('createTree');
-    expect(partialParity.missingInRegistry.length).toBe(13);
+    expect(partialParity.missingInRegistry.length).toBe(33);
+
+    // Verify all 18 promoted custom_* IDs and walkable deck IDs render modeled multi-part groups (not bare single-box fallbacks)
+    const promotedSemanticIds = [
+      'stepped_plaza_tile',
+      'paver_2m',
+      'wooden_pier_entry',
+      'custom_miter_lock_gate',
+      'custom_sluice_paddle_wheel',
+      'custom_wooden_canal_skiff',
+      'custom_canal_rain_sheet',
+      'custom_hinged_facade_panel',
+      'custom_sliding_floor_drawer',
+      'custom_dumbwaiter_hoist',
+      'custom_masonry_chase_track',
+      'custom_chrono_pendulum_bridge',
+      'custom_chrono_waterfall_stair',
+      'custom_chrono_prism_stand',
+      'custom_chrono_dual_gate',
+      'custom_sonar_phase_bridge',
+      'custom_harmonic_anchor_pad',
+      'custom_resonance_bronze_bell',
+      'custom_tether_pulley_anchor',
+      'custom_wind_deflector_vane',
+      'custom_updraft_ribbon_column'
+    ];
+    const promotedBlueprint: DioramaBlueprint = {
+      schemaVersion: '1.0',
+      dioramaId: 'test_promoted_builders',
+      title: 'Promoted Builders Check',
+      placements: promotedSemanticIds.map((semanticId, idx) => ({
+        id: `p_${idx}_${semanticId}`,
+        semanticId,
+        position: [idx * 4, 0, 0],
+        sizeOverride: [3.0, 2.0, 3.0]
+      })),
+      requestedAssets: []
+    };
+    const builtPromoted = buildFromBlueprint(promotedBlueprint, createMaterialToolkit(), toolkit, () => 0);
+    for (const [id, obj] of builtPromoted.objectsById.entries()) {
+      let meshCount = 0;
+      obj.traverse((child: THREE.Object3D) => {
+        if ((child as { isMesh?: boolean }).isMesh) meshCount++;
+      });
+      expect(meshCount, `Promoted blueprint placement ${id} should render a multi-part assembly, not a bare box`).toBeGreaterThanOrEqual(2);
+    }
 
     // Fails when a requestedAssets entry is absent from the custom wishlist table
     const missingBlueprint: DioramaBlueprint = {
