@@ -8,44 +8,234 @@
   "boundsRadiusM": 28,
   "placements": [
     {
-      "id": "d25_auditorium_floor",
+      "id": "d25_auditorium_floor_r0_c0",
       "semanticId": "obs_celestial_zodiac_floor_4m",
       "role": "walkable",
-      "position": [0, 0, 8],
-      "sizeOverride": [20, 0.2, 14],
-      "notes": "Main auditorium and stage apron floor deck (Y = 0.0m)"
+      "position": [-8, 0, 4.5],
+      "sizeOverride": [4, 0.2, 7],
+      "notes": "Main auditorium and stage apron floor tile (row 0, col 0; X in [-10,-6], Z in [1,8], Y = 0.0m)"
     },
     {
-      "id": "d25_backstage_deck",
+      "id": "d25_auditorium_floor_r0_c1",
       "semanticId": "obs_celestial_zodiac_floor_4m",
       "role": "walkable",
-      "position": [0, 0, -8],
-      "sizeOverride": [20, 0.2, 8],
-      "notes": "Backstage puppet deck behind the stage trapdoor gap (Y = 0.0m)"
+      "position": [-4, 0, 4.5],
+      "sizeOverride": [4, 0.2, 7],
+      "notes": "Main auditorium and stage apron floor tile (row 0, col 1; X in [-6,-2], Z in [1,8], Y = 0.0m)"
     },
     {
-      "id": "d25_flyloft_catwalk_support",
+      "id": "d25_auditorium_floor_r0_c2",
       "semanticId": "obs_celestial_zodiac_floor_4m",
       "role": "walkable",
-      "position": [-6, 0, -6],
-      "sizeOverride": [6, 3.0, 10],
-      "notes": "Structural support envelope for +3.0m backstage fly-loft catwalk (rendered as open timber gallery)"
+      "position": [0, 0, 4.5],
+      "sizeOverride": [4, 0.2, 7],
+      "notes": "Main auditorium and stage apron floor tile (row 0, col 2; X in [-2,2], Z in [1,8], Y = 0.0m)"
     },
     {
-      "id": "d25_west_gallery_support",
+      "id": "d25_auditorium_floor_r0_c3",
       "semanticId": "obs_celestial_zodiac_floor_4m",
       "role": "walkable",
-      "position": [-8, 0, 4],
-      "sizeOverride": [4, 3.0, 10],
-      "notes": "Structural support envelope for +3.0m west connecting catwalk"
+      "position": [4, 0, 4.5],
+      "sizeOverride": [4, 0.2, 7],
+      "notes": "Main auditorium and stage apron floor tile (row 0, col 3; X in [2,6], Z in [1,8], Y = 0.0m)"
     },
     {
-      "id": "d25_balcony_box_support",
+      "id": "d25_auditorium_floor_r0_c4",
       "semanticId": "obs_celestial_zodiac_floor_4m",
       "role": "walkable",
-      "position": [0, 0, 12],
-      "sizeOverride": [16, 3.0, 6],
-      "notes": "Structural support envelope for +3.0m audience balcony box"
+      "position": [8, 0, 4.5],
+      "sizeOverride": [4, 0.2, 7],
+      "notes": "Main auditorium and stage apron floor tile (row 0, col 4; X in [6,10], Z in [1,8], Y = 0.0m)"
+    },
+    {
+      "id": "d25_auditorium_floor_r1_c0",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-8, 0, 11.5],
+      "sizeOverride": [4, 0.2, 7],
+      "notes": "Main auditorium and stage apron floor tile (row 1, col 0; X in [-10,-6], Z in [8,15], Y = 0.0m)"
+    },
+    {
+      "id": "d25_auditorium_floor_r1_c1",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-4, 0, 11.5],
+      "sizeOverride": [4, 0.2, 7],
+      "notes": "Main auditorium and stage apron floor tile (row 1, col 1; X in [-6,-2], Z in [8,15], Y = 0.0m)"
+    },
+    {
+      "id": "d25_auditorium_floor_r1_c2",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [0, 0, 11.5],
+      "sizeOverride": [4, 0.2, 7],
+      "notes": "Main auditorium and stage apron floor tile (row 1, col 2; X in [-2,2], Z in [8,15], Y = 0.0m)"
+    },
+    {
+      "id": "d25_auditorium_floor_r1_c3",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [4, 0, 11.5],
+      "sizeOverride": [4, 0.2, 7],
+      "notes": "Main auditorium and stage apron floor tile (row 1, col 3; X in [2,6], Z in [8,15], Y = 0.0m)"
+    },
+    {
+      "id": "d25_auditorium_floor_r1_c4",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [8, 0, 11.5],
+      "sizeOverride": [4, 0.2, 7],
+      "notes": "Main auditorium and stage apron floor tile (row 1, col 4; X in [6,10], Z in [8,15], Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_r0_c0",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-8, 0, -10],
+      "notes": "Backstage puppet deck native 4m tile (row 0, col 0; X in [-10,-6], Z in [-12,-8], Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_r0_c1",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-4, 0, -10],
+      "notes": "Backstage puppet deck native 4m tile (row 0, col 1; X in [-6,-2], Z in [-12,-8], Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_r0_c2",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [0, 0, -10],
+      "notes": "Backstage puppet deck native 4m tile (row 0, col 2; X in [-2,2], Z in [-12,-8], Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_r0_c3",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [4, 0, -10],
+      "notes": "Backstage puppet deck native 4m tile (row 0, col 3; X in [2,6], Z in [-12,-8], Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_r0_c4",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [8, 0, -10],
+      "notes": "Backstage puppet deck native 4m tile (row 0, col 4; X in [6,10], Z in [-12,-8], Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_r1_c0",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-8, 0, -6],
+      "notes": "Backstage puppet deck native 4m tile (row 1, col 0; X in [-10,-6], Z in [-8,-4], Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_r1_c1",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-4, 0, -6],
+      "notes": "Backstage puppet deck native 4m tile (row 1, col 1; X in [-6,-2], Z in [-8,-4], Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_r1_c2",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [0, 0, -6],
+      "notes": "Backstage puppet deck native 4m tile (row 1, col 2; X in [-2,2], Z in [-8,-4], Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_r1_c3",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [4, 0, -6],
+      "notes": "Backstage puppet deck native 4m tile (row 1, col 3; X in [2,6], Z in [-8,-4], Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_r1_c4",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [8, 0, -6],
+      "notes": "Backstage puppet deck native 4m tile (row 1, col 4; X in [6,10], Z in [-8,-4], Y = 0.0m)"
+    },
+    {
+      "id": "d25_flyloft_catwalk_slab_n",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-6, 2.8, -8.5],
+      "sizeOverride": [6, 0.2, 5],
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Elevated +3.0m backstage fly-loft catwalk north slab (topY = 3.0m, X in [-9,-3], Z in [-11,-6])"
+    },
+    {
+      "id": "d25_flyloft_catwalk_slab_s",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-6, 2.8, -3.5],
+      "sizeOverride": [6, 0.2, 5],
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Elevated +3.0m backstage fly-loft catwalk south slab (topY = 3.0m, X in [-9,-3], Z in [-6,-1])"
+    },
+    {
+      "id": "d25_west_gallery_slab_n",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-8, 2.8, 1.5],
+      "sizeOverride": [4, 0.2, 5],
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Elevated +3.0m west connecting gallery north slab (topY = 3.0m, X in [-10,-6], Z in [-1,4])"
+    },
+    {
+      "id": "d25_west_gallery_slab_s",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-8, 2.8, 6.5],
+      "sizeOverride": [4, 0.2, 5],
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Elevated +3.0m west connecting gallery south slab (topY = 3.0m, X in [-10,-6], Z in [4,9])"
+    },
+    {
+      "id": "d25_balcony_box_slab_c0",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-6, 2.8, 12],
+      "sizeOverride": [4, 0.2, 6],
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Elevated +3.0m audience balcony box slab col 0 (topY = 3.0m, X in [-8,-4], Z in [9,15])"
+    },
+    {
+      "id": "d25_balcony_box_slab_c1",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-2, 2.8, 12],
+      "sizeOverride": [4, 0.2, 6],
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Elevated +3.0m audience balcony box slab col 1 (topY = 3.0m, X in [-4,0], Z in [9,15])"
+    },
+    {
+      "id": "d25_balcony_box_slab_c2",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [2, 2.8, 12],
+      "sizeOverride": [4, 0.2, 6],
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Elevated +3.0m audience balcony box slab col 2 (topY = 3.0m, X in [0,4], Z in [9,15])"
+    },
+    {
+      "id": "d25_balcony_box_slab_c3",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [6, 2.8, 12],
+      "sizeOverride": [4, 0.2, 6],
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Elevated +3.0m audience balcony box slab col 3 (topY = 3.0m, X in [4,8], Z in [9,15])"
     },
     {
       "id": "d25_spiral_stair_west",
