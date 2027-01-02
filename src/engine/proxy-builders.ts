@@ -223,6 +223,9 @@ export const CATEGORY_SURFACE_MAP: Record<ProxyCategory, SurfaceOverlayKind> = {
   cozy: 'timber',
   festival: 'timber',
   lighting: 'timber',
+  tabletop: 'plaster',
+  photo_studio: 'plaster',
+  wardrobe: 'timber',
   baseline: 'plaster'
 };
 
@@ -910,9 +913,9 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   tabletop: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const ceramicMat = materials.toon(color);
-    const trayMat = materials.toon(LOFI_SUMMER_PALETTE.oakWarm);
-    const linenMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite);
+    const ceramicMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.tabletop, overlayStrength: 0.65 });
+    const trayMat = materials.toon(LOFI_SUMMER_PALETTE.oakWarm, { surface: 'timber' });
+    const linenMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite, { surface: 'plaster', overlayStrength: 0.65 });
     const trayH = h * 0.16;
     const remainH = h - trayH;
     // Compact tray base
@@ -957,9 +960,9 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   photo_studio: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const frameMat = materials.toon(color);
-    const backdropMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite);
-    const accentMat = materials.toon(LOFI_SUMMER_PALETTE.butterYellow);
+    const frameMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.photo_studio, overlayStrength: 0.7 });
+    const backdropMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite, { surface: 'plaster', overlayStrength: 0.65 });
+    const accentMat = materials.toon(LOFI_SUMMER_PALETTE.butterYellow, { surface: 'plaster', overlayStrength: 0.7 });
     const baseH = h * 0.12;
     const frameH = h - baseH;
     const frameT = Math.min(w * 0.1, 0.12);
@@ -1010,9 +1013,9 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   wardrobe: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const rackMat = materials.toon(LOFI_SUMMER_PALETTE.oakWarm);
-    const fabricMat = materials.toon(color);
-    const mirrorMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite);
+    const rackMat = materials.toon(LOFI_SUMMER_PALETTE.oakWarm, { surface: CATEGORY_SURFACE_MAP.wardrobe });
+    const fabricMat = materials.toon(color, { surface: 'plaster', overlayStrength: 0.65 });
+    const mirrorMat = materials.toon(LOFI_SUMMER_PALETTE.linenWhite, { surface: 'plaster', overlayStrength: 0.6 });
     const baseH = h * 0.12;
     const barR = Math.min(w * 0.04, h * 0.05, d * 0.08, 0.05);
     const postH = Math.max(0.01, h - baseH - barR);
@@ -1065,10 +1068,10 @@ const CATEGORY_PROXY_BUILDERS: Partial<Record<ProxyCategory, CategoryProxyBuilde
 
   village_arch: ({ w, h, d, color, isWalkable, materials }) => {
     const g = new THREE.Group();
-    const stuccoMat = materials.toon(color);
-    const stoneMat = materials.toon(LOFI_SUMMER_PALETTE.shadowSoft);
-    const timberMat = materials.toon(LOFI_SUMMER_PALETTE.oakWarm);
-    const roofMat = materials.toon(LOFI_SUMMER_PALETTE.coralSoft);
+    const stuccoMat = materials.toon(color, { surface: CATEGORY_SURFACE_MAP.village_arch });
+    const stoneMat = materials.toon(LOFI_SUMMER_PALETTE.shadowSoft, { surface: 'stone' });
+    const timberMat = materials.toon(LOFI_SUMMER_PALETTE.oakWarm, { surface: 'timber' });
+    const roofMat = materials.toon(LOFI_SUMMER_PALETTE.coralSoft, { surface: 'stone', overlayStrength: 0.75 });
 
     // 2-tier stepped pavilion base
     const lowerBaseH = Math.min(0.24, h * 0.08);

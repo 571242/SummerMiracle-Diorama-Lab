@@ -273,9 +273,9 @@ describe('Contact Shadow Decals & Proxy PBR Surface Coverage', () => {
     expect(hasCachedContactShadowTexture()).toBe(false);
   });
 
-  it('applies explicit surface tags across all 20 proxy builders and attaches footprint-bounded contact shadows to non-walkable proxies', () => {
+  it('applies explicit surface tags across all 24 proxy builders and attaches footprint-bounded contact shadows to non-walkable proxies', () => {
     const mats = createMaterialToolkit({ qualityTier: 'standard' });
-    const all20Categories: ProxyCategory[] = [
+    const allCategories: ProxyCategory[] = [
       'fauna',
       'marina',
       'lh',
@@ -295,14 +295,18 @@ describe('Contact Shadow Decals & Proxy PBR Surface Coverage', () => {
       'atelier',
       'cozy',
       'festival',
-      'lighting'
+      'lighting',
+      'tabletop',
+      'photo_studio',
+      'wardrobe',
+      'village_arch'
     ];
 
     const w = 2.0;
     const h = 2.4;
     const d = 1.8;
 
-    for (const cat of all20Categories) {
+    for (const cat of allCategories) {
       expect(CATEGORY_SURFACE_MAP[cat], `Missing CATEGORY_SURFACE_MAP entry for ${cat}`).toBeDefined();
 
       const nonWalkable = buildCategoryProxy(cat, {
