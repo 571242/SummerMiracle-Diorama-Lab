@@ -1,0 +1,492 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d25_shadow_puppet_theater",
+  "title": "D25 · 幕后光影皮影剧场（Shadow Puppet Theater Co-op）",
+  "archetype": "custom",
+  "gridM": 2,
+  "minPassageClearanceM": 2,
+  "boundsRadiusM": 28,
+  "placements": [
+    {
+      "id": "d25_auditorium_floor_r0_c0",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-8, 0, 4.5],
+      "sizeOverride": [4, 0.2, 7],
+      "notes": "Main auditorium and stage apron floor tile (row 0, col 0; X in [-10,-6], Z in [1,8], Y = 0.0m)"
+    },
+    {
+      "id": "d25_auditorium_floor_r0_c1",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-4, 0, 4.5],
+      "sizeOverride": [4, 0.2, 7],
+      "notes": "Main auditorium and stage apron floor tile (row 0, col 1; X in [-6,-2], Z in [1,8], Y = 0.0m)"
+    },
+    {
+      "id": "d25_auditorium_floor_r0_c2",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [0, 0, 4.5],
+      "sizeOverride": [4, 0.2, 7],
+      "notes": "Main auditorium and stage apron floor tile (row 0, col 2; X in [-2,2], Z in [1,8], Y = 0.0m)"
+    },
+    {
+      "id": "d25_auditorium_floor_r0_c3",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [4, 0, 4.5],
+      "sizeOverride": [4, 0.2, 7],
+      "notes": "Main auditorium and stage apron floor tile (row 0, col 3; X in [2,6], Z in [1,8], Y = 0.0m)"
+    },
+    {
+      "id": "d25_auditorium_floor_r0_c4",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [8, 0, 4.5],
+      "sizeOverride": [4, 0.2, 7],
+      "notes": "Main auditorium and stage apron floor tile (row 0, col 4; X in [6,10], Z in [1,8], Y = 0.0m)"
+    },
+    {
+      "id": "d25_auditorium_floor_r1_c0",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-8, 0, 11.5],
+      "sizeOverride": [4, 0.2, 7],
+      "notes": "Main auditorium and stage apron floor tile (row 1, col 0; X in [-10,-6], Z in [8,15], Y = 0.0m)"
+    },
+    {
+      "id": "d25_auditorium_floor_r1_c1",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-4, 0, 11.5],
+      "sizeOverride": [4, 0.2, 7],
+      "notes": "Main auditorium and stage apron floor tile (row 1, col 1; X in [-6,-2], Z in [8,15], Y = 0.0m)"
+    },
+    {
+      "id": "d25_auditorium_floor_r1_c2",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [0, 0, 11.5],
+      "sizeOverride": [4, 0.2, 7],
+      "notes": "Main auditorium and stage apron floor tile (row 1, col 2; X in [-2,2], Z in [8,15], Y = 0.0m)"
+    },
+    {
+      "id": "d25_auditorium_floor_r1_c3",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [4, 0, 11.5],
+      "sizeOverride": [4, 0.2, 7],
+      "notes": "Main auditorium and stage apron floor tile (row 1, col 3; X in [2,6], Z in [8,15], Y = 0.0m)"
+    },
+    {
+      "id": "d25_auditorium_floor_r1_c4",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [8, 0, 11.5],
+      "sizeOverride": [4, 0.2, 7],
+      "notes": "Main auditorium and stage apron floor tile (row 1, col 4; X in [6,10], Z in [8,15], Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_r0_c0",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-8, 0, -10],
+      "notes": "Backstage puppet deck native 4m tile (row 0, col 0; X in [-10,-6], Z in [-12,-8], Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_r0_c1",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-4, 0, -10],
+      "notes": "Backstage puppet deck native 4m tile (row 0, col 1; X in [-6,-2], Z in [-12,-8], Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_r0_c2",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [0, 0, -10],
+      "notes": "Backstage puppet deck native 4m tile (row 0, col 2; X in [-2,2], Z in [-12,-8], Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_r0_c3",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [4, 0, -10],
+      "notes": "Backstage puppet deck native 4m tile (row 0, col 3; X in [2,6], Z in [-12,-8], Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_r0_c4",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [8, 0, -10],
+      "notes": "Backstage puppet deck native 4m tile (row 0, col 4; X in [6,10], Z in [-12,-8], Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_r1_c0",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-8, 0, -6],
+      "notes": "Backstage puppet deck native 4m tile (row 1, col 0; X in [-10,-6], Z in [-8,-4], Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_r1_c1",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-4, 0, -6],
+      "notes": "Backstage puppet deck native 4m tile (row 1, col 1; X in [-6,-2], Z in [-8,-4], Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_r1_c2",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [0, 0, -6],
+      "notes": "Backstage puppet deck native 4m tile (row 1, col 2; X in [-2,2], Z in [-8,-4], Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_r1_c3",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [4, 0, -6],
+      "notes": "Backstage puppet deck native 4m tile (row 1, col 3; X in [2,6], Z in [-8,-4], Y = 0.0m)"
+    },
+    {
+      "id": "d25_backstage_deck_r1_c4",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [8, 0, -6],
+      "notes": "Backstage puppet deck native 4m tile (row 1, col 4; X in [6,10], Z in [-8,-4], Y = 0.0m)"
+    },
+    {
+      "id": "d25_flyloft_catwalk_slab_n",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-6, 2.8, -8.5],
+      "sizeOverride": [6, 0.2, 5],
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Elevated +3.0m backstage fly-loft catwalk north slab (topY = 3.0m, X in [-9,-3], Z in [-11,-6])"
+    },
+    {
+      "id": "d25_flyloft_catwalk_slab_s",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-6, 2.8, -3.5],
+      "sizeOverride": [6, 0.2, 5],
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Elevated +3.0m backstage fly-loft catwalk south slab (topY = 3.0m, X in [-9,-3], Z in [-6,-1])"
+    },
+    {
+      "id": "d25_west_gallery_slab_n",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-8, 2.8, 1.5],
+      "sizeOverride": [4, 0.2, 5],
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Elevated +3.0m west connecting gallery north slab (topY = 3.0m, X in [-10,-6], Z in [-1,4])"
+    },
+    {
+      "id": "d25_west_gallery_slab_s",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-8, 2.8, 6.5],
+      "sizeOverride": [4, 0.2, 5],
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Elevated +3.0m west connecting gallery south slab (topY = 3.0m, X in [-10,-6], Z in [4,9])"
+    },
+    {
+      "id": "d25_balcony_box_slab_c0",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-6, 2.8, 12],
+      "sizeOverride": [4, 0.2, 6],
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Elevated +3.0m audience balcony box slab col 0 (topY = 3.0m, X in [-8,-4], Z in [9,15])"
+    },
+    {
+      "id": "d25_balcony_box_slab_c1",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [-2, 2.8, 12],
+      "sizeOverride": [4, 0.2, 6],
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Elevated +3.0m audience balcony box slab col 1 (topY = 3.0m, X in [-4,0], Z in [9,15])"
+    },
+    {
+      "id": "d25_balcony_box_slab_c2",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [2, 2.8, 12],
+      "sizeOverride": [4, 0.2, 6],
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Elevated +3.0m audience balcony box slab col 2 (topY = 3.0m, X in [0,4], Z in [9,15])"
+    },
+    {
+      "id": "d25_balcony_box_slab_c3",
+      "semanticId": "obs_celestial_zodiac_floor_4m",
+      "role": "walkable",
+      "position": [6, 2.8, 12],
+      "sizeOverride": [4, 0.2, 6],
+      "groundSnap": false,
+      "floating": true,
+      "notes": "Elevated +3.0m audience balcony box slab col 3 (topY = 3.0m, X in [4,8], Z in [9,15])"
+    },
+    {
+      "id": "d25_spiral_stair_west",
+      "semanticId": "bookcafe_iron_spiral_stair",
+      "role": "walkable",
+      "position": [-8, 0, -10],
+      "rotationYDeg": 0,
+      "notes": "Iron spiral stair connecting backstage floor to +3.0m fly-loft catwalk"
+    },
+    {
+      "id": "d25_east_balcony_stair_low",
+      "semanticId": "stair_2m_1m",
+      "role": "walkable",
+      "position": [8, 0, 6],
+      "rotationYDeg": 180,
+      "notes": "East stairway lower flight toward audience balcony box"
+    },
+    {
+      "id": "d25_flyloft_rail_south",
+      "semanticId": "obs_curved_balcony_rail_4m",
+      "role": "prop",
+      "position": [-4, 3.0, -4],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "notes": "Fly-loft catwalk safety railing overlooking the stage"
+    },
+    {
+      "id": "d25_balcony_rail_west",
+      "semanticId": "obs_curved_balcony_rail_4m",
+      "role": "prop",
+      "position": [-4, 3.0, 9.5],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "notes": "Audience balcony box west railing overlooking auditorium"
+    },
+    {
+      "id": "d25_balcony_rail_east",
+      "semanticId": "obs_curved_balcony_rail_4m",
+      "role": "prop",
+      "position": [4, 3.0, 9.5],
+      "rotationYDeg": 0,
+      "groundSnap": false,
+      "notes": "Audience balcony box east railing overlooking auditorium"
+    },
+    {
+      "id": "d25_fly_rope_pulley",
+      "semanticId": "puz_bell_rope_pulley_post",
+      "role": "interactable",
+      "position": [-6, 3.0, -6],
+      "rotationYDeg": 90,
+      "groundSnap": false,
+      "notes": "Counterweight fly-rope pulley on +3.0m catwalk that lifts the blocking scenic flat"
+    },
+    {
+      "id": "d25_gel_screen_finale",
+      "semanticId": "ward_folding_lace_privacy_screen",
+      "role": "interactable",
+      "position": [4, 0, -6],
+      "rotationYDeg": -25,
+      "notes": "Lower-stage articulated color gel filter screen shifted by AI companion via [F]"
+    },
+    {
+      "id": "d25_wing_screen_west",
+      "semanticId": "ward_folding_lace_privacy_screen",
+      "role": "prop",
+      "position": [-8, 0, 0],
+      "rotationYDeg": 90,
+      "notes": "Backstage west wing folding screen"
+    },
+    {
+      "id": "d25_acoustic_panel_west_a",
+      "semanticId": "mus_cozy_acoustic_wall_panels",
+      "role": "prop",
+      "position": [-10, 0, 6],
+      "rotationYDeg": 90,
+      "notes": "West auditorium acoustic wall panel"
+    },
+    {
+      "id": "d25_acoustic_panel_east_a",
+      "semanticId": "mus_cozy_acoustic_wall_panels",
+      "role": "prop",
+      "position": [10, 0, 6],
+      "rotationYDeg": -90,
+      "notes": "East auditorium acoustic wall panel"
+    },
+    {
+      "id": "d25_acoustic_panel_east_b",
+      "semanticId": "mus_cozy_acoustic_wall_panels",
+      "role": "prop",
+      "position": [10, 0, -2],
+      "rotationYDeg": -90,
+      "notes": "East stage wing acoustic wall panel"
+    },
+    {
+      "id": "d25_auditorium_sofa_west",
+      "semanticId": "exp_int_cozy_sofa_loveseat",
+      "role": "prop",
+      "position": [-5, 0, 10],
+      "rotationYDeg": 180,
+      "notes": "West auditorium velvet seating"
+    },
+    {
+      "id": "d25_auditorium_sofa_east",
+      "semanticId": "exp_int_cozy_sofa_loveseat",
+      "role": "prop",
+      "position": [5, 0, 10],
+      "rotationYDeg": 180,
+      "notes": "East auditorium velvet seating"
+    },
+    {
+      "id": "d25_balcony_sofa_center",
+      "semanticId": "exp_int_cozy_sofa_loveseat",
+      "role": "prop",
+      "position": [0, 3.0, 13],
+      "rotationYDeg": 180,
+      "groundSnap": false,
+      "notes": "Royal audience balcony box central loveseat"
+    },
+    {
+      "id": "d25_stage_gramophone",
+      "semanticId": "exp_int_gramophone_stand",
+      "role": "prop",
+      "position": [7.5, 0, -8.5],
+      "rotationYDeg": -45,
+      "notes": "Backstage brass gramophone for theatrical chime ambiance"
+    },
+    {
+      "id": "d25_pendant_lamp_auditorium_w",
+      "semanticId": "exp_int_hanging_pendant_lamps",
+      "role": "prop",
+      "position": [-4, 6.2, 6],
+      "floating": true,
+      "groundSnap": false,
+      "notes": "Ceiling-suspended warm pendant lamp over west auditorium"
+    },
+    {
+      "id": "d25_pendant_lamp_auditorium_e",
+      "semanticId": "exp_int_hanging_pendant_lamps",
+      "role": "prop",
+      "position": [4, 6.2, 6],
+      "floating": true,
+      "groundSnap": false,
+      "notes": "Ceiling-suspended warm pendant lamp over east auditorium"
+    },
+    {
+      "id": "d25_pendant_lamp_stage",
+      "semanticId": "exp_int_hanging_pendant_lamps",
+      "role": "prop",
+      "position": [0, 6.4, -4],
+      "floating": true,
+      "groundSnap": false,
+      "notes": "Ceiling-suspended pendant lamp rig over main stage"
+    },
+    {
+      "id": "d25_spotlight_apron",
+      "semanticId": "custom_theater_spotlight_carriage",
+      "role": "interactable",
+      "position": [-2, 0, 4],
+      "rotationYDeg": 0,
+      "notes": "Primary stage apron aimable spotlight carriage controlled with [Q] / click"
+    },
+    {
+      "id": "d25_spotlight_flyloft",
+      "semanticId": "custom_theater_spotlight_carriage",
+      "role": "interactable",
+      "position": [-4, 3.0, -2],
+      "rotationYDeg": -25,
+      "groundSnap": false,
+      "notes": "Fly-loft catwalk spotlight carriage casting the second finale beam"
+    },
+    {
+      "id": "d25_puppet_stand_bridge",
+      "semanticId": "custom_shadow_puppet_stand",
+      "role": "interactable",
+      "position": [0, 0, -5],
+      "rotationYDeg": 0,
+      "notes": "Articulated shadow puppet cutout & amber gel stand rotated by AI companion via [F]"
+    },
+    {
+      "id": "d25_blocking_flat",
+      "semanticId": "custom_theater_scenic_flat",
+      "role": "prop",
+      "position": [-2, 0, -6],
+      "rotationYDeg": 0,
+      "notes": "Movable backstage scenic flat occluding the fly-loft spotlight until lifted by counterweight rope"
+    },
+    {
+      "id": "d25_shadow_bridge",
+      "semanticId": "custom_shadow_projection_bridge",
+      "role": "walkable",
+      "position": [0, 0, -1.5],
+      "notes": "3D shadow bridge that solidifies across the stage gap when spotlight and puppet cutout align"
+    },
+    {
+      "id": "d25_velvet_scrim",
+      "semanticId": "custom_theater_velvet_scrim",
+      "role": "landmark",
+      "position": [0, 0, -10.5],
+      "notes": "Translucent shadow projection scrim framed by the grand velvet finale curtain"
+    }
+  ],
+  "requestedAssets": [
+    {
+      "semanticId": "custom_theater_spotlight_carriage",
+      "name": "可瞄准舞台聚光灯滑车",
+      "category": "interactable",
+      "approxSizeM": [1.2, 1.8, 1.4],
+      "purpose": "主舞台与吊杆天桥的可瞄准黄铜聚光灯车，玩家通过 [Q]/点击调整光束照射幕后剪影与光幕",
+      "styleNotes": "深胡桃木滚轮底座 + 做旧黄铜聚光筒 + 暖金菲涅尔透镜与方向光锥",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_shadow_puppet_stand",
+      "name": "关节皮影剪纸旋转立架",
+      "category": "interactable",
+      "approxSizeM": [1.6, 2.2, 0.9],
+      "purpose": "幕后可由 AI 同伴按 [F] 步进旋转 90° 的关节皮影木架与琥珀色滤光片，对齐光锥后实体化光影桥",
+      "styleNotes": "雕花深木底座 + 镂空剪纸桥梁剪影 + 黄铜旋转刻度环",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_theater_scenic_flat",
+      "name": "配重升降幕后景片遮挡板",
+      "category": "arch",
+      "approxSizeM": [3.2, 3.4, 0.35],
+      "purpose": "初始降落并遮挡吊杆光锥的实心舞台景片，拉动二层配重滑轮绳后升入吊杆井解除遮挡",
+      "styleNotes": "木框帆布舞台景片 + 顶部铁环吊索与手绘星月图案",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_shadow_projection_bridge",
+      "name": "实体化三维光影舞台桥",
+      "category": "arch",
+      "approxSizeM": [3.0, 0.35, 6.0],
+      "purpose": "跨越舞台地坑的 3D 光影桥，主聚光灯穿过对齐的皮影剪影后实体化并启用可行走碰撞体",
+      "styleNotes": "深靛半透明剪影桥面 + 暖金轮廓发光符文边条",
+      "godotPipelineHint": "godot_shader_vfx",
+      "priority": "high"
+    },
+    {
+      "semanticId": "custom_theater_velvet_scrim",
+      "name": "大丝绒幕布与透光皮影幕",
+      "category": "landmark",
+      "approxSizeM": [10.0, 5.2, 0.6],
+      "purpose": "接收双路光束与剪影投影的舞台大透光幕，终局双光束汇聚对齐后缓缓拉开丝绒大幕触发合鸣",
+      "styleNotes": "酒红褶皱丝绒大幕 + 金色流苏挂穗 + 暖白半透明皮影透光布幕",
+      "godotPipelineHint": "blender_glb",
+      "priority": "high"
+    }
+  ]
+}

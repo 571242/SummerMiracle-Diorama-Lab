@@ -1,0 +1,441 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d33_coastal_cat_island_coop",
+  "title": "D33 · 海岸猫岛群栖协奏（Coastal Cat Island Herding Co-op）",
+  "archetype": "dual_tier_peninsula",
+  "gridM": 2.0,
+  "minPassageClearanceM": 4.0,
+  "boundsRadiusM": 44,
+  "placements": [
+    {
+      "id": "d33_pier_entry",
+      "semanticId": "wooden_pier_entry",
+      "position": [0, 0, 24],
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "South tidepool pier landing"
+    },
+    {
+      "id": "d33_tidepool_rock_west",
+      "semanticId": "exp_nat_coastal_tidepool_rock",
+      "position": [-10, 0, 20],
+      "rotationYDeg": 25,
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_tidepool_rock_east",
+      "semanticId": "exp_nat_coastal_tidepool_rock",
+      "position": [10, 0, 18],
+      "rotationYDeg": -35,
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_coffee_cart",
+      "semanticId": "exp_cozy_coffee_cart",
+      "position": [-8, 0, 15],
+      "rotationYDeg": 55,
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_acc_iced_latte",
+      "semanticId": "acc_iced_latte_tumbler_sleeve",
+      "position": [-7, 0, 14.5],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_polaroid_board",
+      "semanticId": "exp_cozy_polaroid_board",
+      "position": [8, 0, 15],
+      "rotationYDeg": -50,
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_acc_polaroid_cam",
+      "semanticId": "acc_polaroid_instant_cam",
+      "position": [7.2, 0, 14.5],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_acc_woven_bag",
+      "semanticId": "acc_woven_summer_bag",
+      "position": [5.5, 0, 21],
+      "rotationYDeg": -20,
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_cat_orange",
+      "semanticId": "fauna_cat_orange_nap",
+      "position": [-4, 0, 16],
+      "rotationYDeg": 15,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 1 tidepool cat lured with low-pitch chime"
+    },
+    {
+      "id": "d33_cat_tuxedo",
+      "semanticId": "fauna_cat_tuxedo_stretch",
+      "position": [4, 0, 15.5],
+      "rotationYDeg": -20,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 1 tidepool cat lured with low-pitch chime"
+    },
+    {
+      "id": "d33_cat_white_loaf",
+      "semanticId": "fauna_cat_white_window_loaf",
+      "position": [-1.5, 0, 13.5],
+      "rotationYDeg": 5,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 1 tidepool cat lured with low-pitch chime"
+    },
+    {
+      "id": "d33_trellis_arch",
+      "semanticId": "garden_citrus_trellis_arch",
+      "position": [0, 0, 10],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Trellis gate frame between tidepool pier and sunlit sanctuary"
+    },
+    {
+      "id": "d33_fence_w1",
+      "semanticId": "white_fence_2m",
+      "position": [-4, 0, 10],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_fence_w2",
+      "semanticId": "white_fence_2m",
+      "position": [-6, 0, 10],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_fence_w3",
+      "semanticId": "white_fence_2m",
+      "position": [-8, 0, 10],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_fence_e1",
+      "semanticId": "white_fence_2m",
+      "position": [4, 0, 10],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_fence_e2",
+      "semanticId": "white_fence_2m",
+      "position": [6, 0, 10],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_fence_e3",
+      "semanticId": "white_fence_2m",
+      "position": [8, 0, 10],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_bakery_cottage_west",
+      "semanticId": "arch_seaside_bakery_corner",
+      "position": [-11, 0, 2],
+      "rotationYDeg": 90,
+      "role": "landmark",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_keeper_cottage_east",
+      "semanticId": "arch_lighthouse_keeper_cottage",
+      "position": [11, 0, 2],
+      "rotationYDeg": -90,
+      "role": "landmark",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_cat_cushion_west",
+      "semanticId": "exp_cozy_cat_nap_cushion",
+      "position": [-2.5, 0, 5.5],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Beat 1 cat sanctuary cushion"
+    },
+    {
+      "id": "d33_cat_cushion_east",
+      "semanticId": "exp_cozy_cat_nap_cushion",
+      "position": [2.5, 0, 5.5],
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Beat 1 cat sanctuary cushion"
+    },
+    {
+      "id": "d33_acc_golden_bell_anklet",
+      "semanticId": "acc_golden_bell_ribbon_anklet",
+      "position": [0, 0, 5.5],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_acc_plush_cat_tote",
+      "semanticId": "acc_plush_cat_tote",
+      "position": [-4.5, 0, 6.5],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_flower_wagon",
+      "semanticId": "exp_cozy_flower_wagon",
+      "position": [-6, 0, 1],
+      "rotationYDeg": 35,
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_acc_flower_crown",
+      "semanticId": "acc_flower_crown",
+      "position": [-5.2, 0, 1.8],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_hammock_stand",
+      "semanticId": "exp_cozy_hammock_stand",
+      "position": [6.5, 0, 2],
+      "rotationYDeg": -40,
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_acc_summer_straw_hat",
+      "semanticId": "acc_summer_straw_hat",
+      "position": [5.8, 0, 3],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_vinyl_player",
+      "semanticId": "exp_cozy_vinyl_player",
+      "position": [-6.5, 0, 6.5],
+      "rotationYDeg": 20,
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_acc_cat_ear_headset",
+      "semanticId": "acc_cat_ear_wireless_headset",
+      "position": [-5.8, 0, 6.5],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_cozy_kalimba",
+      "semanticId": "cozy_kalimba_thumb_piano",
+      "position": [-4.5, 0, 3.5],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_cozy_terrarium",
+      "semanticId": "cozy_glass_dome_terrarium",
+      "position": [4.5, 0, 3.5],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_cozy_wax_desk",
+      "semanticId": "cozy_wax_seal_letter_desk",
+      "position": [-7.5, 0, -3.5],
+      "rotationYDeg": 90,
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_cozy_rotary_phone",
+      "semanticId": "cozy_vintage_rotary_phone_cream",
+      "position": [7.5, 0, -3.5],
+      "rotationYDeg": -90,
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_cozy_tarot_spread",
+      "semanticId": "cozy_tarot_card_spread",
+      "position": [4.5, 0, 6.5],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_treat_basket",
+      "semanticId": "acc_wicker_picnic_basket",
+      "position": [-0.5, 0, -1],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Companion handheld treat basket at Beat 2 coaxing pad"
+    },
+    {
+      "id": "d33_treat_donut",
+      "semanticId": "acc_strawberry_glazed_donut",
+      "position": [0.5, 0, -1],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Companion handheld treat donut at Beat 2 coaxing pad"
+    },
+    {
+      "id": "d33_dog_corgi",
+      "semanticId": "fauna_corgi_dog_sit",
+      "position": [-6, 0, -2.5],
+      "rotationYDeg": 75,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 2 alley dog coaxed with mid-pitch chime and treats"
+    },
+    {
+      "id": "d33_dog_shiba",
+      "semanticId": "fauna_shiba_dog_rest",
+      "position": [6, 0, -2.5],
+      "rotationYDeg": -75,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 2 alley dog coaxed with mid-pitch chime and treats"
+    },
+    {
+      "id": "d33_bunny_lop",
+      "semanticId": "fauna_lop_bunny_grass",
+      "position": [-4.5, 0, -6],
+      "rotationYDeg": 45,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 2 sunlit alley bunny coaxed with mid-pitch chime and treats"
+    },
+    {
+      "id": "d33_squirrel_acorn",
+      "semanticId": "fauna_squirrel_acorn",
+      "position": [4.5, 0, -6],
+      "rotationYDeg": -45,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 2 sunlit alley squirrel coaxed with mid-pitch chime and treats"
+    },
+    {
+      "id": "d33_lighthouse_mini",
+      "semanticId": "exp_cozy_seaside_lighthouse_mini",
+      "position": [0, 0, -23.5],
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "North lighthouse overlook focal landmark"
+    },
+    {
+      "id": "d33_picnic_set",
+      "semanticId": "exp_cozy_picnic_set",
+      "position": [0, 0, -15.5],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Lighthouse picnic set for keepsake chronicle completion"
+    },
+    {
+      "id": "d33_keepsake_basket",
+      "semanticId": "cozy_knitting_yarn_basket",
+      "position": [0, 0, -14.5],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Keepsake collection basket at lighthouse picnic set"
+    },
+    {
+      "id": "d33_acc_wildflower_bouquet",
+      "semanticId": "acc_mini_bouquet_wildflower",
+      "position": [-1.2, 0, -15],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_bird_seagull",
+      "semanticId": "fauna_seagull_perched",
+      "position": [-5, 0, -16],
+      "rotationYDeg": 25,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 3 perched seagull flushed by high-pitch chime"
+    },
+    {
+      "id": "d33_bird_sparrow",
+      "semanticId": "fauna_sparrow_trio",
+      "position": [0, 0, -19.5],
+      "rotationYDeg": 0,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 3 perched sparrow trio flushed by high-pitch chime"
+    },
+    {
+      "id": "d33_bird_kingfisher",
+      "semanticId": "fauna_kingfisher_perched",
+      "position": [5, 0, -16],
+      "rotationYDeg": -25,
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Beat 3 perched kingfisher flushed by high-pitch chime"
+    },
+    {
+      "id": "d33_keepsake_ribbon_bell",
+      "semanticId": "acc_ear_clip_ribbon_bell_pair",
+      "position": [-4.5, 0, -15.5],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Keepsake dropped by perched seagull"
+    },
+    {
+      "id": "d33_keepsake_pearl_anklet",
+      "semanticId": "acc_seashell_pearl_anklet",
+      "position": [0.5, 0, -18.5],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Keepsake dropped by perched sparrow trio"
+    },
+    {
+      "id": "d33_keepsake_bottle_letter",
+      "semanticId": "acc_glass_bottle_letter",
+      "position": [4.5, 0, -15.5],
+      "role": "interactable",
+      "groundSnap": true,
+      "notes": "Keepsake dropped by perched kingfisher"
+    },
+    {
+      "id": "d33_cypress_west",
+      "semanticId": "bot_coastal_cypress_trio",
+      "position": [-11, 0, -21],
+      "role": "foliage",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_cypress_east",
+      "semanticId": "bot_coastal_cypress_trio",
+      "position": [11, 0, -21],
+      "role": "foliage",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_lamp_south_west",
+      "semanticId": "lamp_post",
+      "position": [-6, 0, 20],
+      "role": "prop",
+      "groundSnap": true
+    },
+    {
+      "id": "d33_lamp_south_east",
+      "semanticId": "lamp_post",
+      "position": [6, 0, 20],
+      "role": "prop",
+      "groundSnap": true
+    }
+  ],
+  "requestedAssets": []
+}
