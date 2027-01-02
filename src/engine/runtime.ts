@@ -1009,7 +1009,9 @@ export class DioramaRuntime {
     this.keys.add(code);
 
     if (code === 'KeyE') {
-      this.triggerFocusedInteractable();
+      if (!e.repeat) {
+        this.triggerFocusedInteractable();
+      }
     } else if (code === 'KeyV') {
       this.toggleCameraMode();
     } else if (code === 'KeyP') {

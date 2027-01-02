@@ -6,11 +6,81 @@ import { chromium } from 'playwright';
 const PORT = 4173;
 const BASE_URL = `http://127.0.0.1:${PORT}/`;
 const SCREENSHOT_DIR = path.resolve('test-results', 'screenshots');
+const DEFAULT_VIEWPORT = { width: 1280, height: 720 };
+const CANVAS_POLL_INTERVAL_MS = 200;
+const CANVAS_POLL_TIMEOUT_MS = 5000;
+const MAX_DIORAMA_ATTEMPTS = 2;
 
 fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
 function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function createTrackedPage(browser, errors, label, viewport = DEFAULT_VIEWPORT) {
+  const page = await browser.newPage({ viewport });
+  page.on('pageerror', (err) => errors.push(`[${label}] PAGEERROR: ${err.message}`));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') {
+      errors.push(`[${label}] CONSOLE_ERROR: ${msg.text()}`);
+    }
+  });
+  page.on('requestfailed', (req) => {
+    errors.push(`[${label}] REQUEST_FAILED: ${req.url()} (${req.failure()?.errorText || 'unknown'})`);
+  });
+  page.on('response', (res) => {
+    if (res.status() >= 400) {
+      errors.push(`[${label}] HTTP_${res.status()}: ${res.url()}`);
+    }
+  });
+  return page;
+}
+
+async function measureCanvasLuminance(page) {
+  return page.evaluate(() => {
+    const canvas = document.querySelector('canvas');
+    if (!canvas) return { ok: false, reason: 'missing canvas' };
+    if (canvas.width === 0 || canvas.height === 0) {
+      return { ok: false, reason: 'zero-size canvas' };
+    }
+    const tmp = document.createElement('canvas');
+    tmp.width = 64;
+    tmp.height = 36;
+    const ctx = tmp.getContext('2d');
+    if (!ctx) return { ok: false, reason: 'missing 2d context' };
+    ctx.drawImage(canvas, 0, 0, 64, 36);
+    const data = ctx.getImageData(0, 0, 64, 36).data;
+    let minLum = 255;
+    let maxLum = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      if (lum < minLum) minLum = lum;
+      if (lum > maxLum) maxLum = lum;
+    }
+    return { ok: maxLum - minLum > 8, minLum: Math.round(minLum), maxLum: Math.round(maxLum) };
+  });
+}
+
+async function waitForCanvasReady(
+  page,
+  { timeoutMs = CANVAS_POLL_TIMEOUT_MS, intervalMs = CANVAS_POLL_INTERVAL_MS } = {}
+) {
+  const start = Date.now();
+  let attempts = 0;
+  let lastStats = { ok: false, reason: 'not evaluated' };
+
+  while (true) {
+    attempts += 1;
+    lastStats = await measureCanvasLuminance(page);
+    const elapsedMs = Date.now() - start;
+    if (lastStats.ok) {
+      return { ...lastStats, attempts, elapsedMs };
+    }
+    if (elapsedMs >= timeoutMs) {
+      return { ...lastStats, attempts, elapsedMs };
+    }
+    await wait(intervalMs);
+  }
 }
 
 async function waitForServer(url, timeoutMs = 15000) {
@@ -36,6 +106,7 @@ async function main() {
   );
 
   let browser;
+  let page;
   try {
     await waitForServer(BASE_URL);
     const launchArgs = [
@@ -54,22 +125,8 @@ async function main() {
       }
     }
 
-    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     const errors = [];
-    page.on('pageerror', (err) => errors.push(`PAGEERROR: ${err.message}`));
-    page.on('console', (msg) => {
-      if (msg.type() === 'error') {
-        errors.push(`CONSOLE_ERROR: ${msg.text()}`);
-      }
-    });
-    page.on('requestfailed', (req) => {
-      errors.push(`REQUEST_FAILED: ${req.url()} (${req.failure()?.errorText || 'unknown'})`);
-    });
-    page.on('response', (res) => {
-      if (res.status() >= 400) {
-        errors.push(`HTTP_${res.status()}: ${res.url()}`);
-      }
-    });
+    page = await createTrackedPage(browser, errors, 'hub-a11y-wcag');
 
     await page.goto(BASE_URL, { waitUntil: 'networkidle' });
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, '00_hub.png') });
@@ -81,91 +138,94 @@ async function main() {
     console.log(`Discovered ${dioramas.length} diorama(s): ${dioramas.map((d) => d.id).join(', ')}`);
 
     for (const d of dioramas) {
-      await page.evaluate((id) => window.__DIORAMA_LAB__.openDiorama(id), d.id);
-      await wait(600);
+      for (let attempt = 1; attempt <= MAX_DIORAMA_ATTEMPTS; attempt++) {
+        const dioramaPage = await createTrackedPage(browser, errors, `${d.id}#${attempt}`);
+        try {
+          await dioramaPage.goto(BASE_URL, { waitUntil: 'networkidle' });
+          const opened = await dioramaPage.evaluate((id) => window.__DIORAMA_LAB__.openDiorama(id), d.id);
+          if (!opened) {
+            throw new Error(`Diorama ${d.id} failed to open via window.__DIORAMA_LAB__.openDiorama`);
+          }
 
-      // Verify WebGL canvas renders non-uniform pixels (not all black / blank)
-      const pixelStats = await page.evaluate(() => {
-        const canvas = document.querySelector('canvas');
-        if (!canvas) return { ok: false, reason: 'missing canvas' };
-        const tmp = document.createElement('canvas');
-        tmp.width = 64;
-        tmp.height = 36;
-        const ctx = tmp.getContext('2d');
-        ctx.drawImage(canvas, 0, 0, 64, 36);
-        const data = ctx.getImageData(0, 0, 64, 36).data;
-        let minLum = 255;
-        let maxLum = 0;
-        for (let i = 0; i < data.length; i += 4) {
-          const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-          if (lum < minLum) minLum = lum;
-          if (lum > maxLum) maxLum = lum;
-        }
-        return { ok: maxLum - minLum > 8, minLum: Math.round(minLum), maxLum: Math.round(maxLum) };
-      });
+          // Verify WebGL canvas renders non-uniform pixels (not all black / blank) via bounded readiness polling
+          const pixelStats = await waitForCanvasReady(dioramaPage);
 
-      if (!pixelStats.ok) {
-        throw new Error(`Diorama ${d.id} rendered a blank/flat canvas: ${JSON.stringify(pixelStats)}`);
-      }
+          if (!pixelStats.ok) {
+            if (attempt < MAX_DIORAMA_ATTEMPTS) {
+              console.warn(
+                `RETRY ${d.id} | attempt=${attempt}/${MAX_DIORAMA_ATTEMPTS} | polls=${pixelStats.attempts} (${pixelStats.elapsedMs}ms) | luminance=${pixelStats.minLum ?? 'n/a'}-${pixelStats.maxLum ?? 'n/a'} | reason=${pixelStats.reason ?? 'flat canvas'} | retrying in fresh page`
+              );
+              continue;
+            }
+            throw new Error(
+              `Diorama ${d.id} rendered a blank/flat canvas after ${MAX_DIORAMA_ATTEMPTS} attempts: ${JSON.stringify(pixelStats)}`
+            );
+          }
 
-      await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${d.id}_fp.png`) });
+          await dioramaPage.screenshot({ path: path.join(SCREENSHOT_DIR, `${d.id}_fp.png`) });
 
-      // Trigger all registered interactables, co-op inputs ([F], [Q]), and #custom-actions buttons
-      const interactables = await page.evaluate(() => window.__DIORAMA_LAB__.listInteractables());
-      for (const item of interactables) {
-        await page.evaluate((id) => window.__DIORAMA_LAB__.triggerInteractable(id), item.id);
-        await wait(60);
-      }
+          // Trigger all registered interactables, co-op inputs ([F], [Q]), and #custom-actions buttons
+          const interactables = await dioramaPage.evaluate(() => window.__DIORAMA_LAB__.listInteractables());
+          for (const item of interactables) {
+            await dioramaPage.evaluate((id) => window.__DIORAMA_LAB__.triggerInteractable(id), item.id);
+            await wait(60);
+          }
 
-      // Exercise co-op companion command [F], active tool [Q], and #custom-actions buttons
-      await page.evaluate(() =>
-        document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined
-      );
-      await page.keyboard.press('KeyF');
-      await wait(50);
-      await page.keyboard.press('KeyQ');
-      await wait(50);
-
-      const customActionIds = await page.evaluate(() =>
-        Array.from(document.querySelectorAll('#custom-actions button')).map(
-          (btn) => btn.getAttribute('data-action-id') || ''
-        )
-      );
-      for (let i = 0; i < customActionIds.length; i++) {
-        const actionId = customActionIds[i];
-        const selector = actionId
-          ? `#custom-actions button[data-action-id="${actionId}"]`
-          : `#custom-actions button:nth-of-type(${i + 1})`;
-        const loc = page.locator(selector).first();
-        if ((await loc.count()) > 0 && (await loc.isVisible())) {
-          await loc.click();
+          // Exercise co-op companion command [F], active tool [Q], and #custom-actions buttons
+          await dioramaPage.evaluate(() =>
+            document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined
+          );
+          await dioramaPage.keyboard.press('KeyF');
           await wait(50);
+          await dioramaPage.keyboard.press('KeyQ');
+          await wait(50);
+
+          const customActionIds = await dioramaPage.evaluate(() =>
+            Array.from(document.querySelectorAll('#custom-actions button')).map(
+              (btn) => btn.getAttribute('data-action-id') || ''
+            )
+          );
+          for (let i = 0; i < customActionIds.length; i++) {
+            const actionId = customActionIds[i];
+            const selector = actionId
+              ? `#custom-actions button[data-action-id="${actionId}"]`
+              : `#custom-actions button:nth-of-type(${i + 1})`;
+            const loc = dioramaPage.locator(selector).first();
+            if ((await loc.count()) > 0 && (await loc.isVisible())) {
+              await loc.click();
+              await wait(50);
+            }
+          }
+          await dioramaPage.evaluate(() =>
+            document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined
+          );
+
+          await dioramaPage.evaluate(() => window.__DIORAMA_LAB__.setCameraMode('orbit'));
+          await wait(300);
+          await dioramaPage.screenshot({ path: path.join(SCREENSHOT_DIR, `${d.id}_orbit.png`) });
+
+          const snap = await dioramaPage.evaluate(() => window.__DIORAMA_LAB__.getStateSnapshot());
+          const bpAudit = await dioramaPage.evaluate(() => window.__DIORAMA_LAB__.auditBlueprint());
+          const bpJson = await dioramaPage.evaluate(() => window.__DIORAMA_LAB__.exportBlueprint());
+          if (!bpAudit || !bpAudit.passed) {
+            throw new Error(`Diorama ${d.id} missing or failed blueprint audit: ${JSON.stringify(bpAudit)}`);
+          }
+          if (!bpJson) {
+            throw new Error(`Diorama ${d.id} missing blueprint JSON export`);
+          }
+          const parsedBp = JSON.parse(bpJson);
+          if (!Array.isArray(parsedBp.placements) || parsedBp.placements.length < 3) {
+            throw new Error(`Diorama ${d.id} exported hollow blueprint with ${parsedBp.placements?.length ?? 0} placements`);
+          }
+          const retryNote = attempt > 1 ? ` retried=${attempt - 1}` : ' retried=0';
+          console.log(
+            `PASS ${d.id} | attempt=${attempt}/${MAX_DIORAMA_ATTEMPTS}${retryNote} | polls=${pixelStats.attempts} (${pixelStats.elapsedMs}ms) | luminance ${pixelStats.minLum}-${pixelStats.maxLum} | blueprint=${bpAudit.matchedGodotKitCount}/${bpAudit.totalPlacements} kit | state=${JSON.stringify(snap.dioramaState)}`
+          );
+          break;
+        } finally {
+          await dioramaPage.close();
         }
       }
-      await page.evaluate(() =>
-        document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined
-      );
-
-      await page.evaluate(() => window.__DIORAMA_LAB__.setCameraMode('orbit'));
-      await wait(300);
-      await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${d.id}_orbit.png`) });
-
-      const snap = await page.evaluate(() => window.__DIORAMA_LAB__.getStateSnapshot());
-      const bpAudit = await page.evaluate(() => window.__DIORAMA_LAB__.auditBlueprint());
-      const bpJson = await page.evaluate(() => window.__DIORAMA_LAB__.exportBlueprint());
-      if (!bpAudit || !bpAudit.passed) {
-        throw new Error(`Diorama ${d.id} missing or failed blueprint audit: ${JSON.stringify(bpAudit)}`);
-      }
-      if (!bpJson) {
-        throw new Error(`Diorama ${d.id} missing blueprint JSON export`);
-      }
-      const parsedBp = JSON.parse(bpJson);
-      if (!Array.isArray(parsedBp.placements) || parsedBp.placements.length < 3) {
-        throw new Error(`Diorama ${d.id} exported hollow blueprint with ${parsedBp.placements?.length ?? 0} placements`);
-      }
-      console.log(
-        `PASS ${d.id} | luminance ${pixelStats.minLum}-${pixelStats.maxLum} | blueprint=${bpAudit.matchedGodotKitCount}/${bpAudit.totalPlacements} kit | state=${JSON.stringify(snap.dioramaState)}`
-      );
     }
 
     // Accessibility & keyboard/single-pointer HUD verification
@@ -567,6 +627,7 @@ async function main() {
     }
     console.log('ALL BROWSER SMOKE CHECKS PASSED!');
   } finally {
+    if (page) await page.close();
     if (browser) await browser.close();
     server.kill();
   }

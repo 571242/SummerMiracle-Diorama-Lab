@@ -570,6 +570,62 @@ describe('Co-op companion command ([F]) and active-tool ([Q] / left-click) hooks
     expect(receivedCommands[1].cameraMode).toBe('orbit');
   });
 
+  it('guards KeyE focused-interactable dispatch against repeat events while preserving continuous hold tracking', () => {
+    stubDocument();
+    const runtime = createMockRuntimeInstance();
+    const onInteract = vi.fn();
+    runtime.focusedInteractable = {
+      id: 'test_press_interactable',
+      label: 'Press',
+      enabled: true,
+      onInteract
+    };
+
+    // Initial non-repeat KeyE press fires onInteract once
+    runtime.onKeyDown({ code: 'KeyE', repeat: false, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    expect(onInteract).toHaveBeenCalledTimes(1);
+
+    const f1 = runtime.continuousInput.stepFrame(0.05, runtime.keys, runtime.shortcutsEnabled, false, false);
+    expect(f1.isInteractHeld).toBe(true);
+    expect(f1.interactHoldSeconds).toBeCloseTo(0.05, 5);
+
+    // Subsequent OS auto-repeat KeyE events must NOT re-trigger onInteract, while hold keeps accumulating
+    runtime.onKeyDown({ code: 'KeyE', repeat: true, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    runtime.onKeyDown({ code: 'KeyE', repeat: true, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    expect(onInteract).toHaveBeenCalledTimes(1);
+
+    const f2 = runtime.continuousInput.stepFrame(0.12, runtime.keys, runtime.shortcutsEnabled, false, false);
+    expect(f2.isInteractHeld).toBe(true);
+    expect(f2.interactHoldSeconds).toBeCloseTo(0.17, 5);
+
+    // Releasing KeyE resets hold tracking cleanly
+    runtime.onKeyUp({ code: 'KeyE' });
+    const fUp = runtime.continuousInput.stepFrame(0.05, runtime.keys, runtime.shortcutsEnabled, false, false);
+    expect(fUp.isInteractHeld).toBe(false);
+    expect(fUp.interactHoldSeconds).toBe(0);
+
+    // A fresh non-repeat KeyE press intentionally triggers onInteract again
+    runtime.onKeyDown({ code: 'KeyE', repeat: false, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    expect(onInteract).toHaveBeenCalledTimes(2);
+    const f3 = runtime.continuousInput.stepFrame(0.08, runtime.keys, runtime.shortcutsEnabled, false, false);
+    expect(f3.isInteractHeld).toBe(true);
+    expect(f3.interactHoldSeconds).toBeCloseTo(0.08, 5);
+
+    // Window blur clears held KeyE state cleanly
+    runtime.onWindowBlur();
+    const fBlur = runtime.continuousInput.stepFrame(0.05, runtime.keys, runtime.shortcutsEnabled, false, false);
+    expect(fBlur.isInteractHeld).toBe(false);
+    expect(fBlur.interactHoldSeconds).toBe(0);
+
+    // Open modal dialog blocks KeyE dispatch and clears held state
+    stubDocument({ modalOpen: true });
+    runtime.onKeyDown({ code: 'KeyE', repeat: false, target: { tagName: 'CANVAS' } as unknown as EventTarget });
+    expect(onInteract).toHaveBeenCalledTimes(2);
+    const fModal = runtime.continuousInput.stepFrame(0.05, runtime.keys, runtime.shortcutsEnabled, true, false);
+    expect(fModal.isInteractHeld).toBe(false);
+    expect(fModal.interactHoldSeconds).toBe(0);
+  });
+
   it('tracks KeyQ hold duration, non-repeat trigger, and resets cleanly on keyup, blur, modal open, and unloadCurrent()', () => {
     stubDocument();
     const runtime = createMockRuntimeInstance();
