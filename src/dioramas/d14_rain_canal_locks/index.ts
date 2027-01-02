@@ -57,223 +57,6 @@ interface MiterGateVisual {
   currentAngle: number;
 }
 
-function createMiterGatePair(ctx: DioramaContext, zPos: number, initialOpen = false): MiterGateVisual {
-  const group = new THREE.Group();
-  group.position.set(0, 0, zPos);
-
-  const leafLength = 3.36;
-  const leafHeight = 3.9;
-  const leafThickness = 0.26;
-  const oakMat = ctx.materials.toon(RAIN_CANAL_COLORS.oakDark);
-  const ironMat = ctx.materials.matte(RAIN_CANAL_COLORS.ironDark);
-  const beamMat = ctx.materials.toon(RAIN_CANAL_COLORS.oakHull);
-
-  const buildLeaf = (side: -1 | 1): THREE.Group => {
-    const pivot = new THREE.Group();
-    pivot.position.set(side * LOCK_HALF_WIDTH, 0, 0);
-
-    // Leaf extends inward toward x=0 from the hinge pillar
-    const inwardDir = -side;
-    const body = new THREE.Mesh(
-      new THREE.BoxGeometry(leafLength, leafHeight, leafThickness),
-      oakMat
-    );
-    body.position.set(inwardDir * (leafLength * 0.5), leafHeight * 0.5, 0);
-    body.castShadow = true;
-    body.receiveShadow = true;
-    pivot.add(body);
-
-    // Horizontal iron structural straps
-    for (const strapY of [0.85, 2.0, 3.15]) {
-      const strap = new THREE.Mesh(
-        new THREE.BoxGeometry(leafLength + 0.04, 0.14, leafThickness + 0.06),
-        ironMat
-      );
-      strap.position.set(inwardDir * (leafLength * 0.5), strapY, 0);
-      pivot.add(strap);
-    }
-
-    // Top balance beam extending slightly back over the stone coping
-    const balanceBeam = new THREE.Mesh(
-      new THREE.BoxGeometry(leafLength + 1.35, 0.22, 0.22),
-      beamMat
-    );
-    balanceBeam.position.set(inwardDir * (leafLength * 0.35), leafHeight + 0.14, 0);
-    balanceBeam.castShadow = true;
-    pivot.add(balanceBeam);
-
-    // Vertical heel post at hinge
-    const heelPost = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.22, 0.24, leafHeight + 0.45, 10),
-      ironMat
-    );
-    heelPost.position.set(0, (leafHeight + 0.45) * 0.5, 0);
-    pivot.add(heelPost);
-
-    return pivot;
-  };
-
-  const leftPivot = buildLeaf(-1);
-  const rightPivot = buildLeaf(1);
-  group.add(leftPivot, rightPivot);
-
-  // Hydrostatic lock status lantern mounted on the west gate pier
-  const statusPost = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.08, 0.1, 0.9, 8),
-    ironMat
-  );
-  statusPost.position.set(-LOCK_HALF_WIDTH - 0.55, UPPER_QUAY_Y + 0.45, 0);
-  const statusMat = ctx.materials.glow(RAIN_CANAL_COLORS.unlockMint, 1.0);
-  const statusOrb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), statusMat);
-  statusOrb.position.set(-LOCK_HALF_WIDTH - 0.55, UPPER_QUAY_Y + 1.0, 0);
-  group.add(statusPost, statusOrb);
-
-  const initialAngle = initialOpen ? 1.38 : 0.3;
-  leftPivot.rotation.y = initialAngle;
-  rightPivot.rotation.y = -initialAngle;
-
-  return {
-    group,
-    leftPivot,
-    rightPivot,
-    statusMat,
-    currentAngle: initialAngle
-  };
-}
-
-function createSluicePaddleWheel(ctx: DioramaContext): {
-  group: THREE.Group;
-  wheel: THREE.Group;
-  indicatorMat: THREE.MeshStandardMaterial;
-} {
-  const group = new THREE.Group();
-
-  const plinth = new THREE.Mesh(
-    new THREE.BoxGeometry(1.15, 0.85, 1.15),
-    ctx.materials.toon(RAIN_CANAL_COLORS.graniteLight)
-  );
-  plinth.position.y = 0.425;
-  plinth.castShadow = true;
-  plinth.receiveShadow = true;
-
-  const gearBox = new THREE.Mesh(
-    new THREE.BoxGeometry(0.55, 0.62, 0.55),
-    ctx.materials.matte(RAIN_CANAL_COLORS.ironDark)
-  );
-  gearBox.position.y = 1.12;
-  gearBox.castShadow = true;
-
-  const rackStem = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.06, 0.06, 1.55, 8),
-    ctx.materials.matte(RAIN_CANAL_COLORS.ironDark)
-  );
-  rackStem.position.y = 0.95;
-
-  const wheel = new THREE.Group();
-  wheel.position.set(0.36, 1.18, 0);
-  const rim = new THREE.Mesh(
-    new THREE.TorusGeometry(0.38, 0.05, 8, 18),
-    ctx.materials.toon(RAIN_CANAL_COLORS.brassWarm)
-  );
-  rim.rotation.y = Math.PI / 2;
-  wheel.add(rim);
-
-  for (let i = 0; i < 4; i++) {
-    const spoke = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.025, 0.025, 0.72, 6),
-      ctx.materials.toon(RAIN_CANAL_COLORS.brassWarm)
-    );
-    spoke.rotation.x = (i * Math.PI) / 4;
-    wheel.add(spoke);
-  }
-
-  const indicatorMat = ctx.materials.glow(RAIN_CANAL_COLORS.lockRed, 0.6);
-  const indicatorRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.68, 0.05, 8, 22),
-    indicatorMat
-  );
-  indicatorRing.rotation.x = Math.PI / 2;
-  indicatorRing.position.y = 0.06;
-
-  group.add(plinth, gearBox, rackStem, wheel, indicatorRing);
-  return { group, wheel, indicatorMat };
-}
-
-function createWoodenCanalSkiff(ctx: DioramaContext): {
-  group: THREE.Group;
-  leftOar: THREE.Group;
-  rightOar: THREE.Group;
-  bowLanternMat: THREE.MeshStandardMaterial;
-} {
-  const group = new THREE.Group();
-  const hullMat = ctx.materials.toon(RAIN_CANAL_COLORS.oakHull);
-  const trimMat = ctx.materials.toon(RAIN_CANAL_COLORS.oakDark);
-  const ironMat = ctx.materials.matte(RAIN_CANAL_COLORS.ironDark);
-
-  // Flat-bottom canal skiff floor
-  const keelDeck = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.16, 3.2), hullMat);
-  keelDeck.position.y = 0.12;
-  keelDeck.castShadow = true;
-  keelDeck.receiveShadow = true;
-  group.add(keelDeck);
-
-  // Tapered bow (-Z) and stern (+Z) prows
-  const bow = new THREE.Mesh(new THREE.ConeGeometry(0.86, 1.05, 4), hullMat);
-  bow.rotation.x = -Math.PI / 2;
-  bow.rotation.y = Math.PI / 4;
-  bow.scale.set(1.05, 1, 0.45);
-  bow.position.set(0, 0.28, -2.05);
-  bow.castShadow = true;
-
-  const stern = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.48, 0.22), trimMat);
-  stern.position.set(0, 0.34, 1.66);
-  stern.castShadow = true;
-
-  // Port & starboard gunwales
-  for (const sx of [-0.74, 0.74]) {
-    const side = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.46, 3.35), hullMat);
-    side.position.set(sx, 0.34, 0);
-    side.castShadow = true;
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 3.4), trimMat);
-    cap.position.set(sx, 0.59, 0);
-    group.add(side, cap);
-  }
-
-  // Wooden thwart benches
-  for (const tz of [-0.75, 0.45]) {
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.08, 0.42), trimMat);
-    seat.position.set(0, 0.38, tz);
-    group.add(seat);
-  }
-
-  // Brass bow lantern
-  const lanternPost = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.55, 8), ironMat);
-  lanternPost.position.set(0, 0.65, -1.78);
-  const bowLanternMat = ctx.materials.glow(RAIN_CANAL_COLORS.windowWarm, 1.25);
-  const lanternGlass = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), bowLanternMat);
-  lanternGlass.position.set(0, 0.94, -1.78);
-
-  // Paired oars
-  const buildOar = (side: -1 | 1): THREE.Group => {
-    const pivot = new THREE.Group();
-    pivot.position.set(side * 0.78, 0.56, -0.15);
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.85, 6), trimMat);
-    shaft.rotation.z = side * (Math.PI / 2 - 0.25);
-    shaft.position.set(side * 0.62, -0.16, 0);
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.16), hullMat);
-    blade.position.set(side * 1.48, -0.38, 0);
-    blade.rotation.z = side * -0.25;
-    pivot.add(shaft, blade);
-    return pivot;
-  };
-
-  const leftOar = buildOar(-1);
-  const rightOar = buildOar(1);
-
-  group.add(bow, stern, lanternPost, lanternGlass, leftOar, rightOar);
-  return { group, leftOar, rightOar, bowLanternMat };
-}
-
 function createBrickLockKeeperCottage(ctx: DioramaContext): THREE.Group {
   const group = new THREE.Group();
 
@@ -474,41 +257,6 @@ function createArchedSluiceCulvert(ctx: DioramaContext): {
   return { group, foamPlume };
 }
 
-function createCanalRainSheet(): {
-  group: THREE.Group;
-  streaks: Array<{ mesh: THREE.Mesh; speed: number; minY: number; maxY: number }>;
-} {
-  const group = new THREE.Group();
-  const streaks: Array<{ mesh: THREE.Mesh; speed: number; minY: number; maxY: number }> = [];
-  const streakGeo = new THREE.BoxGeometry(0.025, 0.95, 0.025);
-  const streakMat = new THREE.MeshBasicMaterial({
-    color: RAIN_CANAL_COLORS.rainStreak,
-    transparent: true,
-    opacity: 0.32,
-    depthWrite: false
-  });
-
-  // Deterministic pseudo-random distribution (no Math.random jitter across runs)
-  const count = 90;
-  for (let i = 0; i < count; i++) {
-    const h1 = ((i * 73 + 19) % 100) / 100;
-    const h2 = ((i * 41 + 37) % 100) / 100;
-    const h3 = ((i * 29 + 11) % 100) / 100;
-    const mesh = new THREE.Mesh(streakGeo, streakMat);
-    mesh.position.set(-14 + h1 * 28, 2 + h3 * 12, -24 + h2 * 44);
-    mesh.rotation.z = 0.09;
-    group.add(mesh);
-    streaks.push({
-      mesh,
-      speed: 9.5 + (i % 5) * 1.1,
-      minY: 0.4,
-      maxY: 14.5
-    });
-  }
-
-  return { group, streaks };
-}
-
 const d14RainCanalLocks: DioramaModule = {
   meta: {
     id: 'd14_rain_canal_locks',
@@ -620,8 +368,6 @@ const d14RainCanalLocks: DioramaModule = {
     // --- Grounded Stone Masonry Quays, Lock Chamber Walls & Canal Beds ---
     const masonryGroup = new THREE.Group();
     const graniteMat = ctx.materials.toon(RAIN_CANAL_COLORS.graniteMid);
-    const wetBandMat = ctx.materials.toon(RAIN_CANAL_COLORS.graniteWet);
-    const copingMat = ctx.materials.toon(RAIN_CANAL_COLORS.limestoneCoping);
 
     const addGroundedQuayBlock = (
       cx: number,
@@ -631,20 +377,20 @@ const d14RainCanalLocks: DioramaModule = {
       d: number,
       baseY = -1.6
     ): void => {
-      const totalH = topY - baseY;
-      const body = new THREE.Mesh(new THREE.BoxGeometry(w, totalH - 0.16, d), graniteMat);
-      body.position.set(cx, baseY + (totalH - 0.16) * 0.5, cz);
-      body.castShadow = true;
-      body.receiveShadow = true;
-
-      const coping = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.16, d + 0.08), copingMat);
-      coping.position.set(cx, topY - 0.08, cz);
-      coping.receiveShadow = true;
-
-      const wetBand = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, 0.48, d + 0.06), wetBandMat);
-      wetBand.position.set(cx, Math.min(topY - 0.35, LOWER_WATER_Y + 0.2), cz);
-
-      masonryGroup.add(body, coping, wetBand);
+      // Top sits 0.01m beneath topY so the 8 unskipped blueprint walkable decks
+      // (stepped_plaza_tile, paver_2m, wooden_pier_entry) sit cleanly on top with 0 Z-fighting
+      const totalH = topY - 0.01 - baseY;
+      const quayBlock = ctx.assets.createQuayDeck({
+        width: w,
+        height: totalH,
+        depth: d,
+        color: RAIN_CANAL_COLORS.graniteMid,
+        copingColor: RAIN_CANAL_COLORS.limestoneCoping,
+        wetBandColor: RAIN_CANAL_COLORS.graniteWet,
+        style: 'quay'
+      });
+      quayBlock.position.set(cx, baseY, cz);
+      masonryGroup.add(quayBlock);
     };
 
     // Lower Wharves (West & East)
@@ -786,15 +532,48 @@ const d14RainCanalLocks: DioramaModule = {
     harborBeacon.group.position.set(0.0, UPPER_QUAY_Y, -23.0);
     rootGroup.add(harborBeacon.group);
 
-    const downstreamGateVisual = createMiterGatePair(ctx, LOCK_SOUTH_Z, true);
-    const upstreamGateVisual = createMiterGatePair(ctx, LOCK_NORTH_Z, false);
+    const downstreamGateVisual: MiterGateVisual = ctx.assets.createMiterLockGate({
+      halfWidth: LOCK_HALF_WIDTH,
+      leafHeight: 3.9,
+      leafThickness: 0.26,
+      initialOpen: true,
+      statusPostY: UPPER_QUAY_Y,
+      oakColor: RAIN_CANAL_COLORS.oakDark,
+      ironColor: RAIN_CANAL_COLORS.ironDark,
+      beamColor: RAIN_CANAL_COLORS.oakHull,
+      statusColor: RAIN_CANAL_COLORS.unlockMint
+    });
+    downstreamGateVisual.group.position.set(0, 0, LOCK_SOUTH_Z);
+
+    const upstreamGateVisual: MiterGateVisual = ctx.assets.createMiterLockGate({
+      halfWidth: LOCK_HALF_WIDTH,
+      leafHeight: 3.9,
+      leafThickness: 0.26,
+      initialOpen: false,
+      statusPostY: UPPER_QUAY_Y,
+      oakColor: RAIN_CANAL_COLORS.oakDark,
+      ironColor: RAIN_CANAL_COLORS.ironDark,
+      beamColor: RAIN_CANAL_COLORS.oakHull,
+      statusColor: RAIN_CANAL_COLORS.unlockMint
+    });
+    upstreamGateVisual.group.position.set(0, 0, LOCK_NORTH_Z);
     rootGroup.add(downstreamGateVisual.group, upstreamGateVisual.group);
 
-    const sluiceWheelVisual = createSluicePaddleWheel(ctx);
+    const sluiceWheelVisual = ctx.assets.createSluicePaddleWheel({
+      plinthColor: RAIN_CANAL_COLORS.graniteLight,
+      ironColor: RAIN_CANAL_COLORS.ironDark,
+      brassColor: RAIN_CANAL_COLORS.brassWarm,
+      indicatorColor: RAIN_CANAL_COLORS.lockRed
+    });
     sluiceWheelVisual.group.position.set(-4.5, UPPER_QUAY_Y, -4.0);
     rootGroup.add(sluiceWheelVisual.group);
 
-    const skiffVisual = createWoodenCanalSkiff(ctx);
+    const skiffVisual = ctx.assets.createWoodenCanalSkiff({
+      hullColor: RAIN_CANAL_COLORS.oakHull,
+      trimColor: RAIN_CANAL_COLORS.oakDark,
+      ironColor: RAIN_CANAL_COLORS.ironDark,
+      lanternColor: RAIN_CANAL_COLORS.windowWarm
+    });
     let skiffX = -1.0;
     let skiffZ = 13.0;
     let skiffYaw = 0; // 0 = facing North (-Z)
@@ -804,7 +583,9 @@ const d14RainCanalLocks: DioramaModule = {
     skiffVisual.group.position.set(skiffX, buoyantState.y, skiffZ);
     rootGroup.add(skiffVisual.group);
 
-    const rainSheet = createCanalRainSheet();
+    const rainSheet = ctx.assets.createCanalRainSheet({
+      streakColor: RAIN_CANAL_COLORS.rainStreak
+    });
     rootGroup.add(rainSheet.group);
 
     // --- CollisionWorld Registration (Requirement 7) ---

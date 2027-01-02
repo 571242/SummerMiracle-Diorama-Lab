@@ -77,168 +77,6 @@ const SKIP_BLUEPRINT_IDS = [
   'd23_summit_tether_beacon'
 ];
 
-function createUpdraftRibbonRig(
-  height: number,
-  radius: number,
-  materials: DioramaContext['materials']
-): {
-  group: THREE.Group;
-  rings: THREE.Mesh[];
-  motes: THREE.Mesh[];
-  setActive: (active: boolean, elapsed: number) => void;
-} {
-  const group = new THREE.Group();
-  const ribbonMat = materials.toon(D23_COLORS.updraftGlow, {
-    transparent: true,
-    opacity: 0.42,
-    emissive: D23_COLORS.tetherCyan,
-    emissiveIntensity: 0.65
-  });
-  ribbonMat.side = THREE.DoubleSide;
-
-  const coreMat = materials.glow(D23_COLORS.updraftGlow, 0.85);
-  coreMat.transparent = true;
-  coreMat.opacity = 0.16;
-
-  const core = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.45, radius * 0.62, height, 12, 1, true), coreMat);
-  core.position.y = height * 0.5;
-  group.add(core);
-
-  const rings: THREE.Mesh[] = [];
-  for (let i = 0; i < 4; i++) {
-    const torus = new THREE.Mesh(new THREE.TorusGeometry(radius * (0.48 + (i % 2) * 0.16), 0.06, 6, 20), ribbonMat);
-    torus.rotation.x = Math.PI / 2 + (i % 2 === 0 ? 0.14 : -0.14);
-    torus.position.y = (i / 4) * height;
-    group.add(torus);
-    rings.push(torus);
-  }
-
-  const moteMat = materials.glow(D23_COLORS.linen, 1.1);
-  const motes: THREE.Mesh[] = [];
-  for (let i = 0; i < 6; i++) {
-    const mote = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), moteMat);
-    group.add(mote);
-    motes.push(mote);
-  }
-
-  group.visible = false;
-
-  const setActive = (active: boolean, elapsed: number) => {
-    group.visible = active;
-    if (!active) return;
-    for (let i = 0; i < rings.length; i++) {
-      const phase = ((elapsed * 0.72 + i / rings.length) % 1 + 1) % 1;
-      rings[i].position.y = phase * height;
-      rings[i].rotation.z = elapsed * (1.8 + i * 0.35);
-      const scale = 0.82 + Math.sin(phase * Math.PI) * 0.28;
-      rings[i].scale.set(scale, scale, 1);
-    }
-    for (let i = 0; i < motes.length; i++) {
-      const phase = ((elapsed * 0.95 + i / motes.length) % 1 + 1) % 1;
-      const angle = elapsed * 2.2 + i * 1.1;
-      motes[i].position.set(
-        Math.cos(angle) * radius * 0.42,
-        phase * height,
-        Math.sin(angle) * radius * 0.42
-      );
-      motes[i].rotation.y = elapsed * 3.0;
-    }
-  };
-
-  return { group, rings, motes, setActive };
-}
-
-function createTetherAnchorRig(
-  materials: DioramaContext['materials'],
-  accentColor: number
-): {
-  group: THREE.Group;
-  wheel: THREE.Mesh;
-  halo: THREE.Mesh;
-  haloMat: THREE.MeshStandardMaterial;
-} {
-  const group = new THREE.Group();
-  const stoneMat = materials.toon(LOFI_SUMMER_PALETTE.wallCream, { surface: 'stone' });
-  const brassMat = materials.toon(D23_COLORS.brass);
-  const woodMat = materials.toon(D23_COLORS.oak, { surface: 'timber' });
-
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.72, 0.78, 8), stoneMat);
-  base.position.y = 0.39;
-  base.castShadow = true;
-  base.receiveShadow = true;
-  group.add(base);
-
-  const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.95, 0.24), woodMat);
-  post.position.y = 1.18;
-  post.castShadow = true;
-  group.add(post);
-
-  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.08, 8, 16), brassMat);
-  wheel.position.set(0, 1.48, 0);
-  wheel.castShadow = true;
-  group.add(wheel);
-
-  const haloMat = materials.glow(accentColor, 0.85);
-  haloMat.side = THREE.DoubleSide;
-  const halo = new THREE.Mesh(new THREE.RingGeometry(0.68, 0.86, 20), haloMat);
-  halo.rotation.x = -Math.PI / 2;
-  halo.position.y = 0.06;
-  group.add(halo);
-
-  return { group, wheel, halo, haloMat };
-}
-
-function createWindVaneRig(materials: DioramaContext['materials']): {
-  group: THREE.Group;
-  pivot: THREE.Group;
-  ringMat: THREE.MeshStandardMaterial;
-} {
-  const group = new THREE.Group();
-  const stoneMat = materials.toon(LOFI_SUMMER_PALETTE.wallCream, { surface: 'stone' });
-  const woodMat = materials.toon(D23_COLORS.oak, { surface: 'timber' });
-  const sailMat = materials.toon(D23_COLORS.linen);
-  const trimMat = materials.toon(D23_COLORS.coral);
-
-  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.92, 0.55, 8), stoneMat);
-  plinth.position.y = 0.275;
-  plinth.castShadow = true;
-  plinth.receiveShadow = true;
-  group.add(plinth);
-
-  const ringMat = materials.glow(D23_COLORS.tetherCyan, 0.75);
-  ringMat.side = THREE.DoubleSide;
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.14, 24), ringMat);
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.06;
-  group.add(ring);
-
-  const pivot = new THREE.Group();
-  pivot.position.y = 0.55;
-
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 2.75, 8), woodMat);
-  mast.position.y = 1.375;
-  mast.castShadow = true;
-  pivot.add(mast);
-
-  const sail = new THREE.Mesh(new THREE.BoxGeometry(1.95, 2.1, 0.14), sailMat);
-  sail.position.set(0, 1.72, 0);
-  sail.castShadow = true;
-  pivot.add(sail);
-
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.28, 0.16), trimMat);
-  stripe.position.set(0, 1.72, 0);
-  pivot.add(stripe);
-
-  // Direction pointer fin
-  const pointer = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.65, 6), materials.toon(D23_COLORS.brass));
-  pointer.rotation.x = -Math.PI / 2;
-  pointer.position.set(0, 2.85, -0.35);
-  pivot.add(pointer);
-
-  group.add(pivot);
-  return { group, pivot, ringMat };
-}
-
 function createRopeLadderMesh(height: number, materials: DioramaContext['materials']): THREE.Group {
   const group = new THREE.Group();
   const ropeMat = materials.toon(D23_COLORS.oak);
@@ -356,22 +194,16 @@ export const d23TetherGust: DioramaModule = {
       topColor: number,
       sideColor: number
     ) => {
-      const side = new THREE.Mesh(
-        new THREE.BoxGeometry(w, h, d),
-        ctx.materials.toon(sideColor, { surface: 'stone' })
-      );
-      side.position.set(x, topY - h * 0.5, z);
-      side.receiveShadow = true;
-      side.castShadow = true;
-      root.add(side);
-
-      const cap = new THREE.Mesh(
-        new THREE.BoxGeometry(w + 0.16, 0.24, d + 0.16),
-        ctx.materials.toon(topColor)
-      );
-      cap.position.set(x, topY - 0.12, z);
-      cap.receiveShadow = true;
-      root.add(cap);
+      const deck = ctx.assets.createQuayDeck({
+        width: w,
+        height: h,
+        depth: d,
+        color: sideColor,
+        copingColor: topColor,
+        style: 'quay'
+      });
+      deck.position.set(x, topY - h, z);
+      root.add(deck);
     };
 
     // Tier 1 Beach Station Deck (Y = 0.0)
@@ -407,7 +239,11 @@ export const d23TetherGust: DioramaModule = {
     const beat3VaneEastPos = new THREE.Vector3(5.8, 3.0, -8.8);
     const summitBeaconPos = new THREE.Vector3(0.0, 6.0, -23.0);
 
-    const beat1AnchorRig = createTetherAnchorRig(ctx.materials, D23_COLORS.tetherCyan);
+    const beat1AnchorRig = ctx.assets.createTetherPulleyAnchor({
+      accentColor: D23_COLORS.tetherCyan,
+      brassColor: D23_COLORS.brass,
+      woodColor: D23_COLORS.oak
+    });
     beat1AnchorRig.group.position.copy(beat1AnchorPos);
     root.add(beat1AnchorRig.group);
 
@@ -420,7 +256,11 @@ export const d23TetherGust: DioramaModule = {
     beat1Kite.position.set(-6.0, 3.2, 9.4);
     root.add(beat1Kite);
 
-    const beat2AnchorRig = createTetherAnchorRig(ctx.materials, D23_COLORS.goldAligned);
+    const beat2AnchorRig = ctx.assets.createTetherPulleyAnchor({
+      accentColor: D23_COLORS.goldAligned,
+      brassColor: D23_COLORS.brass,
+      woodColor: D23_COLORS.oak
+    });
     beat2AnchorRig.group.position.copy(beat2AnchorPos);
     root.add(beat2AnchorRig.group);
 
@@ -433,32 +273,72 @@ export const d23TetherGust: DioramaModule = {
     windBaffle.castShadow = true;
     root.add(windBaffle);
 
-    const vaneWestRig = createWindVaneRig(ctx.materials);
+    const vaneWestRig = ctx.assets.createWindDeflectorVane({
+      woodColor: D23_COLORS.oak,
+      sailColor: D23_COLORS.linen,
+      trimColor: D23_COLORS.coral,
+      brassColor: D23_COLORS.brass,
+      ringColor: D23_COLORS.tetherCyan
+    });
     vaneWestRig.group.position.copy(beat3VaneWestPos);
     root.add(vaneWestRig.group);
 
-    const vaneEastRig = createWindVaneRig(ctx.materials);
+    const vaneEastRig = ctx.assets.createWindDeflectorVane({
+      woodColor: D23_COLORS.oak,
+      sailColor: D23_COLORS.linen,
+      trimColor: D23_COLORS.coral,
+      brassColor: D23_COLORS.brass,
+      ringColor: D23_COLORS.tetherCyan
+    });
     vaneEastRig.group.position.copy(beat3VaneEastPos);
     root.add(vaneEastRig.group);
 
-    const summitBeaconRig = createTetherAnchorRig(ctx.materials, D23_COLORS.goldAligned);
+    const summitBeaconRig = ctx.assets.createTetherPulleyAnchor({
+      accentColor: D23_COLORS.goldAligned,
+      brassColor: D23_COLORS.brass,
+      woodColor: D23_COLORS.oak
+    });
     summitBeaconRig.group.position.copy(summitBeaconPos);
     root.add(summitBeaconRig.group);
 
     // Updraft column visual rigs
-    const updraft1Rig = createUpdraftRibbonRig(5.6, 1.6, ctx.materials);
+    const updraft1Rig = ctx.assets.createUpdraftRibbonColumn({
+      height: 5.6,
+      radius: 1.6,
+      glowColor: D23_COLORS.updraftGlow,
+      cyanColor: D23_COLORS.tetherCyan,
+      moteColor: D23_COLORS.linen
+    });
     updraft1Rig.group.position.set(-6.0, 0.0, 5.2);
     root.add(updraft1Rig.group);
 
-    const updraft2Rig = createUpdraftRibbonRig(5.4, 1.7, ctx.materials);
+    const updraft2Rig = ctx.assets.createUpdraftRibbonColumn({
+      height: 5.4,
+      radius: 1.7,
+      glowColor: D23_COLORS.updraftGlow,
+      cyanColor: D23_COLORS.tetherCyan,
+      moteColor: D23_COLORS.linen
+    });
     updraft2Rig.group.position.set(1.0, 2.2, -4.0);
     root.add(updraft2Rig.group);
 
-    const updraft3ARig = createUpdraftRibbonRig(6.2, 1.7, ctx.materials);
+    const updraft3ARig = ctx.assets.createUpdraftRibbonColumn({
+      height: 6.2,
+      radius: 1.7,
+      glowColor: D23_COLORS.updraftGlow,
+      cyanColor: D23_COLORS.tetherCyan,
+      moteColor: D23_COLORS.linen
+    });
     updraft3ARig.group.position.set(0.0, 2.4, -11.5);
     root.add(updraft3ARig.group);
 
-    const updraft3BRig = createUpdraftRibbonRig(5.8, 1.7, ctx.materials);
+    const updraft3BRig = ctx.assets.createUpdraftRibbonColumn({
+      height: 5.8,
+      radius: 1.7,
+      glowColor: D23_COLORS.updraftGlow,
+      cyanColor: D23_COLORS.tetherCyan,
+      moteColor: D23_COLORS.linen
+    });
     updraft3BRig.group.position.set(0.0, 4.2, -15.5);
     root.add(updraft3BRig.group);
 

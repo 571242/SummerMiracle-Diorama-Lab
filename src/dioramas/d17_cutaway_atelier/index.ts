@@ -353,46 +353,21 @@ const d17CutawayAtelier: DioramaModule = {
     // =========================================================================
     // 3. GLAZED MASONRY CHASE TRACK & BRASS COUNTERWEIGHT SPHERE
     // =========================================================================
-    const chaseGroup = new THREE.Group();
+    const chaseHandle = ctx.assets.createMasonryChaseTrack({
+      height: 9.0,
+      stoneColor: 0xc8c0b4,
+      darkStoneColor: 0x8e8880,
+      brassColor: 0xdca846,
+      ironColor: 0x3b3e4a,
+      glassColor: 0x9fd0ee,
+      alertColor: 0xf2a154
+    });
+    const chaseGroup = chaseHandle.group;
     chaseGroup.name = 'custom_masonry_chase_track';
     chaseGroup.position.set(-1.5, 0, -2.5);
     root.add(chaseGroup);
-
-    // Masonry chase side walls rising through all 3 stories (Y = 0..9.0m)
-    for (const sx of [-0.72, 0.72]) {
-      const chaseWall = new THREE.Mesh(new THREE.BoxGeometry(0.28, 9.0, 1.3), masonryStoneMat);
-      chaseWall.position.set(sx, 4.5, 0);
-      chaseWall.castShadow = true;
-      chaseWall.receiveShadow = true;
-      chaseGroup.add(chaseWall);
-    }
-    const chaseBack = new THREE.Mesh(new THREE.BoxGeometry(1.72, 9.0, 0.26), masonryDarkMat);
-    chaseBack.position.set(0, 4.5, -0.58);
-    chaseGroup.add(chaseBack);
-
-    // Twin vertical brass guide rails inside the chase
-    for (const rx of [-0.26, 0.26]) {
-      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 8.8, 8), brassMat);
-      rail.position.set(rx, 4.4, 0.05);
-      chaseGroup.add(rail);
-    }
-
-    // Glazed front inspection panes on Floor 1 and Floor 3
-    for (const paneY of [1.45, 7.45]) {
-      const glassPane = new THREE.Mesh(new THREE.BoxGeometry(1.22, 2.2, 0.06), glassMat);
-      glassPane.position.set(0, paneY, 0.62);
-      const topBar = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.12, 0.14), ironMat);
-      topBar.position.set(0, paneY + 1.12, 0.62);
-      const botBar = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.12, 0.14), ironMat);
-      botBar.position.set(0, paneY - 1.12, 0.62);
-      chaseGroup.add(glassPane, topBar, botBar);
-    }
-
-    // Inspection beacon ring at Floor 1 drafting chase
-    const chaseBeaconMat = alertGlowMat.clone();
-    const chaseBeacon = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.045, 8, 20), chaseBeaconMat);
-    chaseBeacon.position.set(0, 1.35, 0.72);
-    chaseGroup.add(chaseBeacon);
+    const chaseBeacon = chaseHandle.chaseBeacon;
+    const chaseBeaconMat = chaseHandle.chaseBeaconMat;
 
     // Brass Counterweight Sphere (starts trapped in Floor 1/3 chase, drops through all 3 stories in Ketsu)
     const sphereGroup = new THREE.Group();
@@ -407,113 +382,64 @@ const d17CutawayAtelier: DioramaModule = {
     // =========================================================================
     // 4. ARTICULATED HINGED EXTERIOR FACADE PANELS (115° SWING, NO CLIPPING)
     // =========================================================================
-    const leftHingePivot = new THREE.Group();
+    const leftFacadeHandle = ctx.assets.createHingedFacadePanel({
+      side: -1,
+      width: 4.0,
+      height: 6.0,
+      depth: 0.36,
+      hasLatch: true,
+      centered: false,
+      wallColor: 0xf5ede0,
+      trimColor: 0xc8c0b4,
+      timberColor: 0x9a6b43,
+      ironColor: 0x3b3e4a,
+      brassColor: 0xdca846,
+      glassColor: 0x9fd0ee,
+      alertColor: 0xf2a154
+    });
+    const leftHingePivot = leftFacadeHandle.group;
     leftHingePivot.name = 'hinged_facade_left_pivot';
     leftHingePivot.position.set(-4.0, 0, 4.0);
     root.add(leftHingePivot);
+    const facadeLatchHandle = leftFacadeHandle.latchGroup!;
+    const latchLever = leftFacadeHandle.latchLever!;
+    const latchGlowMat = leftFacadeHandle.latchGlowMat ?? alertGlowMat.clone();
 
-    const rightHingePivot = new THREE.Group();
+    const rightFacadeHandle = ctx.assets.createHingedFacadePanel({
+      side: 1,
+      width: 4.0,
+      height: 6.0,
+      depth: 0.36,
+      hasLatch: false,
+      centered: false,
+      wallColor: 0xf5ede0,
+      trimColor: 0xc8c0b4,
+      timberColor: 0x9a6b43,
+      ironColor: 0x3b3e4a,
+      brassColor: 0xdca846,
+      glassColor: 0x9fd0ee
+    });
+    const rightHingePivot = rightFacadeHandle.group;
     rightHingePivot.name = 'hinged_facade_right_pivot';
     rightHingePivot.position.set(4.0, 0, 4.0);
     root.add(rightHingePivot);
 
-    function buildFacadeWing(side: -1 | 1): THREE.Group {
-      const wing = new THREE.Group();
-      const offsetX = side === -1 ? 2.0 : -2.0;
-
-      // Main 4.0m x 6.0m x 0.36m masonry/plaster wall slab
-      const slab = new THREE.Mesh(new THREE.BoxGeometry(3.96, 5.96, 0.34), plasterCreamMat);
-      slab.position.set(offsetX, 3.0, 0);
-      slab.castShadow = true;
-      slab.receiveShadow = true;
-      wing.add(slab);
-
-      // Horizontal floor cornice molding at Y = 3.0m and Y = 5.9m
-      for (const cy of [0.16, 3.0, 5.88]) {
-        const trim = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.22, 0.44), masonryStoneMat);
-        trim.position.set(offsetX, cy, 0.02);
-        wing.add(trim);
-      }
-
-      // Recessed street windows on Floor 1 & Floor 2 with oak frames
-      for (const wy of [1.55, 4.55]) {
-        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.85, 0.4), oakTimberMat);
-        frame.position.set(offsetX, wy, 0.02);
-        const pane = new THREE.Mesh(new THREE.BoxGeometry(1.42, 1.56, 0.42), glassMat);
-        pane.position.set(offsetX, wy, 0.03);
-        const mullionV = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.6, 0.44), oakTimberMat);
-        mullionV.position.set(offsetX, wy, 0.03);
-        const mullionH = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.08, 0.44), oakTimberMat);
-        mullionH.position.set(offsetX, wy, 0.03);
-        wing.add(frame, pane, mullionV, mullionH);
-      }
-
-      // 3 Wrought-Iron Strap Hinges anchored at local X = 0 (hinge knuckle)
-      const strapSign = side === -1 ? 1 : -1;
-      for (const hy of [0.85, 3.0, 5.15]) {
-        const knuckle = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.46, 10), ironMat);
-        knuckle.position.set(0, hy, 0.2);
-        const strap = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.14, 0.07), ironMat);
-        strap.position.set(strapSign * 0.62, hy, 0.21);
-        wing.add(knuckle, strap);
-      }
-
-      return wing;
-    }
-
-    leftHingePivot.add(buildFacadeWing(-1));
-    rightHingePivot.add(buildFacadeWing(1));
-
-    // Brass Street Facade Latch mounted at the meeting stile of the left hinged panel
-    const facadeLatchHandle = new THREE.Group();
-    facadeLatchHandle.position.set(3.72, 1.38, 0.26);
-    const latchPlate = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.62, 0.08), brassMat);
-    const latchLever = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.16), brassMat);
-    latchLever.position.set(-0.08, 0, 0.08);
-    const latchGlowMat = alertGlowMat.clone();
-    const latchIndicator = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), latchGlowMat);
-    latchIndicator.position.set(0, 0.24, 0.08);
-    facadeLatchHandle.add(latchPlate, latchLever, latchIndicator);
-    leftHingePivot.add(facadeLatchHandle);
-
     // =========================================================================
     // 5. SLIDING FLOOR-SLAB DRAWER ON FLOOR 2 (EXTENDS 4.0m ALONG +Z)
     // =========================================================================
-    const drawerGroup = new THREE.Group();
+    const drawerGroup = ctx.assets.createSlidingFloorDrawer({
+      width: 6.0,
+      height: 0.24,
+      depth: 4.0,
+      floorColor: 0xc89d6c,
+      joistColor: 0x9a6b43,
+      fasciaColor: 0x6b472b,
+      brassColor: 0xdca846,
+      topAligned: true
+    });
     drawerGroup.name = 'custom_sliding_floor_drawer';
     drawerGroup.position.set(0, 3.0, 0);
     root.add(drawerGroup);
-
-    const drawerDeckMesh = new THREE.Mesh(new THREE.BoxGeometry(5.92, 0.24, 3.96), floorboardsMat);
-    drawerDeckMesh.position.set(0, -0.12, 0);
-    drawerDeckMesh.castShadow = true;
-    drawerDeckMesh.receiveShadow = true;
-    drawerGroup.add(drawerDeckMesh);
-
-    // Exposed oak joists underneath the sliding drawer
-    for (const jx of [-2.4, -1.2, 0, 1.2, 2.4]) {
-      const dJoist = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 3.88), oakTimberMat);
-      dJoist.position.set(jx, -0.3, 0);
-      drawerGroup.add(dJoist);
-    }
-
-    // Front fascia board, brass pull handles, and side safety rails on the drawer
-    const drawerFrontBoard = new THREE.Mesh(new THREE.BoxGeometry(5.96, 0.42, 0.14), darkTimberMat);
-    drawerFrontBoard.position.set(0, -0.16, 1.98);
-    drawerGroup.add(drawerFrontBoard);
-
-    for (const hx of [-1.4, 1.4]) {
-      const pullBar = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.08, 0.14), brassMat);
-      pullBar.position.set(hx, -0.12, 2.1);
-      drawerGroup.add(pullBar);
-    }
-
-    // Low brass safety curbs along the drawer's side edges so players feel grounded on the extended deck
-    for (const sx of [-2.88, 2.88]) {
-      const curb = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 3.8), brassMat);
-      curb.position.set(sx, 0.11, 0);
-      drawerGroup.add(curb);
-    }
 
     // Floor 2 Oak Runner Crank Console (fixed on East Floor 2 deck at [3.5, 3.0, 2.0])
     const drawerCrankConsole = new THREE.Group();
@@ -554,18 +480,18 @@ const d17CutawayAtelier: DioramaModule = {
     root.add(diverterConsole);
 
     // Hand-Driven Dumbwaiter Hoist inside the Floor 2-to-3 Shaft ([-1.5, 3.0..6.0, -2.5])
-    const dumbwaiterCarriage = new THREE.Group();
+    const hoistHandle = ctx.assets.createDumbwaiterHoist({
+      timberColor: 0x9a6b43,
+      brassColor: 0xdca846,
+      ironColor: 0x3b3e4a,
+      alertColor: 0xf2a154,
+      initialChuteAngle: 0.42
+    });
+    const dumbwaiterCarriage = hoistHandle.group;
     dumbwaiterCarriage.name = 'custom_dumbwaiter_hoist';
     dumbwaiterCarriage.position.set(-1.5, 3.45, -2.42);
-    const carriageFrame = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.15, 0.96), oakTimberMat);
-    const brassChute = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 1.35, 12, 1, true), brassMat);
-    brassChute.rotation.z = 0.42; // Starts misaligned until cranked
-    const hoistCable = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 3.6, 6), ironMat);
-    hoistCable.position.set(0, 2.2, 0);
-    const hoistGlowMat = alertGlowMat.clone();
-    const hoistBeacon = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.04, 8, 16), hoistGlowMat);
-    hoistBeacon.position.set(0, 0, 0.54);
-    dumbwaiterCarriage.add(carriageFrame, brassChute, hoistCable, hoistBeacon);
+    const brassChute = hoistHandle.brassChute;
+    const hoistGlowMat = hoistHandle.hoistGlowMat;
     root.add(dumbwaiterCarriage);
 
     // Dumbwaiter Hoist Crank Console on West Floor 2 deck ([-3.4, 3.0, -2.0])

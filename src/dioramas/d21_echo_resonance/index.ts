@@ -114,10 +114,6 @@ export const d21EchoResonance: DioramaModule = {
     });
 
     // === Acoustic Reflective Pool & Terraces ===
-    const stoneMat = ctx.materials.matte(0xe9e2d6, { surface: 'stone' });
-    const terraceMat = ctx.materials.toon(0xdcd3c5, { surface: 'plaster' });
-    const brassMat = ctx.materials.matte(0xd4a854);
-    const bronzeMat = ctx.materials.matte(0x9a713c);
     const poolMat = ctx.materials.water(0x3a6e92, 0.85, { surface: 'water' });
 
     const poolMesh = new THREE.Mesh(new THREE.PlaneGeometry(130, 130), poolMat);
@@ -133,14 +129,19 @@ export const d21EchoResonance: DioramaModule = {
       w: number,
       topY: number,
       d: number,
-      mat: THREE.Material
+      colorHex: number
     ) => {
       const h = topY + 1.0;
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-      mesh.position.set(cx, topY - h / 2, cz);
-      mesh.receiveShadow = true;
-      mesh.castShadow = true;
-      root.add(mesh);
+      const deck = ctx.assets.createQuayDeck({
+        width: w,
+        height: h,
+        depth: d,
+        color: colorHex,
+        copingColor: 0xf1ebe0,
+        style: 'quay'
+      });
+      deck.position.set(cx, topY - h, cz);
+      root.add(deck);
       ctx.collision?.addWalkable({
         id,
         kind: 'box',
@@ -150,54 +151,32 @@ export const d21EchoResonance: DioramaModule = {
     };
 
     // South Arrival Cloister (Y=0, z=13..23)
-    addTerrace('d21_walk_south', 0, 18, 28, 0.0, 10, stoneMat);
+    addTerrace('d21_walk_south', 0, 18, 28, 0.0, 10, 0xe9e2d6);
     // Mid Acoustic Island (Y=0, z=1..7)
-    addTerrace('d21_walk_mid', 0, 4, 16, 0.0, 6, terraceMat);
+    addTerrace('d21_walk_mid', 0, 4, 16, 0.0, 6, 0xdcd3c5);
     // Central Conservatory Terrace (Y=0, z=-13..-5)
-    addTerrace('d21_walk_center', 0, -9, 28, 0.0, 8, stoneMat);
+    addTerrace('d21_walk_center', 0, -9, 28, 0.0, 8, 0xe9e2d6);
     // Upper Concert Balcony (Y=3, z=-30..-19)
-    addTerrace('d21_walk_upper', 0, -24.5, 28, 3.0, 11, terraceMat);
+    addTerrace('d21_walk_upper', 0, -24.5, 28, 3.0, 11, 0xdcd3c5);
 
     // === Helper: Phase Bridge Visual & Countdown Bar ===
-    interface PhaseBridgeVisual {
-      group: THREE.Group;
-      slatsMat: THREE.MeshStandardMaterial;
-      timerBar: THREE.Mesh;
-      timerBarMat: THREE.MeshStandardMaterial;
-    }
-
     const createPhaseBridgeVisual = (
       x: number,
       y: number,
       z: number,
       isStairs: boolean,
       baseColor: number
-    ): PhaseBridgeVisual => {
-      const group = new THREE.Group();
-      group.position.set(x, y, z);
-      root.add(group);
-
-      const slatsMat = ctx.materials.glow(baseColor, 0.65);
-      slatsMat.transparent = true;
-      slatsMat.opacity = 0.14;
-
-      const count = 6;
-      for (let i = 0; i < count; i++) {
-        const slat = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.24, 0.85), slatsMat);
-        const lz = 2.5 - i * 1.0;
-        const ly = isStairs ? 0.25 + i * 0.5 : -0.12;
-        slat.position.set(0, ly, lz);
-        group.add(slat);
-      }
-
-      // Visual countdown bar (mute-friendly progress gauge)
-      const timerBarMat = ctx.materials.glow(baseColor, 1.1);
-      const timerBar = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.1, 0.18), timerBarMat);
-      timerBar.position.set(0, isStairs ? 1.8 : 0.2, 0);
-      timerBar.visible = false;
-      group.add(timerBar);
-
-      return { group, slatsMat, timerBar, timerBarMat };
+    ) => {
+      const handle = ctx.assets.createSonarPhaseBridge({
+        width: 2.6,
+        height: 3.0,
+        depth: 6.0,
+        isStairs,
+        baseColor
+      });
+      handle.group.position.set(x, y, z);
+      root.add(handle.group);
+      return handle;
     };
 
     // Bridge 1 (z = 7..13, Y=0)
@@ -233,21 +212,14 @@ export const d21EchoResonance: DioramaModule = {
 
     // === Helper: Harmonic Anchor Pad ===
     const createAnchorPad = (x: number, y: number, z: number, colorHex: number) => {
-      const g = new THREE.Group();
-      g.position.set(x, y, z);
-      root.add(g);
-
-      const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, 0.16, 16), stoneMat);
-      disc.position.y = 0.08;
-      g.add(disc);
-
-      const ringMat = ctx.materials.glow(colorHex, 0.9);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.07, 8, 24), ringMat);
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = 0.18;
-      g.add(ring);
-
-      return { group: g, ringMat };
+      const handle = ctx.assets.createHarmonicAnchorPad({
+        radius: 1.1,
+        stoneColor: 0xe9e2d6,
+        ringColor: colorHex
+      });
+      handle.group.position.set(x, y, z);
+      root.add(handle.group);
+      return handle;
     };
 
     const anchor1 = createAnchorPad(0, 0, 5, PITCH_COLORS.mid);
@@ -255,30 +227,18 @@ export const d21EchoResonance: DioramaModule = {
     const pitchPad = createAnchorPad(-4, 0, -10, PITCH_COLORS.high);
 
     // === Beat 4: Suspended Low Bronze Bell ([-5, 3, -24]) ===
-    const bellGroup = new THREE.Group();
+    const bellHandle = ctx.assets.createResonanceBronzeBell({
+      height: 3.4,
+      stoneColor: 0xe9e2d6,
+      brassColor: 0xd4a854,
+      bronzeColor: 0x9a713c,
+      arcColor: PITCH_COLORS.low
+    });
+    const bellGroup = bellHandle.group;
     bellGroup.position.set(-5, 3.0, -24);
     root.add(bellGroup);
-
-    for (const s of [-0.95, 0.95]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 3.4, 8), stoneMat);
-      post.position.set(s, 1.7, 0);
-      bellGroup.add(post);
-    }
-    const bellBeam = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.24, 0.34), brassMat);
-    bellBeam.position.set(0, 3.35, 0);
-    bellGroup.add(bellBeam);
-
-    const bellBody = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.72, 1.15, 16), bronzeMat);
-    bellBody.position.set(0, 2.55, 0);
-    bellBody.castShadow = true;
-    bellGroup.add(bellBody);
-
-    const bellArcMat = ctx.materials.glow(PITCH_COLORS.low, 1.2);
-    const bellArc = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.06, 8, 24), bellArcMat);
-    bellArc.rotation.x = Math.PI / 2;
-    bellArc.position.set(0, 2.0, 0);
-    bellArc.visible = false;
-    bellGroup.add(bellArc);
+    const bellBody = bellHandle.bellBody;
+    const bellArc = bellHandle.bellArc;
 
     // Finale Dome Harmonic Crown Rings
     const finaleCrown = new THREE.Group();
@@ -947,7 +907,12 @@ export const d21EchoResonance: DioramaModule = {
       }
 
       // === Update Bridge Visuals ===
-      const updateBridgeVisual = (vis: PhaseBridgeVisual, timer: number, locked: boolean, baseColor: number) => {
+      const updateBridgeVisual = (
+        vis: ReturnType<typeof createPhaseBridgeVisual>,
+        timer: number,
+        locked: boolean,
+        baseColor: number
+      ) => {
         if (locked) {
           vis.slatsMat.color.setHex(0x74c99b);
           vis.slatsMat.emissive.setHex(0x74c99b);
