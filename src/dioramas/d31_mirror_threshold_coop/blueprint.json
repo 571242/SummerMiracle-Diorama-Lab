@@ -1,0 +1,218 @@
+{
+  "schemaVersion": "1.0",
+  "dioramaId": "d31_mirror_threshold_coop",
+  "title": "D31 · 镜廊折界协同（Mirror Threshold Co-op）",
+  "archetype": "custom",
+  "gridM": 2,
+  "minPassageClearanceM": 2,
+  "placements": [
+    {
+      "id": "d31_portal_primary",
+      "semanticId": "exp_dream_mirror_frame_portal",
+      "position": [0, 0, 4],
+      "rotationYDeg": 0,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Primary hinged two-faced mirror portal: warm front face (+Z) folds into Summer Wardrobe Atelier, cool back face (-Z) folds into Twilight Dream Colonnade"
+    },
+    {
+      "id": "d31_portal_upper",
+      "semanticId": "exp_dream_floating_doorway",
+      "position": [0, 0, -16],
+      "rotationYDeg": 0,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Upper mezzanine mirror doorway framing the Celestial Orrery finale sanctuary"
+    },
+    {
+      "id": "d31_ward_mirror",
+      "semanticId": "ward_arched_full_length_mirror",
+      "position": [-7, 0, 2],
+      "rotationYDeg": 35,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Solid decorative arched wardrobe mirror in the sunlit summer atelier wing"
+    },
+    {
+      "id": "d31_ward_screen",
+      "semanticId": "ward_folding_lace_privacy_screen",
+      "position": [-7, 0, -2],
+      "rotationYDeg": 20,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Lace privacy screen anchoring the sunlit fitting corner"
+    },
+    {
+      "id": "d31_ward_rack",
+      "semanticId": "ward_pastel_boutique_rack",
+      "position": [-7, 0, -6],
+      "rotationYDeg": 90,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Pastel summer boutique dress rack"
+    },
+    {
+      "id": "d31_ward_mannequin",
+      "semanticId": "ward_linen_dress_mannequin",
+      "position": [-4, 0, -4],
+      "rotationYDeg": 45,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Sunlit linen dress mannequin"
+    },
+    {
+      "id": "d31_ward_hat_stand",
+      "semanticId": "ward_hat_stand_ribbon_tree",
+      "position": [-11, 0, 0],
+      "rotationYDeg": 0,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Ribbon hat stand beside the atelier fitting bench"
+    },
+    {
+      "id": "d31_ward_steamer",
+      "semanticId": "ward_steamer_tailor_kit_cart",
+      "position": [-11, 0, -5],
+      "rotationYDeg": 60,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Tailor garment steamer cart"
+    },
+    {
+      "id": "d31_ward_shoe_shelf",
+      "semanticId": "ward_tiered_shoe_display_shelf",
+      "position": [-7, 0, 7],
+      "rotationYDeg": 15,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Tiered summer sandal and shoe display shelf"
+    },
+    {
+      "id": "d31_ward_ottoman",
+      "semanticId": "ward_tufted_dressing_ottoman",
+      "position": [-4.5, 0, 2],
+      "rotationYDeg": 0,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Tufted dressing ottoman facing the arched mirror"
+    },
+    {
+      "id": "d31_ward_gift_boxes",
+      "semanticId": "ward_outfit_gift_boxes_stack",
+      "position": [-4.5, 0, 6],
+      "rotationYDeg": -25,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Ribbon-tied summer outfit gift boxes"
+    },
+    {
+      "id": "d31_ward_hamper",
+      "semanticId": "ward_woven_laundry_hamper_bow",
+      "position": [-10, 0, 5],
+      "rotationYDeg": 10,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Woven ribbon hamper in the sunlit wardrobe wing"
+    },
+    {
+      "id": "d31_ward_jewelry_tray",
+      "semanticId": "ward_velvet_jewelry_bust_tray",
+      "position": [-4, 0, -1],
+      "rotationYDeg": 30,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Velvet jewelry display bust and trinket tray"
+    },
+    {
+      "id": "d31_ward_perfume_shelf",
+      "semanticId": "ward_glass_perfume_shelf_wall",
+      "position": [-7, 0, -18],
+      "rotationYDeg": 0,
+      "role": "prop",
+      "groundSnap": true,
+      "notes": "Upper sunlit balcony perfume bottle shelf"
+    },
+    {
+      "id": "d31_dream_colonnade_east",
+      "semanticId": "exp_dream_white_colonnade_4m",
+      "position": [8, 0, 2],
+      "rotationYDeg": 90,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Twilight dream white colonnade framing the eastern folded wing"
+    },
+    {
+      "id": "d31_dream_colonnade_north",
+      "semanticId": "exp_dream_white_colonnade_4m",
+      "position": [8, 0, -6],
+      "rotationYDeg": 90,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Northern twilight dream colonnade span"
+    },
+    {
+      "id": "d31_dream_cloud_stairs",
+      "semanticId": "exp_dream_cloud_staircase_spiral",
+      "position": [5, 0, -11],
+      "rotationYDeg": 0,
+      "role": "walkable",
+      "groundSnap": true,
+      "notes": "Dream-realm walkable cloud spiral staircase rising toward the mezzanine"
+    },
+    {
+      "id": "d31_dream_hourglass",
+      "semanticId": "exp_dream_giant_hourglass",
+      "position": [13, 0, -2],
+      "rotationYDeg": 0,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Giant twilight hourglass landmark in the dream wing"
+    },
+    {
+      "id": "d31_dream_wish_well",
+      "semanticId": "exp_dream_wish_well_fountain",
+      "position": [13, 0, 6],
+      "rotationYDeg": 0,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Dream-wing wishing well fountain"
+    },
+    {
+      "id": "d31_dream_chime_tower",
+      "semanticId": "exp_dream_crystal_chime_tower",
+      "position": [9, 0, -19],
+      "rotationYDeg": 0,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Upper dream colonnade crystal chime tower"
+    },
+    {
+      "id": "d31_dream_balloon",
+      "semanticId": "exp_dream_hot_air_balloon_basket",
+      "position": [-9, 0, -21],
+      "rotationYDeg": 25,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Upper balcony hot air balloon basket"
+    },
+    {
+      "id": "d31_dream_paper_plane",
+      "semanticId": "exp_dream_paper_plane_monument",
+      "position": [6, 0, 10],
+      "rotationYDeg": -35,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Giant paper plane monument greeting the twilight side of the gallery"
+    },
+    {
+      "id": "d31_dream_orrery",
+      "semanticId": "exp_dream_celestial_orrery",
+      "position": [0, 0, -23],
+      "rotationYDeg": 0,
+      "role": "landmark",
+      "groundSnap": true,
+      "notes": "Finale resonance celestial orrery unifying both folded mirror realms"
+    }
+  ],
+  "requestedAssets": []
+}
