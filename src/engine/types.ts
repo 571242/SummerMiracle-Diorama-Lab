@@ -390,6 +390,302 @@ export interface SignpostOptions {
   boardColor?: number;
 }
 
+export interface QuayDeckOptions {
+  width: number;
+  height: number;
+  depth: number;
+  color?: number;
+  copingColor?: number;
+  wetBandColor?: number;
+  style?: 'plaza' | 'paver' | 'quay';
+}
+
+export interface TimberPierOptions {
+  width: number;
+  height: number;
+  depth: number;
+  plankColor?: number;
+  beamColor?: number;
+  postColor?: number;
+}
+
+export interface MiterLockGateOptions {
+  halfWidth?: number;
+  leafHeight?: number;
+  leafThickness?: number;
+  initialOpen?: boolean;
+  statusPostY?: number;
+  oakColor?: number;
+  ironColor?: number;
+  beamColor?: number;
+  statusColor?: number;
+}
+
+export interface MiterLockGateHandle {
+  group: THREE.Group;
+  leftPivot: THREE.Group;
+  rightPivot: THREE.Group;
+  statusMat: THREE.MeshStandardMaterial;
+  currentAngle: number;
+}
+
+export interface SluicePaddleWheelOptions {
+  plinthColor?: number;
+  ironColor?: number;
+  brassColor?: number;
+  indicatorColor?: number;
+}
+
+export interface SluicePaddleWheelHandle {
+  group: THREE.Group;
+  wheel: THREE.Group;
+  indicatorMat: THREE.MeshStandardMaterial;
+}
+
+export interface WoodenCanalSkiffOptions {
+  hullColor?: number;
+  trimColor?: number;
+  ironColor?: number;
+  lanternColor?: number;
+}
+
+export interface WoodenCanalSkiffHandle {
+  group: THREE.Group;
+  leftOar: THREE.Group;
+  rightOar: THREE.Group;
+  bowLanternMat: THREE.MeshStandardMaterial;
+}
+
+export interface CanalRainSheetOptions {
+  width?: number;
+  height?: number;
+  depth?: number;
+  count?: number;
+  streakColor?: number;
+  slantRad?: number;
+}
+
+export interface CanalRainSheetHandle {
+  group: THREE.Group;
+  streaks: Array<{ mesh: THREE.Mesh; speed: number; minY: number; maxY: number }>;
+}
+
+export interface HingedFacadePanelOptions {
+  side?: -1 | 1;
+  width?: number;
+  height?: number;
+  depth?: number;
+  hasLatch?: boolean;
+  centered?: boolean;
+  wallColor?: number;
+  trimColor?: number;
+  timberColor?: number;
+  ironColor?: number;
+  brassColor?: number;
+  glassColor?: number;
+  alertColor?: number;
+}
+
+export interface HingedFacadePanelHandle {
+  group: THREE.Group;
+  latchGroup?: THREE.Group;
+  latchLever?: THREE.Mesh;
+  latchGlowMat?: THREE.MeshStandardMaterial;
+}
+
+export interface SlidingFloorDrawerOptions {
+  width?: number;
+  height?: number;
+  depth?: number;
+  floorColor?: number;
+  joistColor?: number;
+  fasciaColor?: number;
+  brassColor?: number;
+  topAligned?: boolean;
+}
+
+export interface DumbwaiterHoistOptions {
+  timberColor?: number;
+  brassColor?: number;
+  ironColor?: number;
+  alertColor?: number;
+  initialChuteAngle?: number;
+}
+
+export interface DumbwaiterHoistHandle {
+  group: THREE.Group;
+  brassChute: THREE.Mesh;
+  hoistGlowMat: THREE.MeshStandardMaterial;
+}
+
+export interface MasonryChaseTrackOptions {
+  height?: number;
+  stoneColor?: number;
+  darkStoneColor?: number;
+  brassColor?: number;
+  ironColor?: number;
+  glassColor?: number;
+  alertColor?: number;
+}
+
+export interface MasonryChaseTrackHandle {
+  group: THREE.Group;
+  chaseBeacon: THREE.Mesh;
+  chaseBeaconMat: THREE.MeshStandardMaterial;
+}
+
+export interface ChronoPendulumBridgeOptions {
+  armLength?: number;
+  deckWidth?: number;
+  deckDepth?: number;
+  grounded?: boolean;
+  brassColor?: number;
+  oakColor?: number;
+  haloColor?: number;
+}
+
+export interface ChronoPendulumBridgeHandle {
+  group: THREE.Group;
+  pivot: THREE.Group;
+  deck: THREE.Group;
+  halo: THREE.Mesh;
+}
+
+export interface ChronoWaterfallStairOptions {
+  width?: number;
+  height?: number;
+  depth?: number;
+  stepCount?: number;
+  waterColor?: number;
+  emissiveColor?: number;
+  haloColor?: number;
+}
+
+export interface ChronoWaterfallStairHandle {
+  group: THREE.Group;
+  steps: THREE.Mesh[];
+  waterMat: THREE.MeshToonMaterial;
+  halo: THREE.Mesh;
+}
+
+export interface ChronoPrismStandOptions {
+  stoneColor?: number;
+  crystalColor?: number;
+  haloColor?: number;
+}
+
+export interface ChronoPrismStandHandle {
+  group: THREE.Group;
+  crystal: THREE.Mesh;
+  halo: THREE.Mesh;
+}
+
+export interface ChronoDualGateOptions {
+  width?: number;
+  height?: number;
+  depth?: number;
+  hasLintel?: boolean;
+  stoneColor?: number;
+  ironColor?: number;
+  sealColor?: number;
+  haloColor?: number;
+}
+
+export interface ChronoDualGateHandle {
+  group: THREE.Group;
+  leaf: THREE.Mesh;
+  seal: THREE.Mesh;
+  sealMat: THREE.MeshStandardMaterial;
+  halo: THREE.Mesh;
+}
+
+export interface SonarPhaseBridgeOptions {
+  width?: number;
+  height?: number;
+  depth?: number;
+  isStairs?: boolean;
+  baseColor?: number;
+  slatCount?: number;
+}
+
+export interface SonarPhaseBridgeHandle {
+  group: THREE.Group;
+  slatsMat: THREE.MeshStandardMaterial;
+  timerBar: THREE.Mesh;
+  timerBarMat: THREE.MeshStandardMaterial;
+}
+
+export interface HarmonicAnchorPadOptions {
+  radius?: number;
+  stoneColor?: number;
+  ringColor?: number;
+}
+
+export interface HarmonicAnchorPadHandle {
+  group: THREE.Group;
+  ringMat: THREE.MeshStandardMaterial;
+}
+
+export interface ResonanceBronzeBellOptions {
+  height?: number;
+  stoneColor?: number;
+  brassColor?: number;
+  bronzeColor?: number;
+  arcColor?: number;
+}
+
+export interface ResonanceBronzeBellHandle {
+  group: THREE.Group;
+  bellBody: THREE.Mesh;
+  bellArc: THREE.Mesh;
+  bellArcMat: THREE.MeshStandardMaterial;
+}
+
+export interface TetherPulleyAnchorOptions {
+  accentColor?: number;
+  stoneColor?: number;
+  brassColor?: number;
+  woodColor?: number;
+}
+
+export interface TetherPulleyAnchorHandle {
+  group: THREE.Group;
+  wheel: THREE.Mesh;
+  halo: THREE.Mesh;
+  haloMat: THREE.MeshStandardMaterial;
+}
+
+export interface WindDeflectorVaneOptions {
+  stoneColor?: number;
+  woodColor?: number;
+  sailColor?: number;
+  trimColor?: number;
+  brassColor?: number;
+  ringColor?: number;
+}
+
+export interface WindDeflectorVaneHandle {
+  group: THREE.Group;
+  pivot: THREE.Group;
+  ringMat: THREE.MeshStandardMaterial;
+}
+
+export interface UpdraftRibbonColumnOptions {
+  height?: number;
+  radius?: number;
+  glowColor?: number;
+  cyanColor?: number;
+  moteColor?: number;
+  initiallyVisible?: boolean;
+}
+
+export interface UpdraftRibbonColumnHandle {
+  group: THREE.Group;
+  rings: THREE.Mesh[];
+  motes: THREE.Mesh[];
+  setActive: (active: boolean, elapsed: number) => void;
+}
+
 export interface AssetToolkit {
   loadOrFallback: (assetId: string) => Promise<THREE.Object3D>;
   createTree: (opts?: { scale?: number; foliageColor?: number; trunkColor?: number }) => THREE.Group;
@@ -405,6 +701,26 @@ export interface AssetToolkit {
   createAwning?: (opts: AwningOptions) => THREE.Group;
   createRailing?: (opts: RailingOptions) => THREE.Group;
   createSignpost?: (opts: SignpostOptions) => THREE.Group;
+  createQuayDeck: (opts: QuayDeckOptions) => THREE.Group;
+  createTimberPier: (opts: TimberPierOptions) => THREE.Group;
+  createMiterLockGate: (opts?: MiterLockGateOptions) => MiterLockGateHandle;
+  createSluicePaddleWheel: (opts?: SluicePaddleWheelOptions) => SluicePaddleWheelHandle;
+  createWoodenCanalSkiff: (opts?: WoodenCanalSkiffOptions) => WoodenCanalSkiffHandle;
+  createCanalRainSheet: (opts?: CanalRainSheetOptions) => CanalRainSheetHandle;
+  createHingedFacadePanel: (opts?: HingedFacadePanelOptions) => HingedFacadePanelHandle;
+  createSlidingFloorDrawer: (opts?: SlidingFloorDrawerOptions) => THREE.Group;
+  createDumbwaiterHoist: (opts?: DumbwaiterHoistOptions) => DumbwaiterHoistHandle;
+  createMasonryChaseTrack: (opts?: MasonryChaseTrackOptions) => MasonryChaseTrackHandle;
+  createChronoPendulumBridge: (opts?: ChronoPendulumBridgeOptions) => ChronoPendulumBridgeHandle;
+  createChronoWaterfallStair: (opts?: ChronoWaterfallStairOptions) => ChronoWaterfallStairHandle;
+  createChronoPrismStand: (opts?: ChronoPrismStandOptions) => ChronoPrismStandHandle;
+  createChronoDualGate: (opts?: ChronoDualGateOptions) => ChronoDualGateHandle;
+  createSonarPhaseBridge: (opts?: SonarPhaseBridgeOptions) => SonarPhaseBridgeHandle;
+  createHarmonicAnchorPad: (opts?: HarmonicAnchorPadOptions) => HarmonicAnchorPadHandle;
+  createResonanceBronzeBell: (opts?: ResonanceBronzeBellOptions) => ResonanceBronzeBellHandle;
+  createTetherPulleyAnchor: (opts?: TetherPulleyAnchorOptions) => TetherPulleyAnchorHandle;
+  createWindDeflectorVane: (opts?: WindDeflectorVaneOptions) => WindDeflectorVaneHandle;
+  createUpdraftRibbonColumn: (opts?: UpdraftRibbonColumnOptions) => UpdraftRibbonColumnHandle;
 }
 
 export interface MaterialToolkit {

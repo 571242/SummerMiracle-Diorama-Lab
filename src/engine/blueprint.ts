@@ -328,6 +328,67 @@ function buildSemanticProxy(
     return assets.createBellTower().group;
   }
 
+  // Walkable stone quay decks, plaza tiles, pavers, and timber piers
+  if ((sid === 'stepped_plaza_tile' || sid === 'paver_2m') && assets.createQuayDeck) {
+    return assets.createQuayDeck({
+      width: w,
+      height: h,
+      depth: d,
+      color: placement.colorHex ?? color,
+      style: sid === 'paver_2m' ? 'paver' : 'plaza'
+    });
+  }
+  if (sid === 'wooden_pier_entry' && assets.createTimberPier) {
+    return assets.createTimberPier({
+      width: w,
+      height: h,
+      depth: d,
+      plankColor: placement.colorHex
+    });
+  }
+
+  // Promoted custom_* mechanism & hero prop builders (D14, D17, D20, D21, D23)
+  switch (sid) {
+    case 'custom_miter_lock_gate':
+      return assets.createMiterLockGate({ halfWidth: w * 0.5, leafHeight: h, leafThickness: Math.min(0.32, d * 0.25) }).group;
+    case 'custom_sluice_paddle_wheel':
+      return assets.createSluicePaddleWheel().group;
+    case 'custom_wooden_canal_skiff':
+      return assets.createWoodenCanalSkiff().group;
+    case 'custom_canal_rain_sheet':
+      return assets.createCanalRainSheet({ width: w, height: h, depth: d }).group;
+    case 'custom_hinged_facade_panel':
+      return assets.createHingedFacadePanel({ width: w, height: h, depth: d, centered: true, hasLatch: true }).group;
+    case 'custom_sliding_floor_drawer':
+      return assets.createSlidingFloorDrawer({ width: w, height: Math.min(0.32, h), depth: d, topAligned: false });
+    case 'custom_dumbwaiter_hoist':
+      return assets.createDumbwaiterHoist().group;
+    case 'custom_masonry_chase_track':
+      return assets.createMasonryChaseTrack({ height: h }).group;
+    case 'custom_chrono_pendulum_bridge':
+      return assets.createChronoPendulumBridge({ deckWidth: w, deckDepth: d, armLength: Math.max(3.5, h), grounded: true }).group;
+    case 'custom_chrono_waterfall_stair':
+      return assets.createChronoWaterfallStair({ width: w, height: h, depth: d }).group;
+    case 'custom_chrono_prism_stand':
+      return assets.createChronoPrismStand().group;
+    case 'custom_chrono_dual_gate':
+      return assets.createChronoDualGate({ width: w, height: h, depth: d, hasLintel: w >= 5.0 }).group;
+    case 'custom_sonar_phase_bridge':
+      return assets.createSonarPhaseBridge({ width: w, height: Math.max(0.4, h), depth: d, isStairs: h >= 1.5 }).group;
+    case 'custom_harmonic_anchor_pad':
+      return assets.createHarmonicAnchorPad({ radius: Math.max(0.8, w * 0.5) }).group;
+    case 'custom_resonance_bronze_bell':
+      return assets.createResonanceBronzeBell({ height: h }).group;
+    case 'custom_tether_pulley_anchor':
+      return assets.createTetherPulleyAnchor().group;
+    case 'custom_wind_deflector_vane':
+      return assets.createWindDeflectorVane().group;
+    case 'custom_updraft_ribbon_column':
+      return assets.createUpdraftRibbonColumn({ height: h, radius: Math.max(1.0, w * 0.5), initiallyVisible: true }).group;
+    default:
+      break;
+  }
+
   // Railings and fences (posts + rails + balusters instead of solid box)
   if ((sid.includes('railing') || sid.includes('fence')) && assets.createRailing) {
     const style = sid.includes('iron') ? 'iron' : sid.includes('fence') ? 'fence' : 'wood';
