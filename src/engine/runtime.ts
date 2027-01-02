@@ -30,6 +30,7 @@ import {
   disposeCachedSurfaceTextures,
   disposeObjectTree
 } from './palette';
+import { detectQualityTierFromWebGLContext } from './quality';
 
 export { shouldIgnoreShortcutEvent };
 import type {
@@ -62,6 +63,17 @@ const DEFAULT_GLIDE_CONFIG: GlideConfig = {
 };
 
 export const DEFAULT_HUD_HINT = 'WASD 移动 · 拖拽/IJKL/视角按钮转视角 · [E] 交互';
+
+export interface RuntimePoseSnapshot {
+  playerPos: [number, number, number];
+  yaw: number;
+  pitch: number;
+  orbitTarget: [number, number, number];
+  orbitYaw: number;
+  orbitPitch: number;
+  orbitRadius: number;
+  cameraMode: CameraMode;
+}
 
 export interface RuntimeDiagnostics {
   fps: number;
@@ -194,12 +206,46 @@ export class DioramaRuntime {
     return this.qualityTier;
   }
 
+  public detectRecommendedQualityTier(): QualityTier {
+    return detectQualityTierFromWebGLContext(this.renderer.getContext());
+  }
+
+  public capturePoseSnapshot(): RuntimePoseSnapshot {
+    return {
+      playerPos: [this.playerPos.x, this.playerPos.y, this.playerPos.z],
+      yaw: this.yaw,
+      pitch: this.pitch,
+      orbitTarget: [this.orbitTarget.x, this.orbitTarget.y, this.orbitTarget.z],
+      orbitYaw: this.orbitYaw,
+      orbitPitch: this.orbitPitch,
+      orbitRadius: this.orbitRadius,
+      cameraMode: this.cameraMode
+    };
+  }
+
+  public restorePoseSnapshot(snapshot: RuntimePoseSnapshot): void {
+    this.playerPos.set(snapshot.playerPos[0], snapshot.playerPos[1], snapshot.playerPos[2]);
+    this.yaw = snapshot.yaw;
+    this.pitch = snapshot.pitch;
+    this.orbitTarget.set(snapshot.orbitTarget[0], snapshot.orbitTarget[1], snapshot.orbitTarget[2]);
+    this.orbitYaw = snapshot.orbitYaw;
+    this.orbitPitch = snapshot.orbitPitch;
+    this.orbitRadius = snapshot.orbitRadius;
+    this.velocityY = 0;
+    this.setCameraMode(snapshot.cameraMode);
+    if (this.camera) {
+      this.updateCamera(0);
+    }
+  }
+
   public setQualityTier(tier: QualityTier): void {
     if (tier !== 'standard' && tier !== 'high') return;
     if (this.qualityTier === tier) return;
     this.qualityTier = tier;
     if (this.activeModule) {
+      const pose = this.capturePoseSnapshot();
       this.loadDiorama(this.activeModule);
+      this.restorePoseSnapshot(pose);
     }
   }
 
